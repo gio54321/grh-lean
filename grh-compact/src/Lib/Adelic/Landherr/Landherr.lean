@@ -37,14 +37,22 @@ lemma exists_form_eq_one (K : Matrix n n E) (j : Kᴴ = K) (z : Matrix n Unit (�
     1).exists_mem_open (((isOpen_set_pi finite_univ fun _ _ ↦ isOpen_re_gt 0).prod
     (f.cj.isOpen_biInter fun w _ ↦ (Valued.isOpen_sphere _ one_ne_zero).preimage (continuous_evalAt
     w))).preimage_of_continuous (f := fun x ↦ (xᴴ * K.map toAdele * x) () ())) ⟨z, by aesop⟩
-  simp_all [conjClosure, star_idem, union_comm, -compl_union, -mem_union, ← Matrix.map_mul]
+  simp_all +contextual [idem_apply, ← Matrix.map_mul]
   choose u a using A finite_empty
   have o : (N u).1 ≠ 0 := by aesop
   choose v b c using A (finite_idele_val_ne_one (principalIdele (.mk0 _ o)))
+  let S := {w | Valued.v ((principalIdele (.mk0 (N u).1 o)).1 w) ≠ 1}
+  obtain ⟨x, cx⟩ := c
+  have hc (w) (hw : w ∈ S.conjClosure) : w.valuation E (N v) = 1 := by
+    have H : w ∈ S ∨ star w ∈ S := hw
+    have h₁ : ¬ (w ∉ S ∧ star w ∉ S) := by tauto
+    have h₂ : ¬ (star w ∉ S ∧ w ∉ S) := by tauto
+    simp [S, N, -not_and] at h₁ h₂
+    simpa [N, S, h₁, h₂] using cx w H
   let B := (N (u + v) - N u - N v) / (1 + 1)
   obtain ⟨⟨i, _⟩, ⟨⟨p, r⟩, q, s⟩, h⟩ := ‹StablyUnram E›.exists_i_c₀,
     exists_sq_add_sq_quadraticAlgebra _ (N v) B (ofRealHom.comp · |>
-    bijective_cmType_restrict.2 |>.elim fun w e ↦ (a.1 w).trans_eq congr(($e (N u)).re)) (by simp) c
+    bijective_cmType_restrict.2 |>.elim fun w e ↦ (a.1 w).trans_eq congr(($e (N u)).re)) (by simp [S]) hc
   use ((p + q * i - (r * i - s) * B : E) / N u) • u + (r * i - s : E) • v
   simp [mem_maximalRealSubfield_iff_star_eq.1, ← ext_iff]
   simp_all +zetaDelta [RingOfIntegers.ext_iff, QuadraticAlgebra.ext_iff]; grind

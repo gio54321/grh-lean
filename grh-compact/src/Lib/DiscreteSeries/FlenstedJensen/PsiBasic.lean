@@ -45,9 +45,15 @@ lemma dsCoeff_inv : l.dsCoeff ↑g⁻¹ = conj (l.dsCoeff g) := by
 @[simp] lemma dsCoeff_neg : (-l).dsCoeff g = conj (l.dsCoeff g) := by
   obtain ⟨k, z, ⟨b⟩⟩ := exists_polar g
   obtain ⟨⟩ := dsCoeff_polar hg k 1 b, dsCoeff_polar hg.neg k 1 b
-  simp_all [kTypeNormSq, (by grind [two_mul_paramAddRho, hg.neg, twoRho_neg, Pi.neg_def] :
-    paramAddRho (-l) = -paramAddRho l)]
-  norm_cast; simp [↓weightMinors_neg, ↓weightMinors_unitary_inv]
+  have hneg : paramAddRho (-l) = -paramAddRho l := by
+    funext i
+    have := two_mul_paramAddRho hg i
+    have hn := two_mul_paramAddRho hg.neg i
+    simp only [Pi.neg_apply, twoRho_neg] at hn ⊢
+    omega
+  simp_all [kTypeNormSq]
+  norm_cast0
+  simp [↓weightMinors_neg, ↓weightMinors_unitary_inv]
 
 /-- For a parameter λ of gap h and k in K = U(diag ε) ∩ U(n), ψ_λ(k) = m_Λ(k), the product of
 principal minors of weight Λ = λ + ρ − 2ρ_c. -/

@@ -100,7 +100,7 @@ lemma isThetaLift_thetaKernel [CMType E] [WeilData E] [Fintype n] [Fintype n'] {
     Finsupp.mem_span_range_iff_exists_finsupp.1 (FiniteDimensional.mem_span_of_iInf_ker_le_ker
     (L := (_ ∘ₗ conjWeylRep κ e ·)) (highestVector_cyclic (g · |>.1) e t · ∘ by aesop))
   apply Exists.intro (∑ x ∈ _,
-    (strongIntegral _ (.mk <| (_ : ℂ) • _ ∘ₗ conjWeylRep κ ea ·⁻¹)).1); introv
+    (strongIntegral _ (fun (z : GInf E (1 : n' → ℤˣ)) ↦ .mk ((_ : ℂ) • (_ : (WeylIndex n' κ → ℂ) →ₗ[ℂ] ℂ) ∘ₗ conjWeylRep κ ea z⁻¹) (LinearMap.continuous_of_finiteDimensional _))).1); introv
   simp_rw [algFormCoeff_apply, Finsupp.sum, LinearMap.sum_apply, ← algFormCoeff_apply,
     Finset.mul_sum]
   rw [integral_finsetSum]; rcongr x

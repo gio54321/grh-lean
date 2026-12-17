@@ -36,7 +36,7 @@ lemma abs_log_mass_ratio_sub_le E [Field.{0} E] [CMType E] [WeilData E] j u (hu 
     setIntegral_congr_fun (f := F) (μ := volume) c fun z k ↦ setIntegral_congr_fun
     isOpen_stdLattice.measurableSet fun x h ↦ congrArg _ (by simpa [← mul_add, ← star_dotProduct]
     using ((ψf_half _).trans (k _ (mul_mem (sub_mem (dot_mem h h) (one_mem _)) traceOneAdele_mem))))
-  simp [σ, classSum_stdRatPoints_eq_mass, NNReal.coe_tsum, coe_stdLattice, ← ite_and, apply_ite,
+  simp [Set.univ_inter, σ, classSum_stdRatPoints_eq_mass, NNReal.coe_tsum, coe_stdLattice, ← ite_and, apply_ite,
     indicator, volume_pi_pi, fun s ↦ @Eq.trans ℝ (ncard s) _ _ (by simp) (tsum_subtype s 1),
     Measure.real, abs_discr_eq_rootDiscr_pow] at *
   obtain ⟨⟨x, hx⟩, _⟩ := mul_right_surjective₀ (hF.trans_ne (by simp)) (∫ z, F z), rootDiscr_pos E

@@ -63,7 +63,7 @@ lemma detPeriod_insert {𝔪' : Modulus E} [h : α.HasWeight (-c ·) ψ] (hψ : 
     (𝔪.charOfTamePart ψ ·.det) P) (by grind [modDatum, projOn_integrated, projOn_name_vacElem])
     _).1.trans (c := modDatum _ _ _ (𝔪'.charOfTamePart ψ ·.det) P) (by
     simp [modDatum, integrated_name]
-    erw [inv_mul_cancel₀ (by simp [AutChar.frobValue, HeckeChar.atUnif]),
+    erw [inv_mul_cancel₀ (by simp [AutChar.frobValue, HeckeChar.atUnif, v.ne_bot]),
       ← name_union (S := {v}) _ d (by simpa)
       (hΨ := Set.range_const (ι := Unit) ▸ isSchwartzBruhat_residueDatum _ (by simpa)), l, l]
     simp +unfoldPartialApp [residueDatum, hS, Pi.mul_def, ← ite_and, finprod_eq_prod_of_fintype,
@@ -123,7 +123,7 @@ lemma span_isShort_eq_top [Nonempty n] (free : ∀ g, classAut stdRatPoints K g 
     Units.smul_def, A,
     -map_inv, norm_smul, ← mul_assoc, ← prod_mul_distrib, ← map_zpow, -coe_units_zpow]
   grw [Finset.prod_le_one₀ (by bound) fun τ ↦ ?_, norm_schur_mulVec_le .refl fun τ ↦ by
-    simpa [mul_apply] using (norm_adeleExtension_le_one (weightEmbedding ιₚ τ) <| b c.out · ·)]
+    simpa [Matrix.mul_apply] using (norm_adeleExtension_le_one (weightEmbedding ιₚ τ) <| b c.out · ·)]
   simpa [pi_norm_le_iff_of_nonneg, weylEval, ← map_nablaBasis (Int.castRingHom ℂ_[p]),
     -map_nablaBasis] using! fun _ ↦ eval₂_mem (s := NormedField.valuation.integer) (by simp) (m _).2
   simpa [mul_comm, ↓RingHom.map_det, Function.comp_def, -coe_units_zpow] using!
@@ -254,7 +254,15 @@ lemma span_short_ramifiedColumns : span ℂ {φ : D.ramifiedColumns | IsShort D.
   (D.ramifyingOp_finrank_comap_and_short univ ⊥).2 _ φ h))
   (span_isShort_eq_top D.classAut_columnLevel_eq_bot P.cycloConductor_mem_different (by grw [boxes,
   sum_height_mul_kappa_le]) (B := _ / 4 ^ D.f)
-  (by simpa [le_div_iff₀', ↓card_X, n] using Real.le_exp_of_log_le D.le_of_hasLogBound)))
+  (by simpa [le_div_iff₀', ↓card_X, n] using Real.le_exp_of_log_le (D.le_of_hasLogBound (by
+    clear * - D
+    norm_num only [Bool.false_eq_true, ite_false, ite_true, Nat.cast_ofNat]
+    simp only [← max_sub_sub_right, max_add, add_max, max_lt_iff]
+    repeat' constructor
+    all_goals linarith [D.scale_linear.1, D.scale_linear.2.1, D.scale_linear.2.2.1,
+      D.scale_linear.2.2.2.1, D.scale_linear.2.2.2.2, D.scale_pos.1, D.scale_pos.2.1,
+      D.scale_pos.2.2, (Data.c_ge (P := P)).1, (Data.c_ge (P := P)).2.1,
+      (Data.c_ge (P := P)).2.2.1, (Data.c_ge (P := P)).2.2.2])))))
 
 variable [Fact j.Prime] {Ψ : Data.Translations (P := P) (D := D) →₀ ℂ} (D' : Data P) {D : Data P}
   {p : ℕ} [Fact p.Prime] [PadicPlace p] {ϑ : D.Twist} {Ψ : Data.Translations (P := P) (D := D) →₀ ℂ}
@@ -309,7 +317,7 @@ lemma exists_chain_eq_sum {Φ} (H : IsJointlyInvariant (D.liftKernel ϑ) D.m Ψ.
   Set.image, Classical.skolem, forall_and, ← _root_.funext_iff] using!
   (H.sum_chain_mem_nsmul _ (fun j h ↦ D.classAut_eq_bot_of_le_chosenLevel
   inf_le_left (by grind [card_X, D.n_mono h.le])) φ.2 (fun j ↦ (N j · · ≤ (range j).prod r * B))
-  (by intros; grw [hs, prod_range_succ_comm, mul_assoc] <;> bound) (by simpa) (Set.mapsTo_image ..))
+  (by intros; grw [hs, prod_range_succ_comm, mul_assoc] <;> bound) (by simpa) (h := g) (A := (fun β : _ →ₗ[ℂ] _ ↦ ∑ x ∈ Ψ.support, Ψ x • β (TensorChain.pure (Φ x) D.m)) '' {β | ∀ x ∈ Ψ.support, N _ g (β (TensorChain.pure (Φ x) D.m)) ≤ (range D.m).prod r * B}) (by intro β; dsimp only; intro h; exact ⟨β, h, rfl⟩))
 
 lemma IsGoodDatum.translateDatum_mem_standardData (H : IsGoodDatum ϑ Ψ) (hQ : p.Coprime ϑ.levelNorm)
   (hp : p ≠ D.N) {x} (hx : x ∈ Ψ.support) j {δ} (h : δ = D.piG ∨ ¬p ∣ D.gProd) :

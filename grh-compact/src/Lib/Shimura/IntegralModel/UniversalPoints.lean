@@ -68,7 +68,7 @@ lemma exists_residue_torsion_emb w : ∃ ρ : _ →ₗ[𝓞 E] _, (⇑ρ).Inject
     (by simp_all [subset_def, ← map_smul, funext_iff, Algebra.smul_def])
     (card_range_of_injective I ▸ ?_)), hp.forall.2 fun c ↦ ⟨_, by aesop, fun g ↦ by
     simpa [residueOrZero, funext_iff, mulVec_apply_eq_sum, mem_Ô.1] using! L (g *ᵥ algebraMap .. ∘
-      c)⟩ <;> erw [card_torsionBySet_adelicTorsion w.3] <;> simp [card_pi, card_ResField]
+      c)⟩ <;> erw [card_torsionBySet_adelicTorsion w.3] <;> simp [card_pi, card_ResField, w.ne_bot]
 
 end
 

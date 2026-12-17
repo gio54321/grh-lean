@@ -91,8 +91,11 @@ acts on the real datum v in the Fock model. -/
 lemma omega_integrated : V.ω g (V.integrated v f) = V.integrated (realWeil (blockU g.1) v)
   (V.ω g.2 f) := have k g := weilRep_tmul _ adelicAction (realAction _)
                    finAction congr($(realMultiplier_blockU _) * _).symm (mat_mulVec_adelicSum g)
-  by congrm $((V.ext_of_vacElem 1 fun _ ↦ ?_ : _ * _ =
-    V.integrated _ * _)) f; simp [-ω_ϱ]; erw [vacElem, ← (adelicSum ..).tmul_vacElem, heisOp_tmul,
+  by
+    suffices h : V.ω g * V.integrated v = V.integrated (realWeil (blockU g.1) v) * V.ω g.2 by
+      simpa only [ContinuousLinearMap.mul_apply] using DFunLike.congr_fun h f
+    refine V.ext_of_vacElem 1 fun _ ↦ ?_
+    simp [-ω_ϱ]; erw [vacElem, ← (adelicSum ..).tmul_vacElem, heisOp_tmul,
     integrated_integrated, k, map_smul, k, eq_comm, integrated_integrated]; simp; rfl
 
 /-- For f in 𝒮(V), ⟨vac, f⟩vac = P^∞P^all f, where P^∞ = `Space.projReal` is the projection on
@@ -101,7 +104,7 @@ lemma dataInner_vacElem_smul_vacElem : V.dataInner V.vacElem f • V.vacElem =
   V.projReal (V.projOn univ f) := by
   erw [modelInner_vacElem, ← integrated_eq_smul, vacElem, ← (adelicSum ..).tmul_vacElem,
     integrated_tmul, map_projOn, map_integrated_eq_integral]
-  simp [← integral_indicator, indicator_smul_left, ← heisRep_right_rho]; rfl
+  simp [Set.conjClosure, Set.univ_union, ← integral_indicator, indicator_smul_left, ← heisRep_right_rho]; rfl
 
 lemma integrated_finHeisOp : V.integrated v (V.finHeisOp y f) =
   V.finHeisOp y (V.integrated v f) := by simp [rho_integrated, finVec.eq_unfold]
@@ -117,7 +120,7 @@ lemma finHeisOp_comm : V.finHeisOp x (V.finHeisOp y f) =
   psi₀_eq_one_of_mem ∘ mul_mem (star_mem_Ô traceOneAdele_mem), dot_mem]
 
 lemma map_projOn_eq_const {f c} : (∀ y ∈ stdLattice E n, L (V.finHeisOp (idem S.conjClosure • y)
-  f) = c) → L (V.projOn S f) = c := (by simp [V.map_projOn L ·])
+  f) = c) → L (V.projOn S f) = c := (by simp [Set.univ_inter, V.map_projOn L ·])
 
 lemma finHeisOp_projOn {y} (hy : y ∈ stdLattice E n) f :
   V.finHeisOp (idem S.conjClosure • y) (V.projOn S f) = V.projOn S f :=
@@ -130,7 +133,7 @@ lemma dataInner_projOn : V.dataInner (V.projOn S f) f' = V.dataInner f (V.projOn
 
 @[simp] lemma finHeisOp_vacElem {V : Space E n s} {y} (h : y ∈ stdLattice ..) :
   V.finHeisOp y V.vacElem = V.vacElem := by
-  simpa [integrated_finHeisOp, ← dataInner_vacElem_smul_vacElem]
+  simpa [Set.conjClosure, Set.univ_union, integrated_finHeisOp, ← dataInner_vacElem_smul_vacElem]
     using congr(V.projReal $(V.finHeisOp_projOn (S := ⊤) h V.vacElem))
 
 @[simp] lemma projOn_vacElem : V.projOn S V.vacElem = V.vacElem :=
@@ -192,7 +195,8 @@ include hg
 /-- If g in G_f is supported on S ∪ S̄ and P^S f = f, where P^S = `Space.projOn` S, then P^S
 ω(g)f = Δ_f(g⁻¹)⁻¹ f. -/
 @[local simp] lemma projOn_ω : V.projOn S (V.ω g f) = (finMultiplier g⁻¹)⁻¹ • f :=
-  sub_eq_zero.1 (V.ext_integrated (L := _ * V.ω _ - (_ : ℂ) • 1) h fun P y _ ↦ by
+  sub_eq_zero.1 (V.ext_integrated (L := V.projOn S * V.ω g - (finMultiplier g⁻¹)⁻¹ • 1)
+    h fun P y _ ↦ by
   have e := congr(V.integrated P
     (V.finHeisOp y $(V.dataInner_vacElem_smul_vacElem (V.ω g V.vacElem))))
   erw [projOn, (by grind : conjClosure _ = conjClosure (S ∪ S.conjClosureᶜ)), projOn_union] at e
@@ -217,4 +221,4 @@ lemma omega_vacElem_sum : V.ω g V.vacElem = (finMultiplier g / ‖finMultiplier
   q.out.1) V.vacElem := by erw [omega_vacElem, map_projOn, setIntegral_eq_finsum (L := (stdLattice E
   n).comap g.1.1.mulVecLin) isCompact_stdLattice (isOpen_stdLattice.preimage (by continuity))
   (add_left_surjective · |>.forall.2 _), latticeMeasure_inter_eq_glMultiplier] <;> simp_all
-  [finMultiplier, division_def, ← Complex.coe_smul]
+  [Set.conjClosure, Set.univ_union, finMultiplier, division_def, ← Complex.coe_smul]

@@ -25,11 +25,14 @@ lemma isAdmissibleComb_name {E n : Type} [Field E] [CMType E] [WeilData E] [Fint
   rw [← (_ : ∑ a, Ψ a • ∑ b,
     (card (n → 𝔪.ResRing) : ℂ)⁻¹ • 𝔪.primAddChar (-a ⬝ᵥ b) • (𝔪.primAddChar <| · ⬝ᵥ b) = Ψ)]
   simp [-card_pi]
-  refine .bind (.of_sum (d := 1) (by simpa) hB) _ 1 fun _ _ ↦
+  refine .bind (.of_sum (d := 1) (by simpa) hB) (absNorm (span {g}) ^ card n) 1 fun _ _ ↦
     .of_eq_isOfFinOrder_smul (.of_sum (fun _ _ ↦
-    div_mem_integralAway (by simpa [natAbs_mul, Algebra.norm_natCast, mul_pow, ← pow_mul, absNorm,
-    Submodule.cardQuot_apply] using (pow_dvd_pow_of_dvd (natCast_dvd.1 (absNorm_dvd_norm_of_mem hg))
-    _))) (by simp)) (𝔪.reduction_surjective.comp_left.forall.2 fun z _ ↦ ⟨_, isOfFinOrder_ψf _, _,
+    div_mem_integralAway (d := absNorm (span {g}) ^ card n)
+    (k := Module.finrank ℤ (𝓞 E) * card n) (by
+      rw [absNorm_span_singleton]
+      simpa [𝔪.ne_bot, natAbs_mul, Algebra.norm_natCast, mul_pow, ← pow_mul, absNorm,
+        Submodule.cardQuot_apply] using
+        (pow_dvd_pow_of_dvd (natCast_dvd.1 (absNorm_dvd_norm_of_mem hg)) (card n)))) (by simp)) (𝔪.reduction_surjective.comp_left.forall.2 fun z _ ↦ ⟨_, isOfFinOrder_ψf _, _,
     fun i w h ↦ ?_, by erw [← (𝔪.reduction_surjective (-_)).choose_spec, primAddChar_reduction,
     smul_smul, ← (stdLattice.psi₀ E).3, sub_add_cancel, name_char_eq_translate_projOn, hv]; rfl⟩)
   obtain := v_algebraMap_eq_one h,

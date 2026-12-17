@@ -11,6 +11,7 @@ for the setting, H. Xue, Bessel models for real unitary groups: the tempered cas
 This file: Haar measure on unipotent subgroups is Lebesgue in free entries, bi-invariant,
 conjugation-invariant. Haar measures on the real unitary group are σ-finite. -/
 
+open scoped Pointwise
 open Subgroup ENNReal FI Finset Fintype Function Matrix MeasureTheory MeasureTheory.Measure
   Norms.L2Operator
 
@@ -54,9 +55,21 @@ Bessel subgroup preserves every Haar measure μ on S. -/
 lemma measurePreserving_conj_bessel {μ s} [IsHaarMeasure μ] (n : besselS ≤ normalizer S) (h :
   s ∈ besselS) : MeasurePreserving (fun u : S ↦ ⟨s * u.1 * s⁻¹, (n h u).1 u.2⟩) μ μ := by
   have := isClosed_of_entries_eq_one hS
-  let c s : S ≃ₜ* S := by use S.normalizerMonoidHom s <;> exact .subtype_mk (by fun_prop) _
-  let χ := MonoidHom.mk' (fun s ↦ Units.mk0 _ (mulEquivHaarChar_pos (c s)).ne')
-    fun _ _ ↦ .trans (by ext; simp [← mulEquivHaarChar_trans, c]; rfl) (mul_comm ..)
+  let c (s : normalizer (S : Set 𝔰.G₁)) : S ≃ₜ* S := by use S.normalizerMonoidHom s <;> exact .subtype_mk (by fun_prop) _
+  let χ : normalizer (S : Set 𝔰.G₁) →* NNRealˣ := MonoidHom.mk' (fun s ↦ Units.mk0 _ (mulEquivHaarChar_pos (c s)).ne')
+    fun v w ↦ by
+      apply Units.ext
+      change mulEquivHaarChar (c (v * w)) = mulEquivHaarChar (c v) * mulEquivHaarChar (c w)
+      rw [mul_comm, ← mulEquivHaarChar_trans]
+      congr 1
+      apply ContinuousMulEquiv.ext
+      intro z
+      apply Subtype.ext
+      change ((v * w : normalizer (S : Set 𝔰.G₁)) : 𝔰.G₁) * z.1 *
+        ((v * w : normalizer (S : Set 𝔰.G₁)) : 𝔰.G₁)⁻¹ =
+        (v : 𝔰.G₁) * ((w : 𝔰.G₁) * z.1 * (w : 𝔰.G₁)⁻¹) * (v : 𝔰.G₁)⁻¹
+      simp only [Subgroup.coe_mul, _root_.mul_inv_rev]
+      group
   use by fun_prop, (one_smul ℝ≥0∞ _).symm.trans ((ENNReal.mul_eq_right (a := χ (inclusion n
     ⟨s, h⟩)) (b := ⨆ t, χ (inclusion n t) * μ {y | ‖y.1.1.1‖ ≤ 2})
     (by simpa using measure_sublevel_ne_zero _) (ne_top_of_le_ne_top
@@ -67,7 +80,7 @@ lemma measurePreserving_conj_bessel {μ s} [IsHaarMeasure μ] (n : besselS ≤ n
       ).le.trans' (mul_le_mul' (mod_cast (fun v w d ↦ show χ (v * w) ≤ χ (w * (d⁻¹ * v * d)) by
       simp [mul_comm (χ v)]) ⟨_, n (mem_unitriGroup_of_mem_besselU h)⟩ ⟨_,
       n (mem_unitriGroup_of_mem_floorGroup (toBesselH_mem w))⟩ ⟨d, mem_normalizer_iff''.2 fun v ↦ by
-     simp_rw [hS, a, one_apply]; congr! 3; split <;> simp [*, zpow_ne_zero]⟩) (μ.mono fun y k ↦ ?_))
+     simp_rw [hS, a, Matrix.one_apply]; congr! 3; split <;> simp [*, zpow_ne_zero]⟩) (μ.mono fun y k ↦ ?_))
     specialize b _ h; grw [div_self_le_one, ← norm_embedH_mul] at b
     exact norm_mul_le_of_le (norm_mul_le_of_le b k) ((U.norm_inv _).trans_le b)))).1 (.trans (by
     simp [mul_iSup]) (Equiv.mulLeft ⟨s, h⟩).iSup_comp) ▸ mulEquivHaarChar_smul_map ..)
@@ -82,8 +95,14 @@ lemma exists_measurePreserving_freeEntries (hp : ∀ a i, p (a, i) ↔ ¬P (.inl
     fun a ↦ (Z a (eStar a) ⬝ᵥ v).im)) (measurePreserving_sub_right _ (freeEntries p 1))), fun u h ↦
     eq_add_of_sub_eq (.symm (by
   erw [← map_sub, ← sub_one_mul, ← add_sub_cancel 1 g.1.1, mul_add]
-  ext <;> simp [Y, ← map_sub] <;> [skip; congr 1] <;> apply sum_bij_ne_zero
-    fun x _ _ ↦ x.1.2 <;> simp_all [Z, mem_besselU, level, -Sum.forall] <;> grind))⟩
+  ext <;> simp [Y, ← map_sub] <;> [skip; apply congrArg Complex.im] <;>
+    simp only [Matrix.mul_apply, Matrix.mulVec, dotProduct] <;> apply sum_bij_ne_zero (ι := Subtype p) (κ := 𝔰.BesselIndex) (M := ℂ)
+    fun x _ _ ↦ x.1.2 <;> simp_all only [Z, Matrix.of_apply, freeEntries_apply_fst, Matrix.sub_apply,
+      Finset.mem_univ, true_implies, ne_eq, mul_eq_zero, ite_eq_right_iff, not_or,
+      mem_besselU, level, Sum.elim_inl, Sum.elim_inr, Subtype.exists, Subtype.forall,
+      Prod.exists, Prod.forall] <;>
+      grind [mem_besselU, level, show ∀ a b, p (a, b) → ∃ z : Subtype p,
+        z.1 = (a, b) from fun a b h ↦ ⟨⟨(a, b), h⟩, rfl⟩]))⟩
 
 /-- Let S ≤ 𝖴 be defined by prescribing entries of the identity matrix and be normalised by the
 Bessel subgroup. If the remaining free entries are injective on S and carry ν to Lebesgue
@@ -109,7 +128,10 @@ omit hS
   Continuous (@unipotentOf 𝔰) := by simp [unipotentOf]; fun_prop
 
 @[fun_prop] lemma continuous_liftUnitri :
-  Continuous (@liftUnitri 𝔰) := by simp [liftUnitri]; fun_prop
+  Continuous (@liftUnitri 𝔰) := by
+    apply continuous_U_iff_matrix.mpr
+    simp only [liftUnitri, U.of, IsUnit.unit_spec]
+    fun_prop
 
 attribute [local simp] level Injective Prod.ext_iff inclMatrix
 
@@ -133,11 +155,11 @@ lemma besselHaar₀_spec : (Injective fun u : (𝔰.middleGram 1).besselU0 ↦
     rify; simpa [Module.finrank_matrix] using (t 2 1 (by bound)).symm)
   let c a := E.symm.1 (freeEntries IsFreeEntry₀ (unipotentOf (a, 0)).1.1)
   have e q : E (q.1, q.2 + (c q.1).2) = freeEntries IsFreeEntry₀ (unipotentOf
-    q) := have : E (c q.1) = _ := E.4 _; by simp_all [E, g, unipotentOf, mul_apply, sub_eq_add_neg]
+    q) := have : E (c q.1) = _ := E.4 _; by simp_all [E, g, unipotentOf, Matrix.mul_apply, sub_eq_add_neg]
   have hc : Continuous c := E.symm.1.continuous_of_finiteDimensional.comp (by fun_prop)
   by refine ⟨by simp +contextual [mem_besselU0_iff_unipotentOf, ← e, -Prod.ext_iff], .map_of_comp
     (.congr ((HasGaussianIntegral.measurePreserving E fun q ↦ by
-    convert t (‖uncurry (g q) ·‖ ^ 2) (q.2ᵀ · · ^ 2) _ <;> simp [E, g, mul_apply, uncurry,
+    convert t (‖uncurry (g q) ·‖ ^ 2) (q.2ᵀ · · ^ 2) _ <;> simp [E, g, Matrix.mul_apply, uncurry,
       skewOfReal, div_pow, RCLike.norm_sq_eq_def]; grind).comp (.skew_product (.id _) ?_ (.of_forall
     (map_add_right_eq_self _ <| c · |>.2)))) ?_ (.of_forall e)) ?_ ?_⟩ <;> first
       | exact Continuous.measurable (by fun_prop) | fun_prop
@@ -176,13 +198,16 @@ lemma exists_tube (hM : 8 * 𝔰.r ≤ T) : ∃ B Ω, IsCompact B ∧ Measurable
       gcongr; exact fun u h ↦ (norm_le_insert' _ 1).trans (by simp at h ⊢; grind))))
     grw [← n] at r; have k : IsCompact (A i) := ((isCompact_U_norm_le _).preimage_smul
       (ConjAct.toConjAct d⁻¹)).preimage_val (isClosed_of_entries_eq_one mem_besselU0_iff_apply)
-    refine ⟨_, _, k.smul_set (isCompact_U_norm_le T), k.measurableSet,
+    refine ⟨A i • {y : 𝔰.G₁ | ‖y.1.1‖ ≤ T}, A i,
+      k.smul_set (isCompact_U_norm_le T), k.measurableSet,
       measure_sublevel_ne_zero _ (by simp; bound) (by
       simp [j]; fun_prop), k.measure_ne_top, fun y ⟨u, h, z, c, f⟩ ↦ f ▸ (norm_mul_le ..).trans (by
       grw [(by simp [j] : u.1.1.1 = d * j u * d⁻¹), norm_mul₃_le, U.norm_inv, hd, hd, h.out, r,
         c.out]
       ring_nf; bound), fun u a ↦ (⟨u, a, ·, ·, rfl⟩), fun y ↦ (lintegral_indicator_one_le _).trans
-      (h.trans' (measure_le_of_div_mem fun u ⟨s, _, z, c, f⟩ ↦
+      (h.trans' (measure_le_of_div_mem (E := {u : (𝔰.middleGram (1 : ℂ)).besselU0 |
+        u.1 * y ∈ A i • {y : 𝔰.G₁ | ‖y.1.1‖ ≤ T}}) (K := A (i + 1))
+        fun u ⟨s, _, z, c, f⟩ ↦
       ⟨s⁻¹ * u, fun v ⟨q, h, w, k, l⟩ ↦ le_trans
       (by simp [j, division_def]) ((norm_mul_le_of_le h (e _ (q⁻¹ * v * u⁻¹ * s).2.1)).trans ?_)⟩))⟩
     grw [(le_div_iff₀' _).2 hM, (_ : Units.val _ = w.1.1 * z⁻¹), norm_mul_le, U.norm_inv,

@@ -70,9 +70,9 @@ lemma AuxPair.levelIndicator_support_and_normSq : let F :=
   use ?_, (?_ : O.levelIndicator = (if e · ∈ piFinset fun i ↦ piFinset fun a ↦ ite (i.isRight ∧ a ∈
     (univ.map O.incl)ᶜ) univ {inclMatrix _ O.incl a} then 1 else 0)) ▸ by simp [dotProduct,
     ← e.symm.sum_comp,
-    prod_pow, apply_ite, ← card_ResField, card_compl, -mem_compl, -mem_piFinset]; ring!
+    prod_pow, apply_ite, ← card_ResField, card_compl, -mem_compl, -mem_piFinset, inter_self, univ_inter]; ring!
   repeat simp_all [levelIndicator, (O.levelModulus 1).matrix_ext_modulusResidue O.apart.1, e,
-    mem_ite, ← ext_iff, funext_iff, mul_apply, inclMatrix, -elim_inl, -elim_inr]
+    mem_ite, ← ext_iff, funext_iff, Matrix.mul_apply, inclMatrix, -elim_inl, -elim_inr]
 
 /-- The number [K₀ : K′ ∩ K₀] γ² (∏_{w∈Q} Nw)^{tr} / #GL_r(R), with K′ = `AuxPair.levelGroup`, γ =
 ∏_{w∈Q} #GL_r(𝔽_w), R = O_E/MQ. -/
@@ -125,7 +125,7 @@ lemma Data.auxLift_injective_and_hasSum_inner : ∃ A ≠ 0, ∀ ϑ, Injective (
     O.lift_auxDatum_eq_lift_modDatum _ (A y.1).1 (mem_levelSpace_formRep_iff.1 y.2)))))
   replace H (y : D.principalForms _) := H O.a O.b (isSharp_modDatum (stdSpace ..) _
     (.inr (by apply nonempty_modulus_places)) _ f (O.tame_eq_one · <|
-    places_levelModulus.ge.mt ·) (by simp [↓c, prod_eq_zero_iff])) _ (mem_levelSpace_formRep_iff.1
+    places_levelModulus.ge.mt ·) (by simp [↓c, prod_eq_zero_iff]; exact fun x hx ↦ ((O.twistPlace x).ne_bot hx).elim)) _ (mem_levelSpace_formRep_iff.1
     y.2 · ∘ by simp [O.ker_reductionK₀_eq, levelOf, funext_iff]; tauto)
   use .of_ker _ fun y z ↦ Subtype.ext ((H y).1 (Subtype.ext (U y ▸ z ▸ map_zero _))), fun x y ↦ ?_
   rw [LevelForm.inner_eq_petersson (stdSpace ..) O.isHCParam_paramV, U, U]
@@ -207,7 +207,7 @@ lemma LValueData.inner_trivialLift_self_eq_L {k} (hM : 2 * k = card n) (hk : 1 <
   have a w : w ∈ S ↔ w ∈ D := by simp [S, D]; grind [star_star]
   obtain ⟨o, U⟩ := ((stdSpace E Unit).isAutomorphic_const 1).mem_rapidFunctions,
     places_levelModulus (S := X.1) (c := 1) ▸ isSharp_modDatum (stdSpace
-    ..) O.b (by simp) _ f (by simp_all [unramified, O]) (by simp [↓c, NeZero.ne])
+    ..) O.b (by simp) _ f (by simp_all [unramified, O]) (by simp [↓c, NeZero.ne]; exact fun x hx ↦ ((O.twistPlace x).ne_bot hx).elim)
   have p := by simpa [heckeCoeff, Set.indicator, cpow_neg, ← HeckeChar.atUnif.eq_1] using
     (hasProd_eulerProd (X.hasWeight.inv.isHeckeOfType.norm_heckeCoeff_le (S := D)) B).div₀
                  (hasProd_eulerProd A B) (by simp [eulerProd_eq_exp, *])
@@ -247,6 +247,25 @@ lemma LValueData.inner_trivialLift_self_eq_L {k} (hM : 2 * k = card n) (hk : 1 <
   simp (disch := simp) only [F, P, ← geom_sum_mul, ← one_div, one_sub_div, prod_mul_distrib,
     eulerProd_eq_exp A B, prod_div_distrib, prod_pow] at Q ⊢
   use by simp [measureReal_univ_ne_zero]
-  field_simp (disch := norm_cast; simp [ne_of_gt]) at Q ⊢; rw [Q]
-  simp_intro _ [Prod.ext_iff]
-  simp [O, algFormCoeff_apply, trivialLift, star_highestVector]
+  have key : ∀ (kE kI kEu kh kc kP kC1 kT1 kTp kCn kTn kCq kTq kCr kTr : ℂ) (m n' : ℕ), kTp ≠ 0 →
+      kC1 * kP = kCn → kT1 * kTp = kTn → kCr * kCq ^ n' = kCn → kTr * kTq ^ n' = kTn →
+      kEu * kTp * kTq ^ m * kh = kE * kCq ^ n' * kTq ^ n' * kP * kCr * kTr * kI →
+      kE * kP ^ 2 * kI * kC1 * kT1 * kc = kEu * kTq ^ m * kh * kc := by
+    intro kE kI kEu kh kc kP kC1 kT1 kTp kCn kTn kCq kTq kCr kTr m n' hTp h1 h2 h3 h4 hQ
+    apply mul_left_cancel₀ hTp
+    linear_combination (-kc) * hQ + (kE*kP*kI*kc*kT1*kTp) * h1 + (kE*kP*kI*kc*kCn) * h2 -
+      (kE*kP*kI*kc*kTr*kTq^n') * h3 - (kE*kP*kI*kc*kCn) * h4
+  have hq (w : FinPlace E) : ((w.q : ℕ) : ℂ) ≠ 0 := Nat.cast_ne_zero.2 (by have := w.one_lt_q; omega)
+  have hq1 (w : FinPlace E) : ((w.q : ℕ) : ℂ) - 1 ≠ 0 := sub_ne_zero.2 (by exact_mod_cast w.one_lt_q.ne')
+  field_simp (disch := norm_cast; simp [ne_of_gt]) at Q ⊢
+  · refine key _ _ _ _ _ _ _ _ (∏ x, (((X.twistPlace x).q : ℂ) - 1))
+      (∏ x, (((X.chosenPlace x).q : ℂ) ^ card n - 1)) (∏ x, (((X.twistPlace x).q : ℂ) ^ card n - 1))
+      _ _ _ _ _ _ (prod_ne_zero_iff.2 fun x _ ↦ hq1 _) ?_ ?_ ?_ ?_ Q
+    · rw [← prod_mul_distrib]; exact prod_congr rfl fun x _ ↦ geom_sum_mul _ _
+    · rw [← prod_mul_distrib]; exact prod_congr rfl fun x _ ↦ geom_sum_mul _ _
+    · rw [← prod_pow, ← prod_mul_distrib]
+      exact prod_congr rfl fun x _ ↦ div_mul_cancel₀ _ (pow_ne_zero _ (hq _))
+    · rw [← prod_pow, ← prod_mul_distrib]
+      exact prod_congr rfl fun x _ ↦ div_mul_cancel₀ _ (pow_ne_zero _ (hq _))
+  · simp_intro _ [Prod.ext_iff]
+  · simp [O, algFormCoeff_apply, trivialLift, star_highestVector]

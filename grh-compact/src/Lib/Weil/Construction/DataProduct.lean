@@ -107,8 +107,10 @@ include hs h
 signs and g is block diagonal with blocks g₁, g₂ in the adelic unitary groups of the parts,
 then Δ(g) = Δ(g₁)Δ(g₂). -/
 lemma weilMultiplier_fromBlocks : weilMultiplier g = weilMultiplier g₁ * weilMultiplier g₂ := by
-  erw [mul_mul_mul_comm, ← Finset.prod_mul_distrib, ← glMultiplier_fromBlocks _ _ e.symm]
-  simp [weilMultiplier, realMultiplier, ← principalMinor_submatrix e,
+  unfold weilMultiplier finMultiplier
+  rw [mul_mul_mul_comm, ← Finset.prod_mul_distrib, glMultiplier_fromBlocks g₁.2.1 g₂.2.1 e.symm (G := g.2.1)]
+  refine congrArg (· * (glMultiplier g₁.2.1 * glMultiplier g₂.2.1)) (Finset.prod_congr rfl fun w _ ↦ ?_)
+  simp [realMultiplier, ← principalMinor_submatrix e,
     ← map_mul]; congr!; convert principalMinor_fromBlocks <;> try infer_instance
   repeat simp_all [← ext_iff, Prod.ext_iff, _root_.funext_iff, reindex_equiv e]
 

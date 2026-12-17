@@ -57,15 +57,25 @@ lemma omega_mem_finitePart g : f ∈ V.finitePart → V.ω (1, g) f ∈ V.finite
 lemma exists_eq_smul_omega_vacElem {g} (hf : f ∈ V.finitePart) (h : ∀ y ∈ stdLattice E n,
   V.finHeisOp (g.1.1 *ᵥ y) f = f) : ∃ c : ℂ, f =
   c • V.ω (1, g) V.vacElem := ⟨V.dataInner V.vacElem (V.ω g⁻¹ f), by simp +contextual [← map_smul,
-  dataInner_vacElem_smul_vacElem, hf, map_projOn_eq_const, omega_mem_finitePart,
+  Set.conjClosure, Set.univ_union, dataInner_vacElem_smul_vacElem, hf, map_projOn_eq_const, omega_mem_finitePart,
   rep_apply_apply, by simpa using (congrArg (V.ω g⁻¹) <| h · ·)]⟩
 
 /-- Vectors of the finite part are smooth: for f in 𝒲_f, ω(1,k)f = f for all k in a
 neighbourhood of 1 in the finite adelic unitary group. -/
 lemma eventually_omega_eq_self : f ∈ V.finitePart → ∀ᶠ k in nhds 1, V.ω (1, k) f = f := by
-  apply span_induction <;> simp <;> intros <;> try apply Filter.EventuallyEq.comp₂ <;> tauto
+  apply span_induction
+  case zero => simp
+  case add =>
+    intro x y _ _ hx hy
+    filter_upwards [hx, hy] with k a b
+    rw [map_add, a, b]
+  case smul =>
+    intro c x _ hx
+    filter_upwards [hx] with k a
+    rw [map_smul, a]
+  simp; intro y
   filter_upwards [((isLocallyConstant_rho_finVec V.vacElem_mem_finitePart).comp_continuous (f :=
-    (·.1.1 *ᵥ ‹_›)) (by fun_prop)).eventually_eq 1, isOpen_Kf.mem_nhds (by simp)]
+    (·.1.1 *ᵥ y)) (by fun_prop)).eventually_eq 1, isOpen_Kf.mem_nhds (by simp)]
   simp_all [finHeisOp, @ω_of_mem_Kf (S := ⊤)]
 
 attribute [irreducible] finitePart

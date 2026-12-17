@@ -38,10 +38,34 @@ lemma card_torsionBySet_adelicTorsion {I : Ideal (𝓞 E)} (hI : I ≠ ⊥) :
   rw [← (torsionBySet ..).map_comap_eq_of_surjective frameTorsionClass_surjective,
     (_ : .comap .. = (J.compLeft n).range), ← range_comp,
     ← card_congr (quotKerEquivRange _).toEquiv, ker_comp, ker_frameTorsionClass_one]
-  exact (index_pi fun _ ↦ (Submodule.comap J 1).toAddSubgroup).trans (Finset.prod_eq_pow_card fun _
-    _ ↦ .trans (by simpa using! card_congr (quotientEquiv _ 1 1 _ (by aesop) (by simp [mem_inv_iff,
-    *]) coeIdeal_le_one (by simpa) (by simpa)).toEquiv) ((relIndex_map_map_of_injective _ ⊤
-    (AddSubgroupClass.subtype_injective _)).trans (relIndex_top_right _)))
+  · refine (index_pi fun _ ↦ (Submodule.comap J 1).toAddSubgroup).trans (Finset.prod_eq_pow_card fun _
+      _ ↦ ?_)
+    have hF : (coeIdealHom (nonZeroDivisors (𝓞 E)) E I) ≠ 0 := by simpa using hI
+    have hq := Nat.card_congr (quotientEquiv (coeIdealHom (nonZeroDivisors (𝓞 E)) E I)⁻¹ 1 1
+      (coeIdealHom (nonZeroDivisors (𝓞 E)) E I) (by rw [inv_mul_cancel₀ hF, one_mul])
+      (by intro x hx; rw [FractionalIdeal.mem_inv_iff (by simpa using hF)]; intro y hy
+          simpa using FractionalIdeal.mul_mem_mul hx (coeIdeal_le_one hy))
+      coeIdeal_le_one (by simpa using hF) (by simpa using hI)).toEquiv
+    let g : 𝓞 E ≃ₗ[𝓞 E] (1 : FractionalIdeal (nonZeroDivisors (𝓞 E)) E).coeToSubmodule :=
+      (LinearEquiv.ofInjective (Algebra.linearMap (𝓞 E) E) (IsFractionRing.injective _ E)).trans
+        (LinearEquiv.ofEq _ _ (by rw [coeToSubmodule_one, one_eq_range]))
+    have hg : Submodule.map g.toLinearMap I = (coeIdealHom (nonZeroDivisors (𝓞 E)) E I).coeToSubmodule.comap
+        (1 : FractionalIdeal (nonZeroDivisors (𝓞 E)) E).coeToSubmodule.subtype := by
+      have hgv : ∀ y : 𝓞 E, ((g y : (1 : FractionalIdeal (nonZeroDivisors (𝓞 E)) E).coeToSubmodule) : E)
+          = algebraMap (𝓞 E) E y := fun y => rfl
+      ext x
+      simp only [Submodule.mem_comap, Submodule.subtype_apply, coeIdealHom_apply]
+      constructor
+      · rintro ⟨y, hy, hyx⟩
+        exact ⟨y, hy, (hgv y).symm.trans (congrArg Subtype.val hyx)⟩
+      · rintro ⟨y, hy, hyx⟩
+        exact ⟨y, hy, Subtype.ext ((hgv y).trans hyx)⟩
+    have hq2 := Nat.card_congr (Submodule.Quotient.equiv I _ g hg).toEquiv
+    show Submodule.cardQuot (Submodule.comap J 1) = _
+    show Nat.card _ = _
+    rw [Ideal.absNorm_eq_natCard, hq2]
+    rw [← coeToSubmodule_one]
+    exact hq
   ext; simp [← map_smul_of_tower, ← mem_ker, ker_frameTorsionClass_one, J, range_compLeft,
     mem_inv_iff, *, Algebra.smul_def, mul_comm, @forall_comm n, -map_smul, -LinearMap.map_smulₛₗ]
 
@@ -101,9 +125,29 @@ lemma pull {S' L' e' f} F (he : ∀ z, e (F z) = e' z ≫ f) (hF : ∀ l ∈ L',
 /-- If θ gives theta coordinates of type (B, χ) for N along e, then the monomials of degree m in
 θ give theta coordinates of type (mB, χ^m) for the m-th power of N. -/
 lemma pow m : HasThetaCoords L e (N.pow m) (m • B) (χ ^ m) fun z i ↦ ∏ a, θ z (i a) := by
-  obtain ⟨⟨⟩, ⟨⟩⟩ := forall_and.1 h.3, h
-  constructor <;> simp_all [IsLinearSystem.pi, IsAppellHumbert.nsmul, thetaSpace, mul_pow,
-    landsIn_iInf, LineBundle.pow, prod_eq_zero_iff, ← exp_nsmul, mul_div]; fun_prop
+  have prod : ∀ (k : ℕ) (i : Fin k → ι), (fun x ↦ ∏ a, θ x (i a)) ∈ (k • B).thetaSpace (χ ^ k) := by
+    intro k
+    induction k with
+    | zero =>
+      intro i
+      rw [zero_nsmul B, pow_zero]
+      simp only [Finset.univ_eq_empty, Finset.prod_empty]
+      simp [thetaSpace, ofLinearComb]
+    | succ k ih =>
+      intro i
+      have e1 : (k + 1) • B = k • B + B := succ_nsmul B k
+      have e2 : χ ^ (k + 1) = χ ^ k * χ := pow_succ χ k
+      have e3 : (fun x ↦ ∏ a, θ x (i a)) =
+          (fun x ↦ ∏ a : Fin k, θ x (i a.castSucc)) * fun x ↦ θ x (i (Fin.last k)) := by
+        funext x; simp only [Pi.mul_apply, Fin.prod_univ_castSucc]
+      rw [e1, e2, e3]
+      exact thetaSpace.mul (ih (fun a ↦ i a.castSucc)) (h.3 (i (Fin.last k)))
+  refine ⟨LineBundle.IsLinearSystem.pi fun _ ↦ h.1, ?_, prod m, fun z ↦ ?_⟩
+  · have hB := h.2
+    infer_instance
+  · have hz := h.4 z
+    clear * - hz
+    simp_all [IsHomogCoords, LineBundle.pow, landsIn_iInf, prod_eq_zero_iff]
 
 lemma pull_translate {f a} (he : ∀ z, e (z + a) = e z ≫ f) : HasThetaCoords L e (N.pull f) B
   (fun l ↦ χ l * B.riemannPhase l a) fun z i ↦ B.thetaShift a (θ · i) z := ⟨h.1.pull f,
@@ -114,6 +158,49 @@ include h'
 lemma mul : HasThetaCoords L e (N.mul M) (B + B') (χ * χ') fun z p ↦ θ z p.1 * θ' z p.2 := ⟨h.1.mul
   h'.1, h.2.add h'.2, fun _ ↦ thetaSpace.mul (h.3 _) (h'.3 _), fun _ ↦ (h.4 _).mul (h'.4 _)⟩
 
+
+/-- A point landing in the open of the product bundle N ⊗ M⁻¹ at (i, a) has θ_i(x) ≠ 0 and θ'_a(x) ≠ 0. -/
+lemma theta_ne {x i a} (hx : LandsIn (e x) ((N.mul M.inv).opens (i, a))) :
+    θ x i ≠ 0 ∧ θ' x a ≠ 0 := by
+  simp only [LineBundle.mul_opens, LineBundle.inv_opens, landsIn_inf] at hx
+  exact ⟨isUnit_iff_ne_zero.1 (((h.4 x) i).1.1 hx.1), isUnit_iff_ne_zero.1 (((h'.4 x) a).1.1 hx.2)⟩
+
+/-- For a section w of N ⊗ M⁻¹ and points p z landing in its opens, w(i, a)(e z) is determined
+by the theta coordinates wherever θ_i(z) θ'_a(z) ≠ 0. -/
+lemma theta_key {w} (hw : (N.mul M.inv).IsSection w)
+  (p : V → ι × κ) (hp : ∀ z, LandsIn (e z) ((N.mul M.inv).opens (p z))) :
+  ∀ i a z, θ z i ≠ 0 → θ' z a ≠ 0 → w (i, a) _ (e z) =
+    (w (p z) _ (e z) * θ z (p z).1 / θ' z (p z).2) * θ' z a / θ z i := by
+  cases_type* HasThetaCoords; simp [thetaSpace, exp_add, field] at *; grind
+
+/-- The function z ↦ w(p z)(e z) θ_{p z}(z) / θ'_{p z}(z) is L-periodic of type (B − B', χ/χ'). -/
+lemma theta_per {w : ι × κ → PointFn S} (hL : ∀ l ∈ L, ∀ z i, w i _ (e (z + l)) = w i _ (e z))
+  (p : V → ι × κ) (hp : ∀ z, LandsIn (e z) ((N.mul M.inv).opens (p z)))
+  (key : ∀ i a z, θ z i ≠ 0 → θ' z a ≠ 0 → w (i, a) _ (e z) =
+    (w (p z) _ (e z) * θ z (p z).1 / θ' z (p z).2) * θ' z a / θ z i) :
+  ∀ l ∈ L, ∀ z, (fun z ↦ w (p z) _ (e z) * θ z (p z).1 / θ' z (p z).2) (z + l) =
+    (χ * χ'⁻¹) l * cexp (((B + -B') l) z + ((B + -B') l) l / 2) *
+      (fun z ↦ w (p z) _ (e z) * θ z (p z).1 / θ' z (p z).2) z := by
+  cases_type* HasThetaCoords; simp [thetaSpace, add_div, exp_add, exp_neg, neg_div, field] at *; grind
+
+/-- The function z ↦ w(p z)(e z) θ_{p z}(z) / θ'_{p z}(z) is holomorphic. -/
+lemma theta_diff {w} (hw : (N.mul M.inv).IsSection w) (he : ∀ z, HolomorphicAt e z)
+  (p : V → ι × κ) (hp : ∀ z, LandsIn (e z) ((N.mul M.inv).opens (p z)))
+  (key : ∀ i a z, θ z i ≠ 0 → θ' z a ≠ 0 → w (i, a) _ (e z) =
+    (w (p z) _ (e z) * θ z (p z).1 / θ' z (p z).2) * θ' z a / θ z i) :
+  Differentiable ℂ (fun z ↦ w (p z) _ (e z) * θ z (p z).1 / θ' z (p z).2) := by
+  intro z
+  obtain ⟨a, b⟩ := he z (hw.1 _) (hp z)
+  refine ((b.differentiableAt.mul ((h.3 (p z).1).1 z)).mul (((h'.3 (p z).2).1 z).inv
+    (theta_ne h h' (hp z)).2)).congr_of_eventuallyEq ?_
+  filter_upwards [a] with x hx
+  obtain ⟨h1, h2⟩ := theta_ne h h' hx
+  have := key (p z).1 (p z).2 x h1 h2
+  simp only [Prod.mk.eta] at this
+  simp only [Pi.mul_apply, Pi.inv_apply]
+  rw [this]
+  field_simp
+
 /-- Let e be holomorphic, and let θ, θ' be theta coordinates along e of N, M, of types (B, χ),
 (B', χ') for L. A section w of N ⊗ M⁻¹, L-periodic along e, pulls back to Gθ'_a/θ_i where
 θ_iθ'_a ≠ 0, for a theta function G of type (B − B', χ/χ'). -/
@@ -121,11 +208,9 @@ lemma exists_theta_of_isSection {w} (hw : (N.mul M.inv).IsSection w) (he : ∀ z
   HolomorphicAt e z) (hL : ∀ᵉ (l ∈ L) (z) (i), w i
   _ (e (z + l)) = w i _ (e z) := by grind [atGeneric]) : ∃ G ∈ (B + -B').thetaSpace (χ * χ'⁻¹), ∀ i
   a z, θ z i ≠ 0 → θ' z a ≠ 0 → w (i, a) _ (e z) = G z * θ' z a / θ z i := by
-  choose p hp using (exists_landsIn _ <| e ·)
-  use! fun z ↦ w (p z) _ (e z) * θ z (p z).1 / θ' z (p z).2, fun z ↦ (he z (hw.1 _)
-    (hp z)).elim fun a b ↦ ((b.differentiableAt.mul ((h.3 (p z).1).1 z)).mul (((h'.3 (p z).2).1
-    z).inv ?_)).congr_of_eventuallyEq (a.mono ?_) <;> cases_type* HasThetaCoords <;>
-    simp [thetaSpace, add_div, exp_add, exp_neg, neg_div, field] at * <;> grind
+  choose p hp using (LineBundle.exists_landsIn (N.mul M.inv) <| e ·)
+  have key := theta_key h h' hw p hp
+  exact ⟨_, ⟨theta_diff h h' hw he p hp key, theta_per h h' hL p hp key⟩, key⟩
 
 /-- Let N, M have theta coordinates θ, θ' of types (B, χ), (B', χ') for a full lattice L along a
 holomorphic L-periodic e, and w trivialise N ⊗ M⁻¹. Then Riemann forms agree, χ = χ' on L,

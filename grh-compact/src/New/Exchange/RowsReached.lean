@@ -81,7 +81,11 @@ lemma eq_zero_of_petersson_restrict_eq_zero {P : Parameters} {D : Data P} (n : T
   obtain ⟨rfl, b : 16 ≤ β, ke⟩ := e, hβ.trans' (mod_cast by lia), isCuspKernel_typeKernel hg
   obtain ⟨bm : β ≤ m, r : 2 ≤ β⟩ := by grw [← hm]; bound, by bound
   set v := Measure.real ..
-  choose p I J using fun w ↦ And.intro (norm_dsCoeff_le_pow (hg w) (by bound))
+  choose p I J using fun w ↦ And.intro (norm_dsCoeff_le_pow (c := 4 * A) (hg w) (by
+      rw [gapThreshold]; push_cast
+      have := Nat.cast_nonneg (α := ℝ) A
+      have : (0:ℝ) ≤ 500 * (Fintype.card n : ℝ) ^ 3 := by positivity
+      linarith))
     (integral_tail_le (hl w) (2 * A) (by lia))
   obtain ⟨_, _ : 0 < v, I : Integrable _ volume, J⟩ := b.trans bm, ENNReal.toReal_pos
     (measure_sublevel_ne_zero _) (measure_ball_ne_top_of_isProperMap _ .monoidHom_id _),
@@ -121,7 +125,9 @@ lemma eq_zero_of_petersson_restrict_eq_zero {P : Parameters} {D : Data P} (n : T
     ((j _).comp_mul_left _) (j _), norm_integral_le_of_norm_le (((I.comp_mul_left u⁻¹).add
     I).mul_const (β / m * S)) (.of_forall fun r ↦ ?_), integral_mul_const, integral_add'
     (I.comp_mul_left _) I, (integral_mul_left_eq_self ..).trans_le J, J, div_le_self]
-  field_simp; linarith; any_goals bound
+  field_simp; linarith
+  case ha => bound
+  case hb => bound
   simp [← mul_sub, ← sub_mul, ← mul_add]
   grw [hS, ← mul_assoc]; gcongr
   nth_grw 1 [← sq_le_sq₀, sq, (?_ : ‖_‖ ≤ β * (β * m⁻¹ ^ 2)), norm_sub_le]

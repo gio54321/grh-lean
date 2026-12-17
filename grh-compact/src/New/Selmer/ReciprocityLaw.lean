@@ -124,11 +124,18 @@ lemma exists_isLaw {r} e (hr : 0 < r) (hf : 4 ≤ Fintype.card (InfinitePlace E)
       g.1.1)) ⟨g.1⁻¹, by simp⟩ (((finite_natCast_mem q).union (Set.finite_range s.v)).insert g.2)
     let t := (cond · (γ, ofNonempty) (dite _ (⟨c₀, ·⟩) fun _ ↦ 1, v (γ, ofNonempty)))
     simp [-Prod.forall] at n
-    let s' : SplitPlaces ℓ q _ O _ := ⟨fun _ h ↦ congr($h.2), hm.trans s.dvd_level, _, s.4.sumElim
-      (Bool.injective_iff.2 (n (t _)).1) (by simp [n]), by simp [s.level_notMem, n],
+    let v' := Sum.elim s.v (fun val ↦ v (t val))
+    let I' : Set Gal(Ω/↥(maximalRealSubfield E)) := {g | ∃ w, ↑q ∉ w.1 ∧ w ∉ Set.range v' ∧
+      ∃ B : ClosurePlace, IsPlaceOver B w ∧ g ∈ inertiaGroup Gal(Ω/↥(maximalRealSubfield E)) B}
+    let s' : SplitPlaces ℓ q I' O _ := ⟨fun _ h ↦ congr($h.2), hm.trans s.dvd_level, v', s.4.sumElim
+      (Bool.injective_iff.2 (n (t _)).1) (by simp [n]), by
+        intro j
+        cases j with
+        | inl j => exact s.level_notMem j
+        | inr b => exact (n (t b)).2.1,
       Sum.rec s.valRing (B ∘ t),
       Sum.rec s.isPlaceOver (R ∘' t), Sum.rec s.φ (φ ∘ t), Sum.rec (s.isFrob · |>.imp id (u ·))
-      fun _ ↦ ⟨X _, (mul_mem_cancel_left (by simp)).1 (u (Q _))⟩, by congr!, (s.inertiaGroup_le
+      fun _ ↦ ⟨X _, (mul_mem_cancel_left (by simp)).1 (u (Q _))⟩, (fun _ ↦ by simp [I']), (s.inertiaGroup_le
       · · |>.trans u), fun F _ h ↦ s.principal_sup_idelesUnitOff F (@h · · <| inclusion u ·)⟩
     have c : W.FiniteKilledFixedInj ℓ O 1 0 := ⟨‹_›, by simp [← hM], fun _ h ↦ (congr($h.1 ·)),
       fun _ _ ↦ by simp⟩
@@ -146,9 +153,10 @@ lemma exists_isLaw {r} e (hr : 0 < r) (hf : 4 ≤ Fintype.card (InfinitePlace E)
         split at b; exacts [H b, (F.mul_mem_cancel_right (by
           simpa [t, (mul_mem_cancel_left g.2).1 (u b)] using e false)).1 (H b)]) (isOpen_mono H
         V.1.2).preimage_val (e true)).1 hT).trans' (mul_le_mul_left (@Nat.card_le_card_of_injective
-      Z _ ((finite_unramified_cocycles W).subset fun _ ↦ (·.1)) (fun x ↦ ⟨fun g ↦ ⟨_,
+      Z _ ((finite_unramified_cocycles (S := ↑S ∪ Set.range v') W).subset (by intro x hx; exact hx.1))
+      (fun (x : Z) ↦ ⟨fun g ↦ ⟨_,
       congr($(x.2).1 g)⟩, x.1.2.imp (.imp (.imp (·.subtype_mk _) (Subtype.ext <| · · ·)) fun b ↦
-      (Subtype.ext <| b · <| ·.imp (by simp +contextual [s']))) (.imp (Subtype.ext <| · · · · ·)
+      (Subtype.ext <| b · <| ·.imp (by simp +contextual [s', v']))) (.imp (Subtype.ext <| · · · · ·)
       (Subtype.ext <| · · ·))⟩) (by simp [Injective, funext_iff])) _)
     grw [S.prod_le_prod' (g := fun v ↦ ite (↑ℓ ∉ v.1) 1 (.card W)) fun v _ ↦ ?_, hM,
       card_infinitePlace_eq_card_infinitePlace, ← hf, ← S.card_filter_add_card_filter_not (↑ℓ ∉

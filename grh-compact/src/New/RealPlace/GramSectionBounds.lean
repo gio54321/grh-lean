@@ -65,7 +65,8 @@ lemma mem_openCell_iff :
 
 /-- The open cell, the domain of the double coset section, is an open set. -/
 lemma isOpen_openCell : IsOpen 𝔰.openCell :=
-  Set.ext (@mem_openCell_iff 𝔰) ▸ isOpen_Ioi.preimage continuous_gramDiscReal
+  (show 𝔰.openCell = gramDiscReal ⁻¹' Set.Ioi 0 from Set.ext fun _ ↦ mem_openCell_iff) ▸
+    isOpen_Ioi.preimage continuous_gramDiscReal
 
 include h
 
@@ -73,10 +74,19 @@ lemma differentiableAt_sectionMatrix_uncurry (o : W ∈ openCell) :
   DifferentiableAt ℂ (sectionMatrix · ·).uncurry (Z, W) := by
   repeat erw [differentiableAt_pi] <;> intro
   have : ∀ i j, Differentiable ℂ (@diagLast 𝔰 · i j) := by simp [diagonal, eq_comm]
-  have := mul_lt_mul'' h.2 o.2
-  simp_all only [uncurry, sectionMatrix, sectionFrame, sectionCoeff, invCorner,
-    nonsing_inv_eq_ringInverse, mul_apply,
-    Matrix.add_apply, sub_eq_add_neg, Matrix.neg_apply]; fun_prop (disch := simp_all)
+  have hslit : 1 - Ring.inverse Z 𝔰.top 𝔰.top * Ring.inverse W 𝔰.top 𝔰.top ∈ slitPlane := by
+    rw [sub_eq_add_neg]
+    apply mem_slitPlane_of_norm_lt_one
+    simpa [nonsing_inv_eq_ringInverse] using mul_lt_mul'' h.2 o.2
+  have dinv : DifferentiableAt ℂ (fun z : 𝔰.FrameMat × 𝔰.FrameMat ↦
+      (1 - Ring.inverse z.1 𝔰.top 𝔰.top * Ring.inverse z.2 𝔰.top 𝔰.top).sqrt⁻¹) (Z, W) := by
+    apply DifferentiableAt.inv
+    · fun_prop (disch := simp [hslit, h.1, o.1])
+    · exact cpow_ne_zero_iff.mpr (.inl (slitPlane_ne_zero hslit))
+  simp only [uncurry, sectionMatrix, sectionFrame, sectionCoeff, invCorner,
+    nonsing_inv_eq_ringInverse, Matrix.mul_apply,
+    Matrix.add_apply, Matrix.sub_apply]
+  fun_prop (disch := simp [hslit, h.1, o.1])
 
 lemma cornerDefect_pos : 0 < cornerDefect Z := by aesop
 

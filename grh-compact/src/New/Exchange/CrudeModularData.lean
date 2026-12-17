@@ -110,7 +110,11 @@ attribute [local simp↓] absNorm_span_natCast NumberField.RingOfIntegers.rank
 
 lemma Modulus.card_resRing_le {k : ℕ} (h : ↑k ∈ 𝔪.ideal) (p : 0 < k) : .card 𝔪.ResRing ≤
   k ^ (2 * numInfPlaces (P.E s)) :=
-  Nat.le_of_dvd (by bound) ((map_dvd absNorm (dvd_span_singleton.2 h)).trans (by simp))
+  Nat.le_of_dvd (by bound) (by
+    simpa [ResRing, Ideal.absNorm_eq_natCard, ← Nat.card_eq_fintype_card] using
+      (map_dvd absNorm (dvd_span_singleton.2 h)).trans (show absNorm (Ideal.span
+      ({(k : NumberField.RingOfIntegers (P.E s))} : Set _)) ∣
+      k ^ (2 * numInfPlaces (P.E s)) by simp))
 
 variable {n n' : Type} [Fintype n] [Fintype n'] {𝔪 : Modulus (Parameters.E P s)} {Ψ :
   Matrix n' n 𝔪.ResRing → ℂ}

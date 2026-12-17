@@ -54,7 +54,7 @@ g, h: polynomial growth in g, uniformly in h. -/
 def IsTargetBounded f := ∃ B C, ∀ α β g h, ‖pairTheta S T α β f (g, h)‖ ≤ C * S.height g ^ B
 
 lemma exists_linear_thetaIntegral α β : ∃ Λ : _ →ₗ[ℂ] _, ∀ {f}, IsTargetBounded S T f → Λ f =
-  thetaIntegral S T α β f := (LinearMap.exists_extend (K := ℂ) (p := ⟨⟨⟨(Integrable (ε := ℂ) · _),
+  thetaIntegral S T α β f := (LinearMap.exists_extend (K := ℂ) (p := ⟨⟨⟨⟨(Integrable (ε := ℂ) · _)⟩,
   .add⟩, integrable_zero ..⟩, .smul⟩) ⟨⟨(integral _ ·.1), (integral_add ·.2 ·.2)⟩,
   (integral_smul · ·.1)⟩).imp' (.pi fun g ↦ · ∘ₗ .pi (θ _ ∘L pairWeil S T α β ⟨g, ·⟩)) fun _ h _ ⟨_,
   _, b⟩ ↦ funext (DFunLike.congr_fun h ⟨_, .of_bound (by fun_prop) _ <| .of_forall <| b _ _ ·⟩)
@@ -79,6 +79,6 @@ lemma IsTargetBounded.isAutFunction_thetaIntegral : IsTargetBounded S T f → _r
   (by fun_prop)), by simp_all [thetaIntegral, pairTheta, (pairThetaKer ..).theta_rat_mul]⟩
 
 lemma ReadsAt.isTargetBounded [Nontrivial F] (hv : IsRapidDatum v) (hφ :
-  φ ∈ schwartzBruhat (HasLeftInv ·ᵀ)) : IsTargetBounded S T (localDatum S T v φ r) :=
+  φ ∈ schwartzBruhat {x | HasLeftInv xᵀ}) : IsTargetBounded S T (localDatum S T v φ r) :=
   (pairTheta_decay_of_onto S T 1 1 π r.1 (r.isSchwartzBruhat hφ) (fun _ ↦ @hφ.2.2 _) 0).imp
   fun _ ⟨_, _, h⟩ ↦ ⟨_, by simpa [pairWeil, pairTheta, hv _] using h v⟩

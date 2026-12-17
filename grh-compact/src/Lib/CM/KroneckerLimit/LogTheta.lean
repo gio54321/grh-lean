@@ -45,12 +45,31 @@ lemma kronecker_limit L k (hk : 0 < k) :
       intros; grw [norm_eq_abs, abs_mul, abs_rpow_of_nonneg, rpow_le_rpow_of_nonpos,
         rpow_le_rpow_of_exponent_le]; gcongr; repeat grind [rpow_lt_one_iff])
     (mul_le_of_le_one_right (by bound) b)) ((abs_norm_sub_norm_le ..).trans (by simp; grind)))
+  have hDcont p : Continuous (D p) := by
+    have hG : Continuous (fun x : ℝ × ℝ ↦ F p x.1 0 - F p x.1 x.2) :=
+      (hC.comp (continuous_fst.prodMk continuous_const)).sub hC
+    change Continuous (fun s ↦ ∫ u in 0..1, F p s 0 - F p s u)
+    exact intervalIntegral.continuous_parametric_intervalIntegral_of_continuous' hG 0 1
+  have hfinite (t : Finset (ℕ+ × ℤ)) :
+      ContinuousOn (fun s ↦ ∑ p ∈ t, D p s) (Icc 1 2) := by
+    exact (continuous_finsetSum t (fun p _ ↦ hDcont p)).continuousOn
   have hD s (h := by grind) : Summable (D · s) := ⟨_, hU.tendsto_at h⟩
   let G s := √π * .Gamma (s - 1 / 2) / .Gamma s * z.im ^ (1 - 2 * s); let T s := 2 * (tsum (D · s)
     + (2 * s - 1)⁻¹ + (riemannZeta₀ (2 * s)).re + G s * (riemannZeta₀ (2 * s - 1)).re)
-  have hG : HasDerivAt G .. := .mul (.div (.const_mul _ (.comp_sub_const _ _ ((sub_half _).substr
-    hasDerivAt_Gamma_one_half))) hasDerivAt_Gamma_one (by simp)) (((hasDerivAt_const_mul
-    _).const_sub _).const_rpow y)
+  have hG : HasDerivAt G (-(2 * π * (Real.log 2 + Real.log z.im)) / z.im) 1 := by
+    have hΓ' : HasDerivAt Real.Gamma (-√π * (eulerMascheroniConstant + 2 * Real.log 2))
+        (1 - 1 / 2) := by
+      rw [show (1 : ℝ) - 1 / 2 = 1 / 2 by norm_num]
+      exact Real.hasDerivAt_Gamma_one_half
+    have hΓh := HasDerivAt.comp_sub_const (1 : ℝ) (1 / 2) hΓ'
+    have hpow := HasDerivAt.const_rpow (a := z.im) y
+      (((hasDerivAt_id' (1 : ℝ)).const_mul 2).const_sub 1)
+    have h := (((hΓh.const_mul √π).div Real.hasDerivAt_Gamma_one (by
+      rw [Real.Gamma_one]; norm_num)).mul hpow)
+    convert h using 1
+    have hsq : √π ^ 2 = π := Real.sq_sqrt Real.pi_pos.le
+    norm_num [G, Real.Gamma_one, Real.Gamma_one_half_eq, Real.rpow_neg_one]
+    linear_combination (2 * (Real.log 2 + Real.log z.im) / z.im) * hsq
   have R s m (h := by grind) (a := (hD s h).prod_factor m) (b := one_half_lt_one.trans_le h.1) := by
     have h := by simpa (disch := positivity) [mul_rpow, -one_div] using (lintegral_norm_add_rpow
       (m * z) (by simpa) b ▸ MeasureTheory.integral_toReal (by fun_prop) (by simp) :)
@@ -58,14 +77,25 @@ lemma kronecker_limit L k (hk : 0 < k) :
       positivity))).hasSum_intervalIntegral_comp_add_int)).congr_fun (by
       simp_intro +zetaDelta _ [↓integral_sub _ ((hC.uncurry_left _).intervalIntegrable ..)]; rfl)
   obtain E := @tsum_int_eq_zero_add_two_mul_tsum_pnat, pi_pos, Real.Gamma_one_half_eq,
-    rpow_neg_one, hG.continuousAt, by simpa using hU.continuousOn (.of_forall (by fun_prop)) 1
+    rpow_neg_one, hG.continuousAt, by simpa using hU.continuousOn (Filter.Frequently.of_forall hfinite) 1
   have hp {k} : ‖eta_q k z‖ < 1 := by simp [pow_lt_one₀, norm_qParam_lt_one, *]
   have hs : Summable (uncurry fun m k ↦ eta_q m _ ^ Nat.succ k / ofReal m.succ) :=
     .of_norm_bounded ((pnatEquivNat.prodCongr pnatEquivNat).symm.summable_iff.2
     (summable_prod_mul_pow 0 (@hp 0)).norm) (by simp [pow_mul, -Nat.cast_add, field, qParam])
-  rcases differentiable_riemannZeta₀.continuous, (hasProd_of_hasSum_log (one_sub_eta_q_ne_zero · y)
-    (hs.tsum_comm ▸ hs.prod_symm.prod.hasSum.neg.congr_fun (by simp [(hasSum_taylorSeries_neg_log'
-    hp).tsum_eq, pow_right_comm]))).tprod_eq, (hD 1).tsum_prod ▸ (pnatEquivNat.symm.hasSum_iff.1
+  have hlogTaylor (x : ℕ) : HasSum
+      (fun m : ℕ ↦ -(eta_q m z ^ Nat.succ x / ofReal m.succ)) (Complex.log (1 - eta_q x z)) := by
+    convert (hasSum_taylorSeries_neg_log' (z := eta_q x z) (hp (k := x))).neg using 1
+    · ext m
+      simp [eta_q_eq_pow, ← pow_mul, Nat.succ_eq_add_one, Nat.cast_add,
+        Nat.cast_one, Nat.mul_comm]
+    · simp
+  have hlogSum : HasSum (fun x : ℕ ↦ Complex.log (1 - eta_q x z)) _ :=
+    hs.tsum_comm ▸ hs.prod_symm.prod.hasSum.neg.congr_fun (fun x ↦ by
+      rw [← (hlogTaylor x).tsum_eq]
+      rw [tsum_neg]
+      simp [Function.uncurry, Prod.swap])
+  have hprod := hasProd_of_hasSum_log (one_sub_eta_q_ne_zero · y) hlogSum
+  have hDsum := (hD 1).tsum_prod ▸ (pnatEquivNat.symm.hasSum_iff.1
     (((hasSum_re hs.prod.hasSum).mul_left (2 * π / z.im)).congr_fun fun m ↦ by
     have hz := UpperHalfPlane.coe_mem_integerComplement ⟨m.succ * z, by simpa [-Nat.cast_add]⟩
     have := cot_series_rep' hz ▸ im_tsum (summable_cotTerm hz) ▸
@@ -73,31 +103,34 @@ lemma kronecker_limit L k (hk : 0 < k) :
       ).congr_fun (by simp [Complex.sq_norm, normSq]; grind)).tsum_eq
     simp [↓pi_mul_cot_pi_q_exp, ← mul_assoc, ← eta_q_eq_cexp, normSq_eq_norm_sq,
       tsum_div_const, geom_series_succ, ↓hp, -ofReal_add] at *; grind)).tsum_eq
+  rcases differentiable_riemannZeta₀.continuous, hprod.tprod_eq, hDsum
   refine ⟨_, ?_, ((((hasDerivWithinAt_iff_tendsto_slope' ?_).2 (tendsto_nhdsWithin_congr
-    (fun _ h ↦ (slope_sub_smul T h.ne).symm) (continuousWithinAt_Ioi_iff_Ici.2 (by
+    (fun s (h : s ∈ Ioi 1) ↦ (slope_sub_smul T h.ne).symm)
+    (continuousWithinAt_Ioi_iff_Ici.2 (by
     fun_prop (disch := grind))))).add hG.hasDerivWithinAt).fun_mul ((hasDerivWithinAt_id
-    ..).const_rpow (mul_pos hk y))).congr_deriv ?_, fun s _ ↦ e.hasSum_iff.1 ?_⟩
+    ..).const_rpow (mul_pos hk y))).congr_deriv ?_, fun s _ ↦ e.hasSum_iff.1 (by
+    specialize hT (-2 * s) (by grind)
+    convert! (hT.hasSum.mul_left (s - 1)).mul_right _ using 2
+    simp [*, mul_pow, div_rpow, mul_rpow, rpow_neg, rpow_mul, le_of_lt, field]
+    rw [hT.tsum_prod, E (fun _ ↦ (tsum_comp_neg _).symm.trans (by simp [norm_neg_add])) hT.prod,
+      (((hD s).prod.hasSum.add ((hZ (_ - 1) _).mul_left (G s))).congr_fun (by
+      simp [(R s _).tsum_eq, field])).tsum_eq, E (by simp_intro _) (hT.prod_factor _)]
+    simp [(hZ (2 * s) (by grind)).tsum_eq]; repeat grind [(hD s).tsum_prod, zero_rpow])⟩
   repeat norm_num [T, G, *, riemannZeta₀, riemannZeta_two, Real.log_mul,
     discriminant, ModularForm.eta, ↓g₂_g₃_eq_eisenstein H, qParam, sq, log_div, ne_of_gt] <;> grind
-  specialize hT (-2 * s) (by grind)
-  convert! (hT.hasSum.mul_left (s - 1)).mul_right _ using 2
-  simp [*, mul_pow, div_rpow, mul_rpow, rpow_neg, rpow_mul, le_of_lt, field]
-  rw [hT.tsum_prod, E (fun _ ↦ (tsum_comp_neg _).symm.trans (by simp [norm_neg_add])) hT.prod,
-    (((hD s).prod.hasSum.add ((hZ (_ - 1) _).mul_left (G s))).congr_fun (by
-    simp [(R s _).tsum_eq, field])).tsum_eq, E (by simp_intro _) (hT.prod_factor _)]
-  simp [(hZ (2 * s) (by grind)).tsum_eq]; repeat grind [(hD s).tsum_prod, zero_rpow]
 
 variable {p : ℕ} [hp :
   Fact p.Prime] [PadicPlace p] (d) [PrimeSevenModEight d] {p' : ℕ} [Fact p'.Prime]
 
 instance : CharP (ResidueField (valRingCp p)) p :=
-  .of_eq_zero hp.1 (residue_eq_iff_valuation_sub_lt_one.2 (by simpa using! norm_p_lt_one))
+  .of_eq_zero hp.1 (residue_eq_iff_valuation_sub_lt_one.2
+    (by simpa using! (norm_p_lt_one (F := ℂ_[p]))))
 
 omit [PrimeSevenModEight d] in
 lemma map_sqrt_neg_sq : ιₚ (I * √d) ^ 2 = -d := by simpa using congr(ιₚ $(sqrtNegD_sq d))
 
 /-- The closure in ℂ_p × ℂ_p of the set of pairs (ι(a), ι(a ā)), for a in ℤ[(1 + √−d)/2]. -/
-def normPairClosure := closure {(ιₚ a, ιₚ (a * conj a)) | a ∈ quadInt d}
+noncomputable def normPairClosure := closure {(ιₚ a, ιₚ (a * conj a)) | a ∈ quadInt d}
 
 lemma sqrt_neg_mem_quadInt : I * √d ∈ quadInt d := ⟨sqrtNegDInt d, by simp [two_mul]⟩
 
@@ -161,9 +194,12 @@ lemma CMLattice.exists_log_theta {p : ℕ} {d} [Fact p.Prime] [PrimeSevenModEigh
     have hDD := by simp_all [sub_eq_sub_iff_add_eq_add, ← add_mul,
       -MvPowerSeries.inv_pow]; grind [by
       simpa (disch := fun_prop) using congr(map ιₚ $(C.taylorAtZero_congr h))]
-    have H := forall₂_imp (fun _ _ ↦ .imp_right fun h ↦ ⟨h,
+    have H := forall₂_imp (fun _ _ ↦ And.imp_right fun h ↦ ⟨h,
       (C.isSeriesGenerator_translatedWpDeriv.exists_mul_eq_one h (by simp [*])).elim fun _ k ↦ by
-      convert mul_mem (C.deriv_mem_phiSeriesRing h) k.1; simp_all; grind⟩) (closure_minimal ?_ ?_)
+      convert mul_mem (C.deriv_mem_phiSeriesRing h) k.1; simp_all; grind⟩) (closure_minimal
+      (t := {x : ℂ_[p] × ℂ_[p] | (rescale x.1 (taylorVia ιₚ C.translatedWpDeriv) ∈
+        C.phiSeriesRing) ∧ expSubst (x.2 • L) * rescale x.1 (taylorVia ιₚ C.θ) ∈
+        C.phiSeriesRing}) ?_ ?_)
     ⟨L, -ιₚ (deriv (deriv C.θ) 0), hL0, by simpa [t, hL0] using congr(coeff 1 $hθ), hθ, hDD, ?_, H⟩
   rintro _ ⟨a, k, ⟨⟩⟩
   cases exists_isIsogeny_of_mul_mem_lattice (C.5 k)

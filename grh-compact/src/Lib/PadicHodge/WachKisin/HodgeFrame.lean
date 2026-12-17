@@ -139,7 +139,7 @@ instance : Module.Finite ℤ_[p] (WittFq f) := .of_surjective (Finsupp.lift _ _ 
 
 lemma WittFq.exists_smul_algebraMap_eq (m : FrobGal) c : ∃ b, m • algebraMap (WittFq f) Ainf c =
   algebraMap (WittFq f) _ b :=
-  ⟨⟨(⟨_, (smul_pow' m ..).symm.trans <| congrArg _ <| c.1 · |>.2⟩)⟩, rfl⟩
+  ⟨WittVector.mk p (⟨_, (smul_pow' m ..).symm.trans <| congrArg _ <| c.1 · |>.2⟩), rfl⟩
 
 lemma wittFq_map_residue_injective : (map ((residue _).comp (flatFq f).subtype) : WittFq f →
   _).Injective := map_injective _ (RingHom.injective _)
@@ -346,9 +346,9 @@ lemma exists_hodge_frame Γ [Group Γ] [OverGp Γ p] {F} (hF : nearOne Γ ≤ F)
   have hd := (funext w ▸ det_updateCol_sum W i _).symm.trans (det_updateCol_smul ..)
   simp [*, mul_comm] at hd
   cases hm _ ⟨⟨Y * updateCol 1 i a, by simpa [← cramer_apply]⟩, k + Pi.single i 1,
-    mul_mem hY (by simpa [updateCol_apply, ite_mem, one_apply] using! n ·),
+    mul_mem hY (by simpa [updateCol_apply, ite_mem, Matrix.one_apply] using! n ·),
     (hg.and (.all f)).mono (by simp_all [map_updateCol]), by
-    simp [← mul_assoc]; ext _ l; by_cases l = i <;> simp [one_apply, zpow_add₀, *]
+    simp [← mul_assoc]; ext _ l; by_cases l = i <;> simp [Matrix.one_apply, zpow_add₀, *]
     erw [mul_rotate', ← map_mul, ← w]; simp [← IsScalarTower.algebraMap_apply]; grind⟩ ⟨((hU.map
     detMonoidHom).ne_zero <| by simpa [← map_det, ← mapMatrix_apply, ·, *] using congr(det $e)), _,
     t.2.1, mul_comm tPeriod _ ▸ hd⟩

@@ -32,7 +32,7 @@ lemma IsBoundedMeasurable.of [TopologicalSpace Z] [BorelSpace Z] [SecondCountabl
   ≤ C) (c : Continuous F := by fun_prop) : IsBoundedMeasurable F := ⟨c.stronglyMeasurable, h⟩
 
 lemma IsBoundedMeasurable.comp (h : IsBoundedMeasurable F) (j : W → Z) (m :
-  Measurable j := by fun_prop) : IsBoundedMeasurable (F <| j ·) := ⟨by fun_prop, h.2.imp (by tauto)⟩
+  Measurable j := by fun_prop) : IsBoundedMeasurable (F <| j ·) := ⟨by fun_prop, h.2.imp (fun _ bound y ↦ bound (j y))⟩
 
 lemma IsBoundedMeasurable.memLp_top (h : IsBoundedMeasurable F) :
     MemLp F ∞ μ := memLp_top_of_bound ⟨_, h.1, .rfl⟩ _ (.of_forall h.2.choose_spec)
@@ -127,20 +127,55 @@ lemma integral_idem_mul_eq_zero [IsTopologicalGroup G] [SecondCountableTopology 
   let U : p →L[ℂ] p := (compContinuousCLM _ _ (.mulLeft (b 1))).restrict fun f k ↦ by
     simp_all +zetaDelta [← mul_assoc]
     intros; convert k.2 _ (by simpa using mul_mem (mul_mem ha ‹_›) (inv_mem ha)) _ using 2; simp
-  let S : p →L[ℂ] p := (T * .mul _ _ m).restrict fun f k ↦ ⟨V _, by simp_all +zetaDelta [hP (_, 1)]⟩
+  let S : p →L[ℂ] p := (T * ContinuousLinearMap.mul ℂ (G →ᵇ ℂ) m).restrict fun f k ↦ ⟨V _, by simp_all +zetaDelta [hP (_, 1)]⟩
   have w := (1 - U).opNorm_le_bound one_half_pos.le fun ⟨f, k, l⟩ ↦ norm_le_of_nonempty.2 fun x ↦
     show ‖f x - f _‖ ≤ _ * ‖f‖ by
     simp_all [T]; grw [← hW]; simpa [dist_eq_norm', ← mul_assoc, *, integral_sub, he.comp_mul_left,
       ← l _ (by simpa using div_mem (hb x) ha) (_ * x), ← integral_mul_left_eq_self (fun g ↦ e (_ *
       g) * _) (b x)] using! hd (he.sub (he.comp_mul_left (b x)⁻¹)) f x
-  have := by simpa [((by ext; simp [U, S, T, ← integral_const_mul, *, hP _ ha, add_mul, exp_add, m,
+  letI : Module ℂ p := Submodule.module p
+  have pow_smul (c : ℂ) (j : ℕ) : (c • S) ^ j = c ^ j • S ^ j := by
+    induction j with
+    | zero => simp
+    | succ j ih =>
+      ext z
+      simp only [pow_succ, ih, ContinuousLinearMap.mul_apply, ContinuousLinearMap.smul_apply,
+        map_smul, smul_smul, mul_comm]
+  have hs : (exp (-((↑n)⁻¹ * (Real.pi * I))) • S) ^ n = - S ^ n := by
+    rw [pow_smul, ← exp_nat_mul]
+    have hn0 : (n : ℂ) ≠ 0 := by exact_mod_cast h0.ne'
+    have heq : (n : ℂ) * (-((n : ℂ)⁻¹ * (Real.pi * I))) = -(Real.pi * I) := by
+      field_simp
+    rw [heq, exp_neg, exp_pi_mul_I]
+    simp only [inv_neg, inv_one]
+    ext z : 2
+    simp only [ContinuousLinearMap.smul_apply, ContinuousLinearMap.neg_apply]
+    change (-1 : ℂ) • ((S ^ n) z : G →ᵇ ℂ) = -((S ^ n) z : G →ᵇ ℂ)
+    exact neg_one_smul ℂ _
+  have hnorm : ‖S ^ n‖ ≤ 0 := by
+    have halg : S ^ n - -S ^ n * U + (S ^ n - S ^ n * U) = S ^ n + S ^ n := by
+      ext z : 2
+      simp only [ContinuousLinearMap.sub_apply, ContinuousLinearMap.neg_apply,
+        ContinuousLinearMap.add_apply, ContinuousLinearMap.mul_apply]
+      abel
+    simpa [halg, hs,  ((by ext; simp [U, S, T, ← integral_const_mul, *, hP _ ha, add_mul, exp_add, m,
     circleMap, mul_left_comm] : SemiconjBy U S (exp ((↑n)⁻¹ * Real.pi * -I) • S)).pow_right
-    n).eq, mul_sub, smul_pow, ← exp_nat_mul, h0.ne', field, mul_two, SameRay.rfl.norm_add] using
+    n).eq, mul_sub, -smul_pow', smul_pow, ← exp_nat_mul, h0.ne', field, mul_two, SameRay.rfl.norm_add] using
     norm_add_le_of_le (norm_mul_le_of_le w (refl ‖S ^ n‖)) (norm_mul_le_of_le le_rfl w)
+  have hz : S ^ n = 0 := by
+    ext z
+    apply norm_le_zero_iff.mp
+    grw [norm_coe_le_norm]
+    change ‖(S ^ n) z‖ ≤ 0
+    grw [(S ^ n).le_opNorm z, hnorm]
+    simp
+  have hpow (z : p) : (⇑S)^[n] z = 0 := by
+    rw [← FunLike.coe_pow_eq_iterate, hz]
+    rfl
   refine congr($((Function.Injective.of_ker S fun ⟨f, k, _⟩ h ↦ Subtype.ext (norm_le_zero_iff.1
     (le_imp_le_of_lt_imp_lt (mul_lt_mul_of_pos_right hn) ((le_div_iff₀' (by simpa)).1
-    (norm_le_of_nonempty.2 fun x ↦ .trans (b := ‖T (m * f - m x • f) x‖) ?_ ?_))))).iterate _ ((this
-    _ ⟨V f, by simp_all [T]⟩).trans (iterate_map_zero ..).symm)).1 x)
+    (norm_le_of_nonempty.2 fun x ↦ .trans (b := ‖T (m * f - m x • f) x‖) ?_ ?_))))).iterate _ ((hpow
+    ⟨T f, V f, by simp_all [T]⟩).trans (iterate_map_zero ..).symm)).1 x)
   simpa [(congr($h) : T (m * f) = 0), m] using congr(‖$k x‖).ge
   rw [← mul_div, mul_right_comm, ← integral_const_mul]
   apply norm_integral_le_of_norm_le; fun_prop; simp [← sub_mul, m]

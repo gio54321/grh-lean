@@ -62,10 +62,18 @@ lemma Space.semilinear_intertwines_weil {σ} {L : _ →ₛₗ[σ] V.finitePart} 
   have k : ∀ f ∈ V.finitePart, V.dataInner (V.ω (scalarFin n u) V.vacElem) (L f) =
     c 1 * σ (V.dataInner V.vacElem f) := by
     apply span_induction <;> simp +contextual [field, *]; intro x
+    have htop : idem Set.univ.conjClosure = (1 : 𝔸f E) := by simp [Set.conjClosure]
     erw [mul_smul, ← diagonal_const_mulVec, ← omega_finHeisOp _ (1, scalarFin n u), dataInner_omega,
       ← projOn_vacElem (S := ⊤)]
-    by_cases x ∈ stdLattice .. <;> simp [*, (smul_mem_stdLattice a'.2).mt, ↓dataInner_projOn,
-      mul_comm]
+    by_cases hx : x ∈ stdLattice ..
+    · simp [hx, htop, ↓dataInner_projOn]
+    · have hax : (↑a : 𝔸f E) • x ∉ stdLattice .. := by
+        intro hax
+        apply hx
+        have h := smul_mem_stdLattice a'.2 hax
+        have hmul : (↑a' : 𝔸f E) * ↑a = 1 := by rw [mul_comm]; exact i
+        simpa [smul_smul, hmul] using h
+      simp [hx, hax, htop, ↓dataInner_projOn]
   refine ⟨isUnit_coe.mul (.of_mul_eq_one _ i), _, _, this, ?_,
     fun _ ↦ ?_ ∘ (exists_schrodingerComb_eq hR ·)⟩
   · apply span_induction <;> simp +contextual [*, (commute_scalarFin _).eq, mul_comm]

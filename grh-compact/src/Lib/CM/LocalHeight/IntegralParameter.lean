@@ -44,14 +44,16 @@ lemma expSubst_sum {I t} {a : I → _} (h : ∀ i, (a i).constantCoeff = 0) : ex
   t.cons_induction (by simp [subst_zero_eq_C_constantCoeff]) (by simp_all [expSubst_add])
 
 lemma norm_natCast_eq_inv_pow_padicValNat : n ≠ 0 → ‖(n : ℂ_[p])‖ = (↑p)⁻¹ ^ padicValNat p n :=
-    (by simpa [Padic.norm_eq_zpow_neg_valuation, ·] using PadicComplex.norm_extends' p n)
+    (by simpa [Padic.norm_eq_zpow_neg_valuation, padicValNat_def, ·] using
+      PadicComplex.norm_extends' p n)
 
 /-- For p prime and n < p^K, one has 0 ≤ n/(p−1) − v_p(n!) ≤ K, a consequence of Legendre's
 formula. -/
 lemma padicValNat_factorial_mem_Icc (hn : n < p ^ K) : ↑(padicValNat p n !) ∈
     Set.Icc ((n : ℝ) / (p - 1) - K) (n / (p - 1)) := have := hp.1.one_lt; by
   simp_all [div_le_iff₀', le_div_iff₀', ← cast_pred this.le, ← digits_length_le_iff]; norm_cast
-  grw [mul_add, sub_one_mul_padicValNat_factorial, List.sum_le_length_nsmul _ (p - 1), hn] <;>
+  grw [mul_add, padicValNat_def, Nat.Prime.sub_one_mul_multiplicity_factorial hp.1,
+    List.sum_le_length_nsmul _ (p - 1), hn] <;>
     grind [→ digits_lt_base]
 
 lemma rpow_le_norm_factorial :
@@ -75,8 +77,11 @@ lemma derivative_taylorVia [CharZero K] f : d⁄dX (taylorVia ι f) = taylorVia 
 attribute [local simp] CMLattice.derivative_taylorVia map_ofNat taylorVia sub_eq_add_neg
 
 lemma taylorAtZero_congr {f g} (h : ∀ z, z + C.t ∉ C.Λ → f z = g z) : taylorAtZero f =
-  taylorAtZero g := congr(.mk ($(Set.EqOn.iteratedDeriv_of_isOpen h
-  C.isClosed_lattice.1.preimage_of_continuous · (C.t_notMem ∘ by simp)) / _))
+  taylorAtZero g := by
+  let U : Set ℂ := {z | z + C.t ∉ C.Λ}
+  have hU : IsOpen U := C.isClosed_lattice.1.preimage (continuous_id.add continuous_const)
+  have hfg : Set.EqOn f g U := fun z hz ↦ h z hz
+  exact congr(.mk ($(Set.EqOn.iteratedDeriv_of_isOpen hfg hU · (C.t_notMem ∘ by simp)) / _))
 
 lemma taylorVia_curve_eq : taylorVia ι C.translatedWpDeriv ^ 2 + .C (ι C.a₁) * taylorVia ι
   C.translatedWp * taylorVia ι C.translatedWpDeriv = taylorVia ι C.translatedWp ^ 3 + taylorVia ι
@@ -291,11 +296,34 @@ lemma CMLattice.isSeriesGenerator_translatedWpDeriv : IsSeriesGenerator C.phiSer
   (taylorVia ιₚ C.translatedWpDeriv) := by simp [phiSeriesRing, eq_comm]
 
 lemma CMLattice.taylorVia_translatedWp_mem_phiSeriesRing : taylorVia ιₚ C.translatedWp ∈
-  C.phiSeriesRing := by apply (HenselianRing.is_henselian (I := .span {X}) _
-  (@Cubic.monic_of_a_eq_one' _ 0 (1 - .C ⟨_, C.norm_a₁_le_one⟩ * X) (-X * X) _) 0 ..).imp fun _ h ↦
-  IsLocalRing.eq_of_eval_eq_zero_of_not_isUnit_sub h.1.map .. <;> simp_all [translatedWp,
-  ← map.eq_def,
-  Cubic.toPoly, Ideal.mem_span_singleton'] <;> grind [taylorVia_curve_eq, C, map_X, constantCoeff_X]
+  C.phiSeriesRing := by
+  obtain ⟨ψ, hψ⟩ : ∃ ψ : MvPowerSeries Unit (valRingCp p) →+* MvPowerSeries Unit ℂ_[p],
+      ψ = (substAlgHom (a := taylorVia ιₚ C.translatedWpDeriv) (by simp)).1.comp
+        (@seriesToCp p ..) := ⟨_, rfl⟩
+  have hmapX : MvPowerSeries.map (valRingCp p).subtype (PowerSeries.X : PowerSeries (valRingCp p))
+      = (PowerSeries.X : PowerSeries ℂ_[p]) := PowerSeries.map_X _
+  have hmapC : MvPowerSeries.map (valRingCp p).subtype
+      (PowerSeries.C (⟨ιₚ C.a₁, C.norm_a₁_le_one⟩ : valRingCp p)) = MvPowerSeries.C (ιₚ C.a₁) := by
+    rw [PowerSeries.C_apply, MvPowerSeries.map_C]; rfl
+  have hD : ψ X = taylorVia ιₚ C.translatedWpDeriv := by
+    simp [hψ, seriesToCp, hmapX, PowerSeries.subst_X]
+  have hC : ψ (PowerSeries.C ⟨ιₚ C.a₁, C.norm_a₁_le_one⟩) = MvPowerSeries.C (ιₚ C.a₁) := by
+    simp [hψ, seriesToCp, hmapC, PowerSeries.subst_def]
+  have hzero : ∀ y, constantCoeff (ψ (y * X)) = 0 := fun y ↦ by simp [hD]
+  have key : ∃ a, ψ a = taylorVia ιₚ C.translatedWp := by
+    clear hψ
+    refine (HenselianRing.is_henselian (I := .span {X}) _
+      (@Cubic.monic_of_a_eq_one' _ 0 (1 - .C ⟨_, C.norm_a₁_le_one⟩ * X) (-X * X) _) 0 ?_ ?_).imp
+      fun x h ↦ ?_
+    · simp_all [← map.eq_def, Cubic.toPoly, Ideal.mem_span_singleton']
+    · simp_all [← map.eq_def, Cubic.toPoly]
+    · rw [sub_zero] at h
+      obtain ⟨y, rfl⟩ := Ideal.mem_span_singleton'.1 h.2
+      apply IsLocalRing.eq_of_eval_eq_zero_of_not_isUnit_sub (h.1.map ψ) .. <;>
+        simp_all [translatedWp, ← map.eq_def, Cubic.toPoly, Ideal.mem_span_singleton']
+      grind [taylorVia_curve_eq, C, map_X, constantCoeff_X]
+  subst hψ
+  exact key
 
 /-- The ring 𝔬[[φ]] of integral power series in φ, viewed as series in z over ℂ_p, is stable
 under d/dz. -/

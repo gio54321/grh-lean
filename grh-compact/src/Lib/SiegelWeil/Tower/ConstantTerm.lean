@@ -85,7 +85,8 @@ lemma exists_unfold_constant_term : ∃ c ≠ (0 : ℝ), ∀ a b f g, let F h :=
     V'.ratEmbed := by simpa [Units.smul_def, -Prod.forall, ← ext_iff, smul_span, funext_iff,
     ← ratEmbed_mulVec_vecAtPoint, -Subtype.exists, comm.trans span_singleton_eq_span_singleton,
     Unique.forall_iff, mul_comm (toAdele _), ← comm.trans V'.vecAtPoint_injective.eq_iff,
-    Subgroup.smul_def] using! Set.ext_iff.1 Set.image_preimage_eq_range_inter.symm
+    Subgroup.smul_def] using! Set.ext_iff.1 (Set.image_preimage_eq_range_inter (f := V'.ratEmbed)
+    (t := {x | ∃ ξ : Eˣ, X.ActsOnFrame x (scalar _ ↑ξ)})).symm
   let P b : selfAdjoint (Matrix Unit Unit (𝔸 E)) := ⟨_, .add_star_self (toAdele (2⁻¹ : E) • b)⟩
   let η (p : _ × selfAdjoint _) := X.radicalElt p.1 p.2.1
   have ρ c b : X.radicalElt c b ∈ Set.range η := ⟨(c, P b), G.ext_mat (by
@@ -145,7 +146,9 @@ lemma exists_unfold_constant_term : ∃ c ≠ (0 : ℝ), ∀ a b f g, let F h :=
   have km y : Measurable (k y) :=
     .tsum fun _ ↦ by simpa [constTermAt_eq_integral A a b, -sourceTerm_radicalElt] using
     (Continuous.stronglyMeasurable (by fun_prop)).integral_prod_left.measurable
-  refine (integral_tsum_orbit V'.ratEmbed_injective (by rfl) km hk rfl fun _ ↦ .rfl).elim
+  refine (integral_tsum_orbit (Γ := V'.Γ) (y := E ∙ X.k.col ())
+    (D := {z | E ∙ X.k.col () ∈ orbit (U V'.J) z}) V'.ratEmbed_injective (by rfl) km hk rfl
+      fun _ ↦ .rfl).elim
     fun f O ↦ (H _ (km _) (fun n e h ↦ ?_) f (ek ▸ i)).elim fun p q ↦ .trans (congrArg _ (funext fun
     h ↦ ((hasSum_subtype_iff_of_support_subset fun y hy ↦ ?_).2 ((hasSum_constTermAt A a
     b).summable.hasSum.tsum_fiberwise _)).tsum_eq.symm)) (ek ▸ q ▸ (O (.inr p)).2.1)

@@ -63,8 +63,12 @@ variable {E n : _} [Field E] [CMType E] [Fintype n] {s : _} {V : Space E n s} {F
 /-- For smooth compactly supported functions α_w on U(diag s), one per infinite place w, the
 compactly supported continuous function x ↦ ∏_w α_w(x_w⁻¹) on G_∞. -/
 noncomputable def bumpProduct (α : _ → Bumps s) := (⟨⟨fun x ↦ ∏ w, (α w).1.1 (x w)⁻¹, by fun_prop⟩,
-  .intro (isCompact_univ_pi (α · |>.2.inv)) (by grind [prod_eq_zero_iff,
-  image_eq_zero_of_notMem_tsupport, Set.mem_inv])⟩ : C_c(GInf E s, ℂ))
+  .intro (isCompact_univ_pi (α · |>.2.inv)) (by
+    intro x hx
+    have hw : ∃ w, (x w)⁻¹ ∉ tsupport (α w).1.1 := by
+      simpa only [Set.mem_pi, Set.mem_univ, true_implies, Set.mem_inv, not_forall] using hx
+    obtain ⟨w, hw⟩ := hw
+    exact Finset.prod_eq_zero (Finset.mem_univ w) (image_eq_zero_of_notMem_tsupport hw))⟩ : C_c(GInf E s, ℂ))
 
 lemma le_prod_opNorm [Nonempty n] (g : GInf E s) : 1 ≤ ∏ w, ‖(g w).1.1‖ ∧ ∀ w, ‖(g w).1.1‖ ≤
     ∏ w, ‖(g w).1.1‖ := ⟨by simp [one_le_prod₀], (by grw [← Finset.subset_univ {·}] <;> simp)⟩
@@ -135,11 +139,11 @@ include r l
 subgroup of G_f, and α is integrable on G_∞, then R(α)F is automorphic (continuous,
 Γ-invariant, with a level) and bounded. -/
 lemma Space.isAutomorphic_realConv : V.IsAutomorphic (realConv α F) ∧
-  IsBoundedMeasurable (realConv α F) := b.2.elim fun C _ ↦ by
+  IsBoundedMeasurable (realConv α F) := b.2.elim fun C hC ↦ by
   refine (fun c ↦ ⟨⟨c, ?_, K, ?_⟩, .of ⟨_, fun g ↦ norm_integral_le_of_norm_le
     (o.norm.mul_const C) ?_⟩ c⟩) (.of_at fun g ↦ tendsto_sub_nhds_zero_iff.1 (map_mul_left_nhds_one
     g ▸ (IsLittleO.of_bound fun _ p ↦ (eventually_norm_realConv_sub_le K o p).mono fun _ h ↦
-    h C b l g (by tauto)).tendsto_zero_of_tendsto tendsto_const_nhds)) <;> simp_all [mul_le_mul]
+    h C b l g (fun x _ ↦ hC _)).tendsto_zero_of_tendsto tendsto_const_nhds)) <;> simp_all [mul_le_mul]
 
 omit o
 

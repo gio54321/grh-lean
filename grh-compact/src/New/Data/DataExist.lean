@@ -95,12 +95,20 @@ lemma exists_data P {ε : ℝ} (e0 : 0 < ε / 6) (e1 : ε < 1 / 100) : ∀ᶠ x 
     (Fin.strictMono_iff_lt_succ.2 fun i ↦ by
     rify; grw [← log_lt_log_iff, u, ← l] <;> simp [(hp _).pos]; bound).injective.comp
     (by simpa), by
-    simp [pow_le_iff_le_log, le_pow_iff_log_le, (hp _).pos, exp_pos]; grind, ?_, ?_⟩, ?_⟩ <;>
+    simp [pow_le_iff_le_log, le_pow_iff_log_le, (hp _).pos, exp_pos]
+    have hb (a : Fin (classNumber P.K + 1)) : 10 * W ^ 6 ≤ log (p a) ∧ log (p a) ≤ 11 * W ^ 6 := by
+      constructor
+      · nlinarith [l a, (i1 a).1]
+      · nlinarith [u a, (i1 a).2, w2]
+    exact ⟨hb i, hb j⟩, ?_, ?_⟩, ?_⟩ <;>
     simp [m2.le, r2.le, ← absNorm_span_eq_mul_star, ← hα, nI, nJ, hp, hN]
   simp [W]; and_intros <;> nlinarith only [e0, e1, w2, lx, h3, hf, h5]
   iterate 2 simpa [pow_succ']
-  grw [← le_sqrt_of_sq_le w2]; intros
-  apply hg <;> grind
+  grw [← le_sqrt_of_sq_le w2]; intro U hU hU'
+  apply hg
+  · have hw : W ≤ W ^ 6 := by simpa using Y 1 6
+    nlinarith
+  · exact hU'.trans s5
   use by bound, by simp [W, field]
   grw [← t2, towerDeg, pow_add, Nat.pow_log_le_add_one]; simp; grw [k2, s8, pow_succ,
     pow_right_comm]

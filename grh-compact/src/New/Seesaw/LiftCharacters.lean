@@ -23,7 +23,12 @@ lemma Data.GaugeLe.restrictToY_of_diag {d : Gf _ _} (hs : ∀ τ, .map (adeleExt
   ((one_mul _).trans_le (h (D.borderU g))).trans' (Eq.trans_le (by
   erw [mulVec_mulVec, D.branching.2.1 _ _ fun τ ↦ (d.1.map (adeleExtension (weightEmbedding ιₚ
     τ))).det⁻¹, smul_mulVec, ← mulVec_mulVec, Units.smul_def, norm_smul, weylGauge_smul]
-  use congr($(?_) * ‖_ *ᵥ $(funext (by simp [mulVec_eq_sum]))‖)
+  refine congr_arg₂ (· * ·) ?_ ?_
+  rotate_left
+  · unfold weylGauge
+    congr 2
+    exact funext (by simp [mulVec_eq_sum])
+  rotate_right
   simpa [hs, apply_ite, @starRingEnd_apply D.E, branchExp] using congr(∏ τ :
     D.Φ, $((isEquiv_placeOfEmb
     (weightEmbedding ιₚ τ)).eq_iff (s := ite _ D.N 1) |>.2 (by split <;> simp_all
@@ -47,7 +52,17 @@ lemma Data.weylNormSq_restrictToY_le (σ : ℂ →+* ℂ) φ h : weylNormSq (σ 
     (mul_le_mul_left (c := D.n D.m) ?_ _)), ← mul_assoc, ← Real.le_exp_of_log_le]
   all_goals simp_all [Real.log_prod, Real.log_mul, @starRingEnd_apply D.E,
     sum_mul, mul_sum, mul_left_comm (2 : ℝ), card_congr D.lastIndexEquiv, prod_eq_zero_iff, -not_or]
-  exacts [D.le_of_hasLogBound, by intros; gcongr <;> grind [columnsY, κ, keptColumns,
+  exacts [D.le_of_hasLogBound (e := by
+      clear * - D
+      have hl : 100 ≤ D.logX := by
+        linarith [D.scale_linear.1, D.scale_linear.2.1, (Data.c_ge (P := P)).1]
+      have hX : 1000 * D.logX ≤ D.logX₁ := by linarith [D.scale_linear.2.2.1]
+      have hB : 1000 * D.logX₁ ≤ D.logB := by linarith [D.scale_linear.2.2.2.1]
+      have hlog : 100 * Real.log D.logB ≤ D.logX := D.scale_linear.2.1
+      have hc : 1000000000000 * P.c ≤ Real.log D.logB := D.scale_linear.1
+      norm_num only [Bool.false_eq_true, ite_false, ite_true, Nat.cast_ofNat]
+      simp only [_root_.max_def]
+      split_ifs <;> linarith), by intros; gcongr <;> grind [columnsY, κ, keptColumns,
     reducedHalfGap], by lia]
 
 /-- The set of complex conjugates of the primes `Data.inducedPlace` τ of E above p, as τ runs over
@@ -166,7 +181,17 @@ lemma Data.exists_indexDvd_fourierOp_pow {P} {D : Data P} [PadicPlace _] (l :=
     [(sum_tableauWeight · · |>.trans_le (sum_height_mul_kappa_le ..))])
   simp [finrank_levelSpace_smoothFormRep, classAut_columnLevel_eq_bot, ↓card_X, n, ← @Nat.cast_le ℝ,
     ← le_div_iff₀', -Fintype.card_pi, -MonoidHom.coe_range, s _ (.inr ())] at *
-  grw [a]; field; use D.le_of_hasLogBound
+  grw [a]; field; use D.le_of_hasLogBound (e := by
+    clear * - D
+    have hl : 100 ≤ D.logX := by
+      linarith [D.scale_linear.1, D.scale_linear.2.1, (Data.c_ge (P := P)).1]
+    have hX : 1000 * D.logX ≤ D.logX₁ := by linarith [D.scale_linear.2.2.1]
+    have hB : 1000 * D.logX₁ ≤ D.logB := by linarith [D.scale_linear.2.2.2.1]
+    have hlog : 100 * Real.log D.logB ≤ D.logX := D.scale_linear.2.1
+    have hc : 1000000000000 * P.c ≤ Real.log D.logB := D.scale_linear.1
+    norm_num only [Bool.false_eq_true, ite_false, ite_true, Nat.cast_ofNat]
+    simp only [_root_.max_def]
+    split_ifs <;> linarith)
 
 lemma Data.charUnramifiedAt_rankTwist_of_N_mem {P} (D : Data P) ϑ j n [Fintype n] w (h :
   ↑D.N ∈ w.1) : CharUnramifiedAt (rankTwist (D.chainChar ϑ j) n).baseChange.finPart w := by apply

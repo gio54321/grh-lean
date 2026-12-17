@@ -40,28 +40,41 @@ lemma exists_theta_lift_heckePoly {E n} [Field E] [CMType E] [WeilData E] [Finty
   -- a sharp datum for a level inside the stabiliser `H` of `f`, off the poles of `z`
   have ⟨_, _, _, L⟩ : ∃ F J c,
     IsSharp (S := stdSpace E n) (T := W) b {w | 1 < v (z w)} F (H.1 ⊓ J) c := by
-    refine ⟨_, (MulAction.stabilizer ..).comap ((pairWeil (stdSpace ..) W ..).comp (.prod (.inr ..)
+    refine ⟨_, (MulAction.stabilizer ..).comap ((pairWeil (stdSpace E n) W 1 b).comp (.prod (.inr ..)
       1)).toHomUnits, _, by simp,
       finHeisOp_mem_finitePart (matToVec (z • x)) vacElem_mem_finitePart, fun A _ a ↦ by
       simp [← mul_assoc, *, (@idem_mul_mem_Ô _ _ _ A.conjClosure z).2 (by
       rintro _ (h | h) <;> simpa [← v_star_apply, z] using a.le_compl_left h)],
-      fun g c ↦ .symm (ite_eq_iff'.2 ⟨(congrArg _ ·.1.2.symm), fun r ↦ ?_⟩), rfl, by tauto⟩
+      fun g c ↦ .symm (ite_eq_iff'.2 ⟨(congrArg (((stdSpace E n).hom W).dataInner (((stdSpace E n).hom W).finHeisOp (matToVec (z • x)) ((stdSpace E n).hom W).vacElem)) ·.1.2.symm), fun r ↦ ?_⟩), rfl, by tauto⟩
     set D := g⁻¹.1.1 - 1 with ← e; simp [sub_eq_iff_eq_add] at e
-    erw [weilMatrixCoeff, pairWeil_apply, onHom_fin, omega_finHeisOp, omega_vacElem,
+    rw [weilMatrixCoeff, pairWeil_apply]; erw [onHom_fin, omega_finHeisOp, omega_vacElem,
       ← dataInner_finHeisOp _ (-matToVec (z • x))]; simp
     erw [← projOn_vacElem, dataInner_projOn, map_projOn_eq_const _ (projOn _ ⊤ ∘L finHeisOp .. ∘L
-      _), map_zero] <;> simp [rep_apply_apply]; intro u _ q; have q p := q (ρ p)
+      _), map_zero] <;> simp [rep_apply_apply]; intro u hu q; have q p := q (ρ p)
     simp [*, mulVec_eq_sum, sum_prod_type, mul_add, ← add_assoc] at q
     have K i j := mem_Ô.2 fun w ↦ (Finite.exists_max (v <| D · j w)).rec fun p a ↦ (a i).trans
-      (not_lt.1 fun h ↦ h.not_ge (v.map_sub_le ((c w (by simpa [h.pos] using ((((v.comap (evalAt
-      w)).leAddSubgroup _).add_mem_cancel_right (sum_mem (by simp [mul_le_of_le_one_of_le, *,
-      mem_Ô.1]))).1 ((mem_Ô.1 (q p j) w).trans h.le)))).isIntMatrix_inv ..) (mem_Ô.1 (by simp) w)))
-    simp (disch := simp [*]) at q; have k := inv_mem_iff (x := g).1 (mem_Kf.2 (by simp [*]))
-    cases r ⟨⟨(mul_mem_cancel_left (h₃ ⟨componentOn_mem_Kf (inv_mem k), (⟨_, q · ·, by
-      erw [← smul_def (N : E)]; simp [z, *, componentOn, U.cutAt, cutGL, sub_smul]; rfl⟩)⟩)).1
+      (not_lt.1 fun h ↦ by
+      have hw : w ∈ {w | 1 < v (z w)}ᶜ := by
+        have hv : (idem univ.conjClosure * (z * D p j) : 𝔸f E) ∈ (v.comap (evalAt w)).leAddSubgroup (v (D p j w)) := ((((v.comap (evalAt
+      w)).leAddSubgroup (v (D p j w))).add_mem_cancel_right
+        (show idem univ.conjClosure * (idem univ.conjClosure * ∑ t, u (ρ p, t) * D t j) +
+          idem univ.conjClosure * (idem univ.conjClosure * u (ρ p, j)) ∈
+          (v.comap (evalAt w)).leAddSubgroup (v (D p j w)) by
+          have hwU : w ∈ (Set.univ : Set (FinPlace E)).conjClosure := by simp
+          simp only [Valuation.mem_leAddSubgroup_iff, Valuation.comap_apply, evalAt_apply, map_add, map_mul, map_sum, idem_apply, hwU, ite_true, one_mul]
+          apply v.map_add_le
+          · apply v.map_sum_le; intro t ht; simpa only [map_mul] using mul_le_of_le_one_of_le (mem_Ô.1 (hu (ρ p) t) w) (a t)
+          · exact (mem_Ô.1 (hu (ρ p) j) w).trans h.le)).1 (by
+            simpa only [Valuation.mem_leAddSubgroup_iff, Valuation.comap_apply, evalAt_apply, Pi.add_apply, add_assoc] using (mem_Ô.1 (q p j) w).trans h.le))
+        simp only [Valuation.mem_leAddSubgroup_iff, Valuation.comap_apply, evalAt_apply] at hv
+        simpa [h.pos, idem_apply, Set.conjClosure, Pi.mul_apply, map_mul] using hv
+      exact h.not_ge (v.map_sub_le ((c w hw).isIntMatrix_inv p j) (mem_Ô.1 (by simp) w)))
+    simp (disch := simp [*, mul_mem, sum_mem]) [idem_apply, Set.conjClosure] at q; have k := inv_mem_iff (x := g).1 (mem_Kf.2 (by simp [*]))
+    cases r ⟨⟨(mul_mem_cancel_left (h₃ ⟨componentOn_mem_Kf (S := (B : Set (FinPlace E))) (inv_mem k), (⟨_, q · ·, by
+      erw [← smul_def (N : E)]; simp [z, *, componentOn, U.cutAt, cutGL, sub_smul]⟩)⟩)).1
       (h₂ (by simp_all [componentOn_mem_Kf])), (pairWeil_apply ..).trans (.trans (by
-      erw [omega_finHeisOp, ← map_smul, kronecker_mulVec_eq_matToVec, ← pairWeil_apply,
-        pairWeil_eq_smul_of_projOn_eq ⊤] <;> simp [hb.apply_det_eq_one, *,
+      rw [omega_finHeisOp, ← map_smul]; simp only [onHom_snd, MonoidHom.prod_apply, MonoidHom.inr_apply, MonoidHom.one_apply]; rw [kronecker_mulVec_eq_matToVec, ← pairWeil_apply]; erw [
+        pairWeil_eq_smul_of_projOn_eq (S := stdSpace E n) (T := W) (a := 1) (b := b) (g := g) (h := 1) (f := ((stdSpace E n).hom W).vacElem) ⊤] <;> simp [hb.apply_det_eq_one, *,
       x.mul_add, Dᴴ.mul_assoc, ↓vecToMat_matToVec, add_comm]) (congrArg _ (finHeisOp_vacElem (y :=
       matToVec (x * z • D)) fun _ ↦ sum_mem (by simp [*]))))⟩, k⟩
   obtain ⟨⟨_, h⟩, g⟩ := Exists.intro _ (isHCParam_hcParameter n κ e),
@@ -82,10 +95,13 @@ lemma exists_theta_lift_heckePoly {E n} [Field E] [CMType E] [WeilData E] [Finty
           u))); have a := (exists_heckeSplit_eq_smul ..).choose_spec _ G; (fun K ↦
             ⟨_, K, eq_of_infinite_eval_eq _ _ (infinite_of_finite_compl
             ((eventually_cofinite_ne 0).mono fun x z ↦ ?_))⟩) ⟨G.1, _, rfl, a⟩⟩⟩
+  have qw : (↑(√(w.q : ℝ)) : ℂ) ≠ 0 := by
+    have hq : (0 : ℝ) < w.q := by exact_mod_cast (lt_trans Nat.zero_lt_one w.one_lt_q)
+    exact_mod_cast (Real.sqrt_pos.2 hq).ne'
   rw [e, eval_mul, eval_heckePoly, ← mul_div_cancel₀ x, scaleRoots_eval_mul, (K.isMonicOfDegree
     Z).1, eval_heckePoly, ← mul_assoc, ← mul_pow,
     ((smul_left_inj Z).1 ((isSphericalWith_of_heckeSplit G.1 a).2 _ ▸ G.2 _ :)).trans (mul_comm ..),
     eval_prod, card_fin, pow_add, ← Fin.prod_const s, trivialHecke, mul_mul_mul_comm,
     Finset.prod_range, ← Finset.prod_mul_distrib] <;> congr! 3 <;> simp [frobValue, field,
     HasWeight.toAlgebraic, w.q_eq_sqrt_sq, HeckeChar.atUnif, heckeCoeff, AutChar.spaceChar,
-    zpow_add₀, zpow_sub₀, zpow_mul (_ : ℂ), z]; ring
+    zpow_add₀, zpow_sub₀, zpow_mul (_ : ℂ), z, qw]; ring

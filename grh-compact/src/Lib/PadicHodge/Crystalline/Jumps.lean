@@ -107,7 +107,7 @@ lemma jump_eq_zero_iff : jump ρ γ u = 0 ↔ ∀ f ∈ hodgeTateMaps ρ γ u, f
 /-- For j with open image and T finitely generated over R, there is a natural number a such that
 every jump k of T at γ (nonzero multiplicity) satisfies −a ≤ k ≤ a. -/
 lemma exists_jump_bound : ∃ a : ℕ, ∀ k, jump ρ γ k ≠ 0 → -a ≤ k ∧ k ≤ a :=
-    (exists_fun_fin_finrank_span_eq _ (∃ u, · ∈ _)).elim fun _ ⟨h, e, _⟩ ↦ (skolem.1 h).rec fun a
+    (exists_fun_fin_finrank_span_eq _ {f | ∃ u, f ∈ hodgeTateMaps ρ γ u}).elim fun _ ⟨h, e, _⟩ ↦ (skolem.1 h).rec fun a
   h ↦ (exists_le (a · |>.natAbs)).imp fun _ b _ ↦ Not.imp_symm fun n ↦ jump_eq_zero_iff.2 fun _ m ↦
     (span_eq_bot.2 (by grind)).le (mem_span_same_weight h m (e.ge (subset_span ⟨_, m⟩)))
 
@@ -132,7 +132,7 @@ lemma jump_eq_of_pairing [Module R T'] {σ} (h : IsPotCrys ρ) (b : T' ≃ₗ[R]
 lemma hasJumps_of_cyclotomicGp_zpow c (h : ∀ g x, ρ g x = (χ g ^ c).1 • x) :
   HasJumps ρ γ (.replicate (finrank R T) (-c))
   := have := γ.domain_nontrivial; by simpa using (hasJumps_of_rows (finBasis ..) 1 (-c) (by
-    simp_all [LinearMapClass.map_smul_of_tower (S := R), eq_comm, one_apply, apply_ite])).1
+    simp_all [LinearMapClass.map_smul_of_tower (S := R), eq_comm, Matrix.one_apply, apply_ite])).1
 
 omit [Module.Finite R T] [Algebra.IsAlgebraic ℤ_[p] R] [Free R T] in
 /-- If ρ' is the twist of ρ by χ^c on T, then the multiplicity of the jump u−c of ρ' at γ equals

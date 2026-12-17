@@ -167,7 +167,7 @@ noncomputable abbrev diagTorusK t :=
   (⟨diagTorus ε t, mem_maxCompactU.2 (diagonal_mem_blockDiagAlg _)⟩ : maxCompactU ε)
 
 @[fun_prop] lemma continuous_diagTorus : Continuous (diagTorus ε) :=
-  continuous_U_iff_matrix.2 (by fun_prop)
+  continuous_U_iff_matrix.2 (by simp [diagTorus]; fun_prop)
 
 instance : IsProbabilityMeasure (haarK ε) := ⟨haarMeasure_self⟩
 
@@ -231,7 +231,7 @@ lemma exists_expU_eq_maxCompactU {n} [Fintype n] {ε : n → _} (k : maxCompactU
   ∃ X, expU X = k.1 ∧ ↑X ∈ blockDiagAlg ε := have u := U_one_mem_unitaryGroup ⟨_, k.2⟩; have m :=
       (mem_maxCompactU.1 k.2 _ rfl).symm
     have c := Commute.cfc m ((isStarNormal_of_mem_unitary u).commute_star_left m) (arg · * I)
-    ⟨⟨_, by simp [unitaryLie, ← star_eq_conjTranspose, ← cfc_star, cfc_neg, c.eq]⟩, by
+    ⟨⟨cfc (fun x : ℂ ↦ x.arg * I) k.1.1.1, by simp [unitaryLie, ← star_eq_conjTranspose, ← cfc_star, cfc_neg, c.eq]⟩, by
       ext; rw [val_expU_coe, ← CFC.complex_exp_eq_normedSpace_exp,
         ← cfc_comp' (hf := (finite_spectrum _).continuousOn _) _, cfc_congr, cfc_id ..]
       exact (congr($(Circle.exp_arg ⟨·, subset_circle_of_unitary u ·⟩))), forall_eq.2 c.symm⟩

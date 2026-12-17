@@ -67,7 +67,13 @@ lemma thetaOnRealData_boxProd_eq_mul {E n b} {s t'} [Field E] [CMType E] [WeilDa
   (V'.sum W₁) α (α * β) (Space.boxProd homSigns_sum_target f F) (.fromRows c 0) (g, .sum (u, l))
   (realBoxProd (realSigns_comp_split homSigns_sum_target) φ v) =
   thetaOnRealData W₁ V' α β f c (g, u) φ * pairTheta W₁ W₁ α α (integrated _ v F) (g, l) := by
-  dsimp [thetaOnRealData]; erw [← boxProd_integrated, mul_comm, pairWeil_boxProd_target,
+  have hh := Space.boxProd_integrated
+    (V := W₁.hom (V'.sum W₁)) (V₁ := W₁.hom V') (V₂ := W₁.hom W₁)
+    (hs := homSigns_sum_target) φ v f F
+  dsimp [thetaOnRealData]
+  refine Eq.trans (congrArg (fun w ↦ ((W₁.hom (V'.sum W₁)).ϱ (matToVec (c.fromRows 0))
+    (pairWeil W₁ (V'.sum W₁) α (α * β) (g, G.sum (u, l)) w)) 0) hh.symm) ?_
+  erw [mul_comm, pairWeil_boxProd_target,
     rho_boxProd, theta_boxProd_target, Heisenberg.Rep.rho_zero_apply] <;> bound
 
 /-- Equal rank: if X has even rank and an adapted splitting along an isotropic line, and v is rapid,
@@ -152,7 +158,8 @@ lemma stdExchange_of_periods [IsBaseAdapted D₁] {σ' v v'} (l : _ → ℂ) (hn
     (g := γ).2 V'.isUnit_J).symm)).trans (by simp [Γ, sum_ratEmbed, -Subtype.exists])),
     D.centreCoeff_eq_integral_stabilizer i' (x₀ := 1) (by simp) (S := ⊥) (by simp [eq_comm])
   simp only [mul_one, conjTranspose_one, one_mul, quotMeasure_bot, Splitting.thetaTerm] at *
-  erw [J, mul_assoc R, ← H _ (by fun_prop) v I _ fun ⟨h, l⟩ ↦ ?_, ← H₂]; simp; rfl
+  conv_rhs => erw [J]
+  rw [mul_assoc R, ← H _ (by fun_prop) v I _ fun ⟨h, l⟩ ↦ ?_, ← H₂]; simp; rfl
   split_ifs with hl
   obtain ⟨⟨⟨p, q⟩, hc⟩, ⟨l, m⟩, hl⟩ := hc 𝔠 h, hl; use ((p.1, l), q.1, m)
   simp_rw [← integral_const_mul]; congr with y
@@ -179,7 +186,13 @@ lemma stdExchange_of_periods [IsBaseAdapted D₁] {σ' v v'} (l : _ → ℂ) (hn
     y.toUnitary.1.det = Unitary.toUnits y.det), ideleAbs_eq_one_of_mem_unitary, κ, N, B, G.mat,
     (ideleAbs_eq_prod_of_v_eq_one (mem_idelesUnitOff.1 o · id) : ideleAbs (finIdeleIncl x.det) = _)]
   field (disch := simp)
-  ext : 2 <;> simp; exact ((RingHom.snd ..).map_det B.1).trans congr(det $Matrix.map_mul)
+  ext : 2 <;> simp; exact congrArg _ <| Matrix.ext fun i j ↦ by
+    simp [x, B, Matrix.mul_apply]; rw [Prod.snd_sum]
+    refine Finset.sum_congr rfl fun k _ ↦ ?_
+    rw [Prod.snd_mul]; congr 1
+    rw [← Matrix.coe_units_inv, ← Subgroup.coe_inv, ← map_inv G.toUnitary]
+    refine (G.mat_snd (y⁻¹) i k).trans ?_
+    simp
   on_goal 3 => rw [boxProd_name _ r.1 (Ψ := boxIndicator _ 𝔠.S) (hΨ' :=
     r.isSchwartzBruhat (stdColDatum_mem_schwartzBruhat _ .one)) rfl]
   rw [name_boxIndicator r.1, projOn_vacElem, ← projOn_vacElem, ← name_boxIndicator r'.1]

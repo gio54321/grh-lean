@@ -106,7 +106,7 @@ v(θ_{s−u}(0)) ≥ v(θ_t(0))² for all t: both theta constants have the large
 lemma exists_peak (G : HasGoodReduction x.B x.multiplier v D.r) (hv : v (Nat.card D.T) = 1) s :
     ∃ u, ∀ w ∈ [u, -u, s - u], ∀ t, v (x.thetaCoord t 0) ≤ v (x.thetaCoord w 0) := by
   obtain ⟨T, ⟨o, ho⟩, ⟨η, H⟩, ⟨r, e⟩, u, hu⟩ :=
-    (sizes.of_mem_thetaSpace G.1 <| x.thetaCoord_mem_thetaSpace ·), exists_max (v <|
+    (sizes.of_mem_thetaSpace (v := v) x.B G.1 <| x.thetaCoord_mem_thetaSpace ·), exists_max (v <|
     x.thetaCoord · 0), x.exists_thetaCoord_sign_smul (-1), Nat.exists_eq_add_of_lt D.three_le_r,
     exists_max fun u ↦ v (x.thetaCoord (s - u) 0) ⊓ _
   obtain ⟨N, le⟩ := G.hasMultiplicativeNorm (φ :=

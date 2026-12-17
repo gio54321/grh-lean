@@ -61,7 +61,7 @@ lemma lintegral_le_idealZeta_mul {R : Subring A} {μ} (hμ : idealZeta R μ ≤ 
     fun _ ↦ (Subtype.exists'.1 ∘ bex_def.2 ∘ ·)), ofPred_exists, lintegral_iUnion_le]
   gcongr with ⟨⟩
   grw [setLIntegral_mono _ fun _ ↦ le_biSup f, ← ENNReal.inv_pow,
-    ← mul_le_iff_le_inv, sep_subset] <;> simp_all [ENNReal.iSup_mul, ENNReal.mul_iSup]
+    ← mul_le_iff_le_inv, sep_subset] <;> simp_all [ENNReal.iSup_mul, ENNReal.mul_iSup, Set.univ_inter]
 
 lemma coe_stdLattice : SetLike.coe (stdLattice E n) = univ.pi fun _ ↦ Ô E := by aesop
 
@@ -99,6 +99,7 @@ lemma lintegral_gauss_sum_le_idealZeta {E : _} [Field E] [CMType E]
     repeat grw [enorm_integral_le_lintegral_enorm]
     simp [sq, ← ofReal_norm, Circle.norm_coe, ← mul_pow, volume_pi, Measure.restrict_pi_pi,
       coe_stdLattice, Measure.pi_univ, k.measurableSet]
+    simp only [Set.univ_inter]
     erw [mul_right_comm, mul_assoc, relIndex_add_measure_inf isCompact_Ô k, volume_Ô]
     exact fun d ↦ Not.imp_symm fun n i _ ↦ AddMonoidHom.ext fun v ↦ congr($(ψf_half _).1).symm.trans
       ((mul_eq_right₀ n).1 (.trans (by simp [← integral_const_mul, ← coe_inv_eq_conj,
@@ -115,14 +116,24 @@ lemma idealZeta_intAdeles_pow_le u {v n} (h : n * Module.finrank ℚ E ≤ 2 ^ v
   set σ := _ + 4
   have s := (hasSum_re (@hasSum_eulerProd E _ _ σ 1 (by simp) (by grind))).congr_fun fun J ↦
     (ofReal_re ((J.absNorm : ℝ≥0∞)⁻¹ ^ σ).toReal).symm.trans (by simp [cpow_neg])
-  grw [idealZeta, (tsum_congr fun I ↦ ?_).trans_le (tsum_comp_le_tsum_of_injective (f :=
-    (Ideal.under _ ·.1)) (LeftInvOn.injOn fun I h ↦ map_under_Ô (by simpa) (m I)).injective _),
+  have hinj : Function.Injective (fun I : {I : Ideal (Ô E) // I.cardQuot ≠ 0} ↦
+      Ideal.under (𝓞 E) I.1) := by
+    intro I J hij
+    apply Subtype.ext
+    have hi : (Ideal.under (𝓞 E) I.1).map (algebraMap (𝓞 E) (Ô E)) = I.1 :=
+      map_under_Ô (by simpa using I.2) (m I.1)
+    have hj : (Ideal.under (𝓞 E) J.1).map (algebraMap (𝓞 E) (Ô E)) = J.1 :=
+      map_under_Ô (by simpa using J.2) (m J.1)
+    exact hi.symm.trans ((congrArg (Ideal.map (algebraMap (𝓞 E) (Ô E))) hij).trans hj)
+  grw [idealZeta, (tsum_congr fun I ↦ ?_).trans_le (tsum_comp_le_tsum_of_injective hinj _),
     ← ofReal_tsum_of_nonneg (by simp) s.summable, s.tsum_eq, re_le_norm, le_exp_of_log_le
     (le_of_abs_le (abs_log_norm_eulerProd_le (by simp) (by grind) le_rfl).2), ← ENNReal.ofReal_pow,
     ofReal_le_ofReal_iff, pow_le_iff_le_log, ← le_log_one_add_of_nonneg] <;> try positivity
   simp [Real.rpow_sub, field]; norm_cast; grw [mul_right_comm n, h, u.one_le_two_pow]; lia
-  simp [-toReal_pow, I.2, @id (Ideal.absNorm _ = I.1.cardQuot)
-    (Nat.card_eq_of_bijective _ (bijective_quot_Ô (by aesop) rfl (m I)))]
+  have heq : Ideal.absNorm (Ideal.under (𝓞 E) I.1) = I.1.cardQuot := by
+    rw [Ideal.absNorm_eq_natCard, Submodule.cardQuot_apply]
+    exact Nat.card_eq_of_bijective _ (bijective_quot_Ô (by aesop) rfl (m I))
+  simp [-toReal_pow, I.2, heq]
 
 variable (E : Type _) {ι : Type _} [Field E] [CMType E]
 
@@ -144,7 +155,11 @@ lemma integrable_prod_inv_one_add_log_sq [Fintype ι] :
   ((Integrable.fintype_prod fun _ ↦ integrable_inv_one_add_sq).smul_measure_nnreal.mono_measure
     (@isAddLeftInvariant_eq_smul _ _ _ _ _ _ _ _ _ _ _ ⟨fun K h ↦ (map_apply c
     h.measurableSet).trans_lt (((h.prod isCompact_univ).image_auto e.uncurry
-    (by simp [e, Units.isOpenEmbedding_val.continuous_iff]; fun_prop)).measure_lt_top.trans_le'
+    (by
+      apply Units.isOpenEmbedding_val.continuous_iff.mpr
+      change Continuous (fun q : (ι → ℝ) × (ι → Circle) ↦ (e q.1 q.2).1)
+      simp only [e, IsUnit.unit_spec]
+      fun_prop)).measure_lt_top.trans_le'
     (measure_mono fun a h ↦ ⟨((‖a.1 ·‖.log), Circle.exp ∘ arg ∘ a), by simpa [e, Complex.exp_log,
     ofReal_log]⟩))⟩ ⟨fun t ↦ ((c.measurePreserving _).of_semiconj (measurePreserving_mul_left _ (e t
     1)) (by simp_intro _ [funext_iff, e, Real.log_mul]) (by fun_prop)).2⟩).le).comp_measurable c

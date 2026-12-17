@@ -48,7 +48,8 @@ lemma Data.name_lastColDatum_mem_raises x {j} (hj : j < D.m) :
   (D.N ^ (D.f * D.b)) := let q := algebraMap (𝓞 P.K) (_ ⧸ (D.inducedPlace 1).1)
   have z x : q x = 0 ↔ ‖ιₚ x‖ < 1 := phi_algebraMap .. ▸ eq_zero_iff_mem.trans (mem_placeOfEmb ..)
   have ⟨c, _⟩ := mem_multiples_of_prime_card (g' :=
-    q (c₀ _)) (by apply q_eq_of_modEq_one D.N_modEq_one (p_mem_inducedPlace ..)) one_ne_zero
+    q (c₀ _)) (p := D.N) (show Nat.card (_ ⧸ (D.inducedPlace 1).1) = D.N from
+      (Ideal.absNorm_apply _).symm.trans (q_eq_of_modEq_one D.N_modEq_one (D.p_mem_inducedPlace 1))) one_ne_zero
   let a := c₀ P.d - c
   have o : 1 ≤ ‖ιₚ (star ↑a * P.d)‖ := by simpa using (z (star a * P.d)).2.mt (by simp [a]; grind
     [two_mul, map_sqrtNegDInt_sq q, (FinPlace.charP_quotient _ (D.p_mem_inducedPlace 1)).1,
@@ -231,7 +232,7 @@ lemma Columns.hasType_markOperator {P p} {D : Data P} [Fact p.Prime] [PadicPlace
   have := NeZero.ne p
   cases _ : T.isEven s <;> ext <;> (try apply congr(p * Φ _ ($(@id ((γ _).1⁻¹.1 =
     _) (U.inv_val_eq_conjTranspose _)) _ _)).symm.trans) <;> simp [*, letterMatrix, deepIndicator,
-    mul_apply, diagonal, ← map_inv, jw, d, reindex_equiv q,
+    Matrix.mul_apply, diagonal, ← map_inv, jw, d, reindex_equiv q,
     -sum_sum_type] <;> congr with <;> split_ifs <;> simp [*, ϖ, c, field] <;> omega
   choose k₁ _ _ _ h using by simpa [basicDoubleCoset_eq hD, DoubleCoset.mem_doubleCoset] using h
   choose γ a b using exists_mul_mem_integralAbove p (ρ x * atSplit hl k₁) (atSplit hl (j l d)⁻¹)

@@ -38,9 +38,12 @@ lemma exists_isFitFamily {P} (D : Data P) : ∃ θ, D.IsFitFamily θ := by
   choose s s' using fun T (hT : ∀ l ∈ T, Nat.Prime l) ↦ show ∑ l ∈ T, rowBudget D l * log l ≤ D.B₀ ∧
       ∑ l ∈ T, 9 * crudeUnit l D * log l ≤ D.x ^ 999 by -- the budgets, summed over the primes
     clear * - hT
-    have L {a} : ∑ l ∈ T, padicValNat l a * log l ≤ log⁺ a := by grw [log_of_nat_eq_posLog,
-      log_nat_eq_sum_factorization, Finsupp.sum_of_support_subset _ subset_union_right,
-      ← T.subset_union_left] <;> simp_all [Nat.factorization_def]
+    have L {a} : ∑ l ∈ T, padicValNat l a * log l ≤ log⁺ a := by
+      grw [log_of_nat_eq_posLog, log_nat_eq_sum_factorization,
+        Finsupp.sum_of_support_subset _ subset_union_right, ← T.subset_union_left]
+      · refine sum_le_sum fun x hx => ?_
+        rw [Nat.factorization_def a (hT x hx), ← Nat.padicValNat_def]
+      · simp
     push_cast [rowBudget, _root_.loss, lambdaLoss, crudeUnit, add_mul, @mul_assoc ℝ,
       sum_add_distrib, ← mul_sum]
     grw [L, sum_le_sum fun _ _ ↦ by grw [mul_comm, log_le_self (by simp)], sum_le_hasSum _ (by simp)
@@ -50,8 +53,23 @@ lemma exists_isFitFamily {P} (D : Data P) : ∃ θ, D.IsFitFamily θ := by
     push_cast [↓log_of_nat_eq_posLog, sub_half, Nat.cast_natAbs, abs_discr_eq_rootDiscr_pow,
       finrank_eq_two_mul_card_infinitePlace]
     any_goals exact neg_one_lt_zero.le.trans (Nat.cast_nonneg _)
-    exacts [⟨add_halves D.B₀ ▸ add_le_add D.le_of_hasLogBound D.le_of_hasLogBound,
-      D.le_of_hasLogBound⟩, D.nat_le_of_hasLogBound, D.algebraMap_mem_cycloField]
+    · refine ⟨?_, D.le_of_hasLogBound⟩
+      refine (add_le_add (D.le_of_hasLogBound (G := D.B₀ / 2) (e := ?_))
+        (D.le_of_hasLogBound (G := D.B₀ / 2) (e := ?_))).trans_eq (add_halves _)
+      all_goals
+        clear * - D
+        simp only [ite_true, Bool.false_eq_true, ite_false]
+        push_cast
+        simp only [neg_zero, add_zero, zero_add, ← max_sub_sub_right, ← max_add_add_right,
+          ← max_add_add_left, mul_max_of_nonneg _ _ (by norm_num : (0 : ℝ) ≤ 27), max_lt_iff]
+        repeat' refine And.intro ?_ ?_
+        all_goals linarith [D.scale_linear.1, D.scale_linear.2.1, D.scale_linear.2.2.1,
+          D.scale_linear.2.2.2.1, D.scale_linear.2.2.2.2, D.scale_pos.2.1, D.scale_pos.2.2,
+          D.scale_pos.1, (Data.c_ge (P := P)).1, (Data.c_ge (P := P)).2.1,
+          (Data.c_ge (P := P)).2.2.1, (Data.c_ge (P := P)).2.2.2,
+          le_max_left (D.logB + -2) (3 * (40 * D.logX))]
+    · exact D.nat_le_of_hasLogBound
+    · exact D.algebraMap_mem_cycloField
   use τ, fun κ ↦ (@coprime_q_of_isAuxiliary _ _ _ ⟨⟩ _ (H κ ⟨1, .refl,
     D.nat_le_of_hasLogBound⟩).1.1).1, fun j ↦ ⟨_, s, fun κ ↦
     have := ThePrime.mk; ⟨denominatorLe_rowBudget _ _ (H ..).1 (D.range_goodLift_le fun q y a c k

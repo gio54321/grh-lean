@@ -132,7 +132,47 @@ lemma Data.exists_mul_endPeriod_mem_embValRing : ∃ N ≠ (0 : ℕ), N ≤ exp 
     simp [ite_mem]) q) embValRing.one_mem (by grw [card_prod, b, a, a]; use 1; exacts
               [j.le, j, j]) g h ((_ : ℂ) • v))) k fun {g _ _} a b ↦ ?_).choose_spec.2
   iterate 2 simp [log_prod, log_mul, NeZero.ne, Finset.prod_eq_zero_iff, -Nat.cast_natAbs]
-  grw [C, b, c] <;> simp; simpa using D.le_of_hasLogBound
+  grw [C, b, c] <;> simp; simpa using D.le_of_hasLogBound (e := by
+      clear_aux_decl; clear * - D
+      obtain ⟨h1, h1', h1'', h1''', h1''''⟩ := D.scale_linear
+      obtain ⟨h2, h2', h2''⟩ := D.scale_pos
+      obtain ⟨h3, h3', h3'', h3'''⟩ := Data.c_ge (P := P)
+      have h4 : (0 : ℝ) ≤ P.N₀ := Nat.cast_nonneg _
+      have h5 : (0 : ℝ) ≤ P.d := Nat.cast_nonneg _
+      (try simp only [ite_true, Bool.false_eq_true, ite_false]); (try push_cast)
+      have h6 : 0 < Real.log D.logB := by linarith
+      have mL : ∀ a b : ℝ, b ≤ a → max a b = a := fun _ _ ↦ max_eq_left
+      try rw [mL _ 0 (by linarith)]
+      try rw [mL _ (-(20 * D.logB)) (by linarith)]
+      try rw [mL _ (-0) (by linarith)]
+      try rw [mL _ (-0) (by linarith)]
+      try rw [mL _ (-(11 * D.logX + 0)) (by linarith)]
+      try rw [mL _ (22 * D.logB - 99 * D.logB) (by linarith)]
+      try rw [mL _ (P.N₀ - 99 * D.logB) (by linarith)]
+      try rw [mL _ (P.d - 99 * D.logB) (by linarith)]
+      try rw [mL _ (11 * D.logX + Real.log D.logB / 5 - 99 * D.logB) (by linarith)]
+      have mR : ∀ a b : ℝ, a ≤ b → max a b = b := fun _ _ ↦ max_eq_right
+      try rw [mR 0 (D.logB + 2 + (99 + Real.log D.logB + 1)) (by linarith)]
+      try rw [mL _ (-(0 + 0)) (by linarith)]
+      try rw [mL _ (-(D.logB + -2 + 4 * (5 * D.logX + 0))) (by linarith)]
+      try rw [mR 0 (-(-13 * D.logX)) (by linarith)]
+      try rw [mL _ (2 + 1 - 99 * D.logB) (by linarith)]
+      try rw [mL _ (D.logB + 2 + 4 * (5 * D.logX + 3) - 99 * D.logB) (by linarith)]
+      try rw [mL _ (-(-13 * D.logX) - 99 * D.logB) (by linarith)]
+      try simp only [max_self]
+      try rw [mL _ (20 + D.logB + 1) (by linarith)]
+      try rw [mL _ (99 + Real.log D.logB + 1 + 1) (by linarith)]
+      try rw [mL (D.logB + 2 + (99 + Real.log D.logB + 1)) (99 + Real.log D.logB + 1) (by linarith)]
+      try rw [mR (4 + (D.logX / 2 + 2)) (2 + (D.logX / 2 + 2) + (D.logX / 2 + 2)) (by linarith)]
+      try rw [mL _ (-(D.logB + -2)) (by linarith)]
+      try rw [mL _ (-(5 * D.logX + 0)) (by linarith)]
+      try rw [mL _ (D.logB + 2 - 99 * D.logB) (by linarith)]
+      try rw [mL _ (5 * D.logX + 3 - 99 * D.logB) (by linarith)]
+      try rw [mR (99 + Real.log D.logB + 1) (4 + (99 + Real.log D.logB + 1)) (by linarith)]
+      try simp only [add_zero, neg_zero]
+      try simp only [← max_add_add_right, ← max_add_add_left, ← max_sub_sub_right, max_lt_iff]
+      repeat' apply And.intro
+      all_goals linarith)
   erw [Nat.cast_mul, mul_assoc, Nat.cast_pow, sq, ← smul_eq_mul (_ * _), mul_smul, ← map_smul,
     ← D.endPairing.map_smul₂, map_mul, ιₚ.map_dotProduct, Nat.cast_pow]
   simp only [map_natCast, comp_def, ιₚ.map_mulVec, smul_iterate, mulVecLin_apply, weylGauge,
@@ -162,7 +202,47 @@ lemma Data.endPeriod_le {Λ : GridDatum 1} {y} (h :
   have hn z j h : _ ≤ G := (D.card_stdClasses_le_exp_mul_log (K := endLevel 1 z j) (1 * _) (a z h)
     (by with_unfolding_all exact
     Modulus.principalLevel_le_levelOfSubgroup norm_mul_gProd_pow_mem_modulus)).trans
-    (by simpa [G] using D.le_of_hasLogBound)
+    (by simpa [G] using D.le_of_hasLogBound (e := by
+      clear_aux_decl; clear * - D
+      obtain ⟨h1, h1', h1'', h1''', h1''''⟩ := D.scale_linear
+      obtain ⟨h2, h2', h2''⟩ := D.scale_pos
+      obtain ⟨h3, h3', h3'', h3'''⟩ := Data.c_ge (P := P)
+      have h4 : (0 : ℝ) ≤ P.N₀ := Nat.cast_nonneg _
+      have h5 : (0 : ℝ) ≤ P.d := Nat.cast_nonneg _
+      (try simp only [ite_true, Bool.false_eq_true, ite_false]); (try push_cast)
+      have h6 : 0 < Real.log D.logB := by linarith
+      have mL : ∀ a b : ℝ, b ≤ a → max a b = a := fun _ _ ↦ max_eq_left
+      try rw [mL _ 0 (by linarith)]
+      try rw [mL _ (-(20 * D.logB)) (by linarith)]
+      try rw [mL _ (-0) (by linarith)]
+      try rw [mL _ (-0) (by linarith)]
+      try rw [mL _ (-(11 * D.logX + 0)) (by linarith)]
+      try rw [mL _ (22 * D.logB - 99 * D.logB) (by linarith)]
+      try rw [mL _ (P.N₀ - 99 * D.logB) (by linarith)]
+      try rw [mL _ (P.d - 99 * D.logB) (by linarith)]
+      try rw [mL _ (11 * D.logX + Real.log D.logB / 5 - 99 * D.logB) (by linarith)]
+      have mR : ∀ a b : ℝ, a ≤ b → max a b = b := fun _ _ ↦ max_eq_right
+      try rw [mR 0 (D.logB + 2 + (99 + Real.log D.logB + 1)) (by linarith)]
+      try rw [mL _ (-(0 + 0)) (by linarith)]
+      try rw [mL _ (-(D.logB + -2 + 4 * (5 * D.logX + 0))) (by linarith)]
+      try rw [mR 0 (-(-13 * D.logX)) (by linarith)]
+      try rw [mL _ (2 + 1 - 99 * D.logB) (by linarith)]
+      try rw [mL _ (D.logB + 2 + 4 * (5 * D.logX + 3) - 99 * D.logB) (by linarith)]
+      try rw [mL _ (-(-13 * D.logX) - 99 * D.logB) (by linarith)]
+      try simp only [max_self]
+      try rw [mL _ (20 + D.logB + 1) (by linarith)]
+      try rw [mL _ (99 + Real.log D.logB + 1 + 1) (by linarith)]
+      try rw [mL (D.logB + 2 + (99 + Real.log D.logB + 1)) (99 + Real.log D.logB + 1) (by linarith)]
+      try rw [mR (4 + (D.logX / 2 + 2)) (2 + (D.logX / 2 + 2) + (D.logX / 2 + 2)) (by linarith)]
+      try rw [mL _ (-(D.logB + -2)) (by linarith)]
+      try rw [mL _ (-(5 * D.logX + 0)) (by linarith)]
+      try rw [mL _ (D.logB + 2 - 99 * D.logB) (by linarith)]
+      try rw [mL _ (5 * D.logX + 3 - 99 * D.logB) (by linarith)]
+      try rw [mR (99 + Real.log D.logB + 1) (4 + (99 + Real.log D.logB + 1)) (by linarith)]
+      try simp only [add_zero, neg_zero]
+      try simp only [← max_add_add_right, ← max_add_add_left, ← max_sub_sub_right, max_lt_iff]
+      repeat' apply And.intro
+      all_goals linarith))
   choose _ q r using endPeriod_mem h hy (fun z j _ v ↦ √(weylNormSq (σ ∘ v)) ≤ G ^ j * √(B z))
     σ.toRingHom (M := 1) (fun x z j o g h v u ↦ have k := ((D.endWeightData z).2.2.1 j).1
     ((P.norm_jet_le_of_isAdmissibleComb
@@ -172,7 +252,47 @@ lemma Data.endPeriod_le {Λ : GridDatum 1} {y} (h :
     grw [pow_succ' G, mul_assoc G, le_abs_self (log (_ / _)), le_exp_log (_ * 1), ← exp_add,
       (Finset.single_le_sum (by simp) (by simp)).trans
       (k.1.sum_diagramWeight_eq_boxes.trans_le (b z o))]
-    gcongr; simpa [G, card_𝔪, prod_q_chosenPlace, twist_one_spec] using D.le_of_hasLogBound))
+    gcongr; simpa [G, card_𝔪, prod_q_chosenPlace, twist_one_spec] using D.le_of_hasLogBound (e := by
+      clear_aux_decl; clear * - D
+      obtain ⟨h1, h1', h1'', h1''', h1''''⟩ := D.scale_linear
+      obtain ⟨h2, h2', h2''⟩ := D.scale_pos
+      obtain ⟨h3, h3', h3'', h3'''⟩ := Data.c_ge (P := P)
+      have h4 : (0 : ℝ) ≤ P.N₀ := Nat.cast_nonneg _
+      have h5 : (0 : ℝ) ≤ P.d := Nat.cast_nonneg _
+      (try simp only [ite_true, Bool.false_eq_true, ite_false]); (try push_cast)
+      have h6 : 0 < Real.log D.logB := by linarith
+      have mL : ∀ a b : ℝ, b ≤ a → max a b = a := fun _ _ ↦ max_eq_left
+      try rw [mL _ 0 (by linarith)]
+      try rw [mL _ (-(20 * D.logB)) (by linarith)]
+      try rw [mL _ (-0) (by linarith)]
+      try rw [mL _ (-0) (by linarith)]
+      try rw [mL _ (-(11 * D.logX + 0)) (by linarith)]
+      try rw [mL _ (22 * D.logB - 99 * D.logB) (by linarith)]
+      try rw [mL _ (P.N₀ - 99 * D.logB) (by linarith)]
+      try rw [mL _ (P.d - 99 * D.logB) (by linarith)]
+      try rw [mL _ (11 * D.logX + Real.log D.logB / 5 - 99 * D.logB) (by linarith)]
+      have mR : ∀ a b : ℝ, a ≤ b → max a b = b := fun _ _ ↦ max_eq_right
+      try rw [mR 0 (D.logB + 2 + (99 + Real.log D.logB + 1)) (by linarith)]
+      try rw [mL _ (-(0 + 0)) (by linarith)]
+      try rw [mL _ (-(D.logB + -2 + 4 * (5 * D.logX + 0))) (by linarith)]
+      try rw [mR 0 (-(-13 * D.logX)) (by linarith)]
+      try rw [mL _ (2 + 1 - 99 * D.logB) (by linarith)]
+      try rw [mL _ (D.logB + 2 + 4 * (5 * D.logX + 3) - 99 * D.logB) (by linarith)]
+      try rw [mL _ (-(-13 * D.logX) - 99 * D.logB) (by linarith)]
+      try simp only [max_self]
+      try rw [mL _ (20 + D.logB + 1) (by linarith)]
+      try rw [mL _ (99 + Real.log D.logB + 1 + 1) (by linarith)]
+      try rw [mL (D.logB + 2 + (99 + Real.log D.logB + 1)) (99 + Real.log D.logB + 1) (by linarith)]
+      try rw [mR (4 + (D.logX / 2 + 2)) (2 + (D.logX / 2 + 2) + (D.logX / 2 + 2)) (by linarith)]
+      try rw [mL _ (-(D.logB + -2)) (by linarith)]
+      try rw [mL _ (-(5 * D.logX + 0)) (by linarith)]
+      try rw [mL _ (D.logB + 2 - 99 * D.logB) (by linarith)]
+      try rw [mL _ (5 * D.logX + 3 - 99 * D.logB) (by linarith)]
+      try rw [mR (99 + Real.log D.logB + 1) (4 + (99 + Real.log D.logB + 1)) (by linarith)]
+      try simp only [add_zero, neg_zero]
+      try simp only [← max_add_add_right, ← max_add_add_left, ← max_sub_sub_right, max_lt_iff]
+      repeat' apply And.intro
+      all_goals linarith)))
     (by simp [sqrt_le_sqrt, k]) fun u v ↦ ((D.endBranching.2.1.choose_spec.2.2 _
     (b _ le_rfl) ..).trans (by grw [u, v])).trans_eq' (by simp [entrywise])
   let ⟨v, u, s⟩ := Set.mem_nsmul_iff_sum.1 r
@@ -180,7 +300,47 @@ lemma Data.endPeriod_le {Λ : GridDatum 1} {y} (h :
   simp [-Nat.card_eq_fintype_card, ← mul_assoc, mul_right_comm _ √(B false)]
   grw [hn, hn, q, ← le_exp_of_log_le]
   simpa [log_mul, G, NeZero.ne, card_𝔪, prod_q_chosenPlace, twist_one_spec] using
-    D.le_of_hasLogBound
+    D.le_of_hasLogBound (e := by
+      clear_aux_decl; clear * - D
+      obtain ⟨h1, h1', h1'', h1''', h1''''⟩ := D.scale_linear
+      obtain ⟨h2, h2', h2''⟩ := D.scale_pos
+      obtain ⟨h3, h3', h3'', h3'''⟩ := Data.c_ge (P := P)
+      have h4 : (0 : ℝ) ≤ P.N₀ := Nat.cast_nonneg _
+      have h5 : (0 : ℝ) ≤ P.d := Nat.cast_nonneg _
+      (try simp only [ite_true, Bool.false_eq_true, ite_false]); (try push_cast)
+      have h6 : 0 < Real.log D.logB := by linarith
+      have mL : ∀ a b : ℝ, b ≤ a → max a b = a := fun _ _ ↦ max_eq_left
+      try rw [mL _ 0 (by linarith)]
+      try rw [mL _ (-(20 * D.logB)) (by linarith)]
+      try rw [mL _ (-0) (by linarith)]
+      try rw [mL _ (-0) (by linarith)]
+      try rw [mL _ (-(11 * D.logX + 0)) (by linarith)]
+      try rw [mL _ (22 * D.logB - 99 * D.logB) (by linarith)]
+      try rw [mL _ (P.N₀ - 99 * D.logB) (by linarith)]
+      try rw [mL _ (P.d - 99 * D.logB) (by linarith)]
+      try rw [mL _ (11 * D.logX + Real.log D.logB / 5 - 99 * D.logB) (by linarith)]
+      have mR : ∀ a b : ℝ, a ≤ b → max a b = b := fun _ _ ↦ max_eq_right
+      try rw [mR 0 (D.logB + 2 + (99 + Real.log D.logB + 1)) (by linarith)]
+      try rw [mL _ (-(0 + 0)) (by linarith)]
+      try rw [mL _ (-(D.logB + -2 + 4 * (5 * D.logX + 0))) (by linarith)]
+      try rw [mR 0 (-(-13 * D.logX)) (by linarith)]
+      try rw [mL _ (2 + 1 - 99 * D.logB) (by linarith)]
+      try rw [mL _ (D.logB + 2 + 4 * (5 * D.logX + 3) - 99 * D.logB) (by linarith)]
+      try rw [mL _ (-(-13 * D.logX) - 99 * D.logB) (by linarith)]
+      try simp only [max_self]
+      try rw [mL _ (20 + D.logB + 1) (by linarith)]
+      try rw [mL _ (99 + Real.log D.logB + 1 + 1) (by linarith)]
+      try rw [mL (D.logB + 2 + (99 + Real.log D.logB + 1)) (99 + Real.log D.logB + 1) (by linarith)]
+      try rw [mR (4 + (D.logX / 2 + 2)) (2 + (D.logX / 2 + 2) + (D.logX / 2 + 2)) (by linarith)]
+      try rw [mL _ (-(D.logB + -2)) (by linarith)]
+      try rw [mL _ (-(5 * D.logX + 0)) (by linarith)]
+      try rw [mL _ (D.logB + 2 - 99 * D.logB) (by linarith)]
+      try rw [mL _ (5 * D.logX + 3 - 99 * D.logB) (by linarith)]
+      try rw [mR (99 + Real.log D.logB + 1) (4 + (99 + Real.log D.logB + 1)) (by linarith)]
+      try simp only [add_zero, neg_zero]
+      try simp only [← max_add_add_right, ← max_add_add_left, ← max_sub_sub_right, max_lt_iff]
+      repeat' apply And.intro
+      all_goals linarith)
   repeat grind
 
 /-- Some nowhere zero c(ϑ) costs 2m² squares (`Data.CostsSquares`), and the forms of level K(g) on
@@ -244,4 +404,44 @@ lemma Data.crude_rows : ∃ c : _ → ℂˣ, D.CostsSquares (2 * D.m * D.m) (c �
   nth_grw 1 [hookNumber_le (by exact b false zero_le), div_self_le_one, s, C, ← mul_assoc,
     ← mul_assoc, mul_right_comm] at e
   exact (sqrt_le_iff.1 (div_sqrt ▸ div_le_of_le_mul₀ (by simp) (by positivity) e)).2.trans
-    (le_exp_of_log_le (by simpa [log_mul, ← exp_half, NeZero.ne] using D.le_of_hasLogBound))
+    (le_exp_of_log_le (by simpa [log_mul, ← exp_half, NeZero.ne] using D.le_of_hasLogBound (e := by
+      clear_aux_decl; clear * - D
+      obtain ⟨h1, h1', h1'', h1''', h1''''⟩ := D.scale_linear
+      obtain ⟨h2, h2', h2''⟩ := D.scale_pos
+      obtain ⟨h3, h3', h3'', h3'''⟩ := Data.c_ge (P := P)
+      have h4 : (0 : ℝ) ≤ P.N₀ := Nat.cast_nonneg _
+      have h5 : (0 : ℝ) ≤ P.d := Nat.cast_nonneg _
+      (try simp only [ite_true, Bool.false_eq_true, ite_false]); (try push_cast)
+      have h6 : 0 < Real.log D.logB := by linarith
+      have mL : ∀ a b : ℝ, b ≤ a → max a b = a := fun _ _ ↦ max_eq_left
+      try rw [mL _ 0 (by linarith)]
+      try rw [mL _ (-(20 * D.logB)) (by linarith)]
+      try rw [mL _ (-0) (by linarith)]
+      try rw [mL _ (-0) (by linarith)]
+      try rw [mL _ (-(11 * D.logX + 0)) (by linarith)]
+      try rw [mL _ (22 * D.logB - 99 * D.logB) (by linarith)]
+      try rw [mL _ (P.N₀ - 99 * D.logB) (by linarith)]
+      try rw [mL _ (P.d - 99 * D.logB) (by linarith)]
+      try rw [mL _ (11 * D.logX + Real.log D.logB / 5 - 99 * D.logB) (by linarith)]
+      have mR : ∀ a b : ℝ, a ≤ b → max a b = b := fun _ _ ↦ max_eq_right
+      try rw [mR 0 (D.logB + 2 + (99 + Real.log D.logB + 1)) (by linarith)]
+      try rw [mL _ (-(0 + 0)) (by linarith)]
+      try rw [mL _ (-(D.logB + -2 + 4 * (5 * D.logX + 0))) (by linarith)]
+      try rw [mR 0 (-(-13 * D.logX)) (by linarith)]
+      try rw [mL _ (2 + 1 - 99 * D.logB) (by linarith)]
+      try rw [mL _ (D.logB + 2 + 4 * (5 * D.logX + 3) - 99 * D.logB) (by linarith)]
+      try rw [mL _ (-(-13 * D.logX) - 99 * D.logB) (by linarith)]
+      try simp only [max_self]
+      try rw [mL _ (20 + D.logB + 1) (by linarith)]
+      try rw [mL _ (99 + Real.log D.logB + 1 + 1) (by linarith)]
+      try rw [mL (D.logB + 2 + (99 + Real.log D.logB + 1)) (99 + Real.log D.logB + 1) (by linarith)]
+      try rw [mR (4 + (D.logX / 2 + 2)) (2 + (D.logX / 2 + 2) + (D.logX / 2 + 2)) (by linarith)]
+      try rw [mL _ (-(D.logB + -2)) (by linarith)]
+      try rw [mL _ (-(5 * D.logX + 0)) (by linarith)]
+      try rw [mL _ (D.logB + 2 - 99 * D.logB) (by linarith)]
+      try rw [mL _ (5 * D.logX + 3 - 99 * D.logB) (by linarith)]
+      try rw [mR (99 + Real.log D.logB + 1) (4 + (99 + Real.log D.logB + 1)) (by linarith)]
+      try simp only [add_zero, neg_zero]
+      try simp only [← max_add_add_right, ← max_add_add_left, ← max_sub_sub_right, max_lt_iff]
+      repeat' apply And.intro
+      all_goals linarith)))

@@ -1,5 +1,6 @@
 import Lib.General.LinearAlgebra.PartnerAlgebra
 import New.Filling.NearTerms
+set_option maxRecDepth 4096
 
 /-! Agreeing characters force shared vectors up the flag. For a rational element under which the
 Poincaré series' unipotent character agrees with its conjugate, a vector shared by the standard
@@ -164,7 +165,7 @@ lemma le_genIndex_det_of_fixesNormAtLeast [StablyUnram E] {k x} (s :
   intro g u ⟨A, F, G⟩; choose l H using S'.exists_reduceAboveG_eq
   let Q := @of _ _ (Ô E) (⟨_, ht.isInt_conjTranspose · ·⟩) * (frameImage 1).fromCols
     (frameImage (intGL.map (.id _) ⟨_, k.2⟩).1)
-  obtain rfl : (Q.map (↑))ᴴ = P := by aesop (add simp [mul_apply, star_mul])
+  obtain rfl : (Q.map (↑))ᴴ = P := by aesop (add simp [Matrix.mul_apply, star_mul])
   have p := genIndex_pos u.unit; simp [← ext_iff, ← conjTranspose_submatrix] at z u p ⊢
   erw [submatrix_map, ← (Ô E).subtype.map_det,
     genIndex_eq_card isOpen_Ô isCompact_Ô (by simp) u] at *
@@ -426,7 +427,7 @@ lemma xRows_conjTranspose_mul_eq {R σ} [CommRing R] [StarRing R] {𝔰 : Shape}
   T.G} {n : Matrix 𝔰.BesselIndex σ R} : (isotropicFramePair k)ᴴ * T.splitGram * n = 0 →
   zFormPair T * linkMatrix k * n = 0 → (xRows (T.frameGram k))ᴴ * -n.toRows₁ = (frameMiddle
   k.1.1)ᴴ * T * n.toRows₂.toRows₁ := by simp +contextual [← framePair_last_eq_zFormPair_mul,
-  ← ext_iff, mul_apply, splitGram, frameGram, forall_fin_succ', neg_eq_iff_add_eq_zero]
+  ← ext_iff, Matrix.mul_apply, splitGram, frameGram, forall_fin_succ', neg_eq_iff_add_eq_zero]
 
 
 attribute [-simp] AddSubgroupClass.coe_norm Set.indicator_of_mem Set.indicator_of_notMem
@@ -530,11 +531,11 @@ lemma tsum_classCutoff_box_le {c s α y y' x} {k γ δ w : α → _} (hi : ∀ {
       (f := fun q ↦ ⟨_, (o q q.2 p a).1 ▸ mul_mem (hδ ⟨_, H q.2⟩) (o q q.2 p a).2.1⟩)
       fun q r this ↦ Subtype.ext (hi (o _ q.2 _ r.2).1 (by simpa)), ← ENNReal.tsum_mul_right]
     gcongr with q; simpa [o q _ p a] using h ⟨_, H q.2⟩
-  grw [pow_mul, N_le, boxSize, ← two_mul, o, o]; simp [← pow_add, ← pow_succ', field]
+  grw [pow_mul, S.N_le, boxSize, ← two_mul, o, o]; simp [← pow_add, ← pow_succ', field]
   grw [one_le_pow₀ ‹_›, ← two_mul, o, ← pow_succ']; gcongr; nlinarith [S.ϱ_le]
   set g := _ * γ q; let F u v := frameVector ((S.ratToInf u v)⁻¹ * ((S.ratToInf (γ p))⁻¹ * y) v)
   have J {f : _ → E} (z : ∀ {s c γ}, γ ∈ S.termsOver _ s c → IsIntegral ℤ (f γ)) a (h : ∀ v, _ ≤ _
-    * ‖F g v a - F 1 v a‖) := sub_eq_zero.1 (eq_zero_of_norm_Φ ((@z _ _ g (.mul (.inv (K p))
+    * ‖F g v a - F 1 v a‖) := sub_eq_zero.1 (eq_zero_of_norm_Φ ((@z _ _ g (termsOver.mul (termsOver.inv (K p))
     (K q))).sub (z (S.classUnip _).one_mem.2)) fun v ↦ (h v).trans_lt
     ((lt_div_iff₀' ε).1 (by simp_all [g, F, pi_norm_lt_iff])))
   suffices _ from Matrix.ext (Sum.rec (WellFoundedGT.fix fun a I b ↦ J (f := (·.1 _ _))

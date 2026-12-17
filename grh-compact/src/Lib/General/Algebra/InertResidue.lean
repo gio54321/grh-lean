@@ -24,9 +24,12 @@ lemma StablyUnram.exists_sq_eq_q_of_inert (h : star w = w) : ∃ r, r ^ 2 = w.q 
   obtain ⟨i, ω, a, b, ⟨⟩⟩ := ‹StablyUnram E›.exists_i_c₀
   let := Quotient.field w.1
   apply_fun Ideal.Quotient.mk w at *
-  exact ⟨_, @card_selfAdjoint _ _ (starRingOfInvolution (quotientMap _ _ congr($h.1).ge)
-    (Quot.ind (congrArg _ <| star_star ·))) _ i a
-    (b.trans_ne (by grind [one_add_one_eq_two, mem_star_place, eq_zero_iff_mem]))⟩
+  letI : StarRing (𝓞 E ⧸ w.1) := starRingOfInvolution (quotientMap _ _ congr($h.1).ge)
+    (Quot.ind (congrArg _ <| star_star ·))
+  refine ⟨Nat.card (selfAdjoint (𝓞 E ⧸ w.1)), ?_⟩
+  simpa only [FinPlace.q, Ideal.absNorm_eq_natCard] using
+    (card_selfAdjoint (i := Ideal.Quotient.mk w.1 i) a (b.trans_ne (by grind [one_add_one_eq_two, mem_star_place,
+      eq_zero_iff_mem])))
 
 lemma isSplit_of_q_prime (h : w.q.Prime) :
   w.IsSplit := by grind [exists_sq_eq_q_of_inert, h.pow_eq_iff]

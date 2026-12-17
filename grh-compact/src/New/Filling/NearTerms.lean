@@ -127,7 +127,7 @@ lemma Filling.exists_besselU_approx {x} (hx : x ∈ besselU) y : ∃ u ∈ besse
   S.principalLevel := by simpa using! Set.exists_mem_image.1 ((closure_inter_open_nonempty_iff
   ((S.principalLevel_eq_unitaryLevel ▸ (isOpen_intGL isOpen_Ô).preimage_val.and
   isOpen_Ô.matrix.preimage_of_continuous : S.principalLevel.IsOpen).preimage_of_continuous (f :=
-  (y⁻¹ * x⁻¹ * S.toLatBasis · * y)) (.subtype_mk (by fun_prop) _))).1 ⟨_, besselU_dense
+  (y⁻¹ * x⁻¹ * S.toLatBasis · * y)) (.subtype_mk (by simp [toLatBasis]; fun_prop) _))).1 ⟨_, besselU_dense
   (map_splitGram_ratMiddle ..) (toLatBasis_mem_besselU.1 (S.toLatBasis.1.4 x ▸ hx)), by simp⟩)
 
 /-- If u, v ∈ 𝖴 and h ∈ H are finite adelic points with u⁻¹ h⁻¹ v h ∈ K(g), then the character
@@ -272,15 +272,45 @@ lemma IsNear.mul_of_mem_besselU0 {u'} (h : S.IsNear γ) (hu : u ∈ besselU0) (h
 variable (k : γ ∈ S.termsOver c r c') (l : Fin (𝔰.ϱ + 1 + 1))
   (w : NumberField.InfinitePlace E) (a : Fin (𝔰.ϱ + 1)) (b : Fin (𝔰.ϱ + 1))
 
+open Shape FI in
 /-- An isometry s lies in the Bessel subgroup S if and only if, for every vector f_a of the
 frame (e₁, …, e_ϱ, z), the difference s f_a − f_a lies in the span of the earlier frame
 vectors. -/
 lemma mem_besselS_iff_frameImage : s ∈ besselS ↔ ∀ i a, a.1 ≤ FI.level i → frameImage s.1.1 i a =
-  frameImage 1 i a := by simp [mem_unitriGroup, FI.level]; grind
+  frameImage 1 i a := by
+  simp only [Shape.Form.besselS, mem_unitriGroup, lt_self_iff_false, or_false]
+  have hfr : ∀ j : 𝔰.BesselIndex, floorOf j ⊔ FI.level j < 𝔰.n → ∃ b, 𝔰.besselFrame b = j := by
+    rintro (a | (k | ⟨⟩) | a) hj
+    · exact ⟨a.castSucc, by simp⟩
+    · simp [FI.level, floorOf, Shape.n] at hj
+    · exact ⟨𝔰.top, by simp [Shape.z]⟩
+    · have := a.2
+      simp [FI.level, floorOf, sup_lt_iff, Shape.n] at hj
+      omega
+  constructor
+  · intro h i a ha
+    have := h i (𝔰.besselFrame a) (by rw [level_besselFrame]; exact ha) (by
+      have := a.2
+      simp [floorOf_besselFrame, level_besselFrame, Shape.n]; omega)
+    simpa [frameImage] using this
+  · intro h i j hj hc
+    obtain ⟨b, rfl⟩ := hfr j hc
+    exact h i b (by rw [level_besselFrame] at hj; exact hj)
 
 lemma pow_le_tailScale {e} (h : e ≤ 10 ^ 5 * 𝔰.n ^ 9 * numInfPlaces E) : S.b ^ e ≤ S.tailScale := by
-  rify at h; grw [tailScale, ← rpow_natCast, ← S.pow_le_k,
-    rpow_le_rpow_left_iff] <;> grind [thousand_le_b]
+  have hk : 4 * (10 ^ 5 * 𝔰.n ^ 9) ≤ 𝔰.k := by
+    have hk := S.pow_le_k
+    have heq : 2 * 𝔰.ϱ + 2 = 2 * 𝔰.n := by simp [Shape.n]; omega
+    rw [heq, Nat.mul_pow] at hk
+    norm_num at hk ⊢
+    nlinarith
+  have hh : 4 * e ≤ 𝔰.k * numInfPlaces E :=
+    (Nat.mul_le_mul_left 4 h).trans (by nlinarith [Nat.mul_le_mul_right (numInfPlaces E) hk])
+  rw [tailScale, ← Real.rpow_natCast]
+  apply Real.rpow_le_rpow_of_exponent_le (by linarith [S.thousand_le_b])
+  apply (le_div_iff₀ (by norm_num)).2
+  have hh' : e * 4 ≤ 𝔰.k * numInfPlaces E := by simpa [mul_comm] using hh
+  exact_mod_cast hh'
 
 lemma tailScale_pow_four : S.tailScale ^ 4 = S.b ^ (𝔰.k * numInfPlaces E) := by
   erw [← rpow_mul_natCast, ← rpow_natCast] <;> grind [thousand_le_b]

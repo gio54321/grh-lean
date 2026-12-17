@@ -60,10 +60,16 @@ lemma Space.theta_omega_ratEmbed [WeilData E] (γ : U V.J) f
       erw [Matrix.mul_assoc, fromBlocks_mul_fromRows]; aesop) (boxProd signs_comp_refl f y)
     erw [map_mul, map_mul, theta_omega_ratEmbed_of_mul_k u (D 1) (a 1 * (a 0)⁻¹) (by simp [↓hu, D]),
       sum_ratEmbed] at this
-    obtain ⟨⟩ : ∃ c, _ ∘L (boxProd signs_comp_refl).flip y = c • _ :=
+    obtain ⟨⟩ : ∃ c, W.rawTheta ∘L (boxProd signs_comp_refl).flip y = c • V.rawTheta :=
       V.isThetaFunctional_rawTheta.eq_smul fun _ ⟨x, h⟩ (f : 𝒮 V) ↦ by
-      simpa [← h] using! congr(W.rawTheta $(boxProd_rho signs_comp_refl ..)).trans
-        (W.isThetaFunctional_rawTheta.1 _ ⟨x ⊕ᵥ 0, sum_vecAtPoint ..⟩ _)
+      have H : W.rawTheta (boxProd signs_comp_refl ((V.ϱ (V.vecAtPoint x)) f) y) =
+          W.rawTheta (boxProd signs_comp_refl f y) :=
+        by
+          simpa using (congrArg W.rawTheta (boxProd_rho signs_comp_refl
+            (V.vecAtPoint x) 0 f y)).trans
+            (by simpa [Space.ϱ, Space.heisRep, Heisenberg.IsVacuum.heisOp] using! (W.isThetaFunctional_rawTheta.1 _
+              ⟨x ⊕ᵥ 0, sum_vecAtPoint ..⟩ (boxProd signs_comp_refl f y)))
+      exact h ▸ H
     simp_all [θ, DFunLike.ext_iff, omega_boxProd signs_comp_refl (mat_sum _)]
 
 lemma Space.hom_point_inv_mul_kronecker {m m'} (A : Matrix n' m' E) (B : Matrix m n₁ E) :

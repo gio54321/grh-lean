@@ -76,7 +76,7 @@ lemma isCohomEquiv_tateGen (hS : ∀ c (x : S' c), ℓ • x = 0) (hF : HasZaris
       (IsTest.exists_valuationSubring_atPrime (by exact (g d).2) m).1
     have h : IsPrimitiveRoot (x ε).1 ℓ := .coe_units_iff.1 (isRoot_cyclotomic_iff.1 (by
       simpa only [ε, tateGen, freeAb.desc_of] using
-        map_cyclotomic ℓ φ ▸ cyclotomicRootSystem.2.2.map))
+        map_cyclotomic ℓ φ ▸ cyclotomicRootSystem.2.2.map φ))
   · obtain ⟨_, l⟩ := AddCommGroup.zmodModule (hS c), (h.zpowers_eq ▸ h.zmodEquivZPowers).symm
     use 1, m.one_notMem, fun _ _ _ ↦ (smul_eq_zero_iff_right (l.map_ne_zero_iff.2 (h.ne_one
       Fact.out congr($(·).1)))).1 (congrArg (TensorProduct.lift ((l.toAddMonoidHom.comp

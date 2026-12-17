@@ -48,7 +48,8 @@ lemma IsHomogSolution.aeval_eq_zero_of_transcendental [Algebra B L] [IsScalarTow
   refine sum_eq_zero fun n m ↦ h (homogeneousComponent_mem ..) ?_
   simp_rw [aeval_smul_of_isHomogeneous (homogeneousComponent_mem ..), aeval_algebraMap_apply,
     ← commutes, ← Polynomial.aeval_monomial, ← map_sum] at e
-  simpa [Polynomial.coeff_monomial, m] using congr($(transcendental_iff.1 T _ e).coeff n)
+  simpa [Polynomial.coeff_monomial, Finsupp.single_apply, Finset.sum_ite_eq', m] using
+    congr($(transcendental_iff.1 T _ e).coeff n)
 
 lemma IsHomogSolution.refl : IsHomogSolution k v v := by tauto
 
@@ -180,12 +181,23 @@ and some coordinate v_i is a unit. -/
 abbrev IsUnimodCoords := L.IsHomogCoords x.1.left v ∧ ∃ i, IsUnit (v i)
 
 omit [Finite ι] in
+lemma pointsMap_underlying {A B : CommAlg k} (φ : A ⟶ B) (z : PointsIn Y A) :
+  ((algPointsOf k R Y).map φ z).1.1 = specMap φ.hom ≫ z.1.1 := rfl
+
+omit [Finite ι] in
 lemma IsUnimodCoords.exists_chart_coords (hK :
   IsField A) {d} [IsChartCovered d (algPointsOf k R Y)] : ∃ᵉ (c : EtaleChart d _)
   (κ) (w), .map κ c.point = x ∧ IsUnimodCoords L c.point w := let := hK.toField
-  ((isOpenSub_of_landsIn (·.1.1) (by tauto) ⟨_, by tauto⟩ fun _ _ ↦
-    .rfl).exists_chart_le hK (L.exists_landsIn
-    _).choose_spec).imp fun a ⟨⟨_, E⟩, I⟩ ↦ ⟨_, _, E, hL.1.1.2 I, _, L.isUnit_transition I I⟩
+  let hi := L.exists_landsIn x.1.1
+  let i := hi.choose
+  let U : Subfunctor (algPointsOf k R Y) := ⟨fun A ↦ {z : PointsIn Y A | LandsIn z.1.1 (L.opens i)}, fun {A B} φ z hz ↦ by
+    change LandsIn z.1.1 (L.opens i) at hz
+    change LandsIn ((algPointsOf k R Y).map φ z).1.1 (L.opens i)
+    rw [pointsMap_underlying]
+    exact hz.comp _⟩
+  ((isOpenSub_of_landsIn (·.1.1) (by tauto) (V := L.opens i) U fun _ _ ↦ .rfl).exists_chart_le
+    hK hi.choose_spec).imp fun a ⟨⟨_, E⟩, I⟩ ↦
+    ⟨_, _, E, hL.1.1.2 I, _, L.isUnit_transition I I⟩
 
 variable {L x x' v} {ξ : PointsIn Y (of k F)} {g i} (hξ : IsUnimodCoords L ξ g)
 

@@ -96,7 +96,7 @@ lemma hodge_vanishing_along_diagonal {x : _ → c.baseAlg} (hx : (polyEval x).Et
 /-- Open covers are dense for Hodge cohomology: the coefficients (A,M) ↦ ⋀_A M satisfy Zariski
 descent `HasZariskiDescent` for the rings A ⊕ M. -/
 lemma hasZariskiDescent_hodgeCoeff : HasZariskiDescent (@HodgeTest.sqZeroExt k _ ⋙ forget₂ _ _)
-  hodgeCoeff := fun Y U h X y ↦ ((span_eq_top_iff_finite _).1
+  hodgeCoeff := fun Y U h X y ↦ ((span_eq_top_iff_finite {t | ∀ B (f : X ⟶ B), IsUnit (((HodgeTest.sqZeroExt ⋙ forget₂ _ CommRingCat).map f) t) → Y.map f y ∈ U.obj B}).1
   (ne_top_iff_exists_maximal.not_right.2 fun ⟨m, l, e⟩ ↦ (h X y m l).elim fun _ a ↦ a.1
   (e (subset_span a.2)))).elim fun s ⟨l, e⟩ ↦ (IsCohomDense.mono (U := someUnitLocus fun i : s ↦
   X.baseProj _) (fun _ g ↦ isCohomEquiv_someUnitLocus (by erw

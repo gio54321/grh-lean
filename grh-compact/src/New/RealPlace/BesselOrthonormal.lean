@@ -12,7 +12,7 @@ lemma BesselSystem.orthonormal {𝔰 b f} (B : BesselSystem 𝔰 b f) i j :
   obtain ⟨⟨a, h2, _⟩, ⟨⟩⟩ := B.tail, B.tail.isBesselFunction .full
   have {i j} := (h2.eval_piLp i).mul_of_top_left ((a .full).memLp_top.eval_piLp j).star
   simp [Pi.mul_def] at this
-  apply (B.irreducible (of _) fun s ↦ .symm ((commute_unitary_iff_star_right_conjugate (by simp)).2
+  apply (B.irreducible (of fun i j ↦ ∫ y, B.W .full y i * conj (B.W .full y j) ∂besselQuotMeasure) fun s ↦ .symm ((commute_unitary_iff_star_right_conjugate (by simp)).2
     (ext fun i j ↦ .trans ?_ (identDistrib_orbitMeasure_comp (measurePreserving_conj_bessel
     mem_besselU besselS_le_normalizer_besselU (mem_unitriGroup_of_mem_floorGroup (toBesselH_mem s)))
     (measurePreserving_mul_left _ (embedH s)) ?_ ?_).integral_eq))
@@ -21,6 +21,6 @@ lemma BesselSystem.orthonormal {𝔰 b f} (B : BesselSystem 𝔰 b f) i j :
       simp_all [← mul_conj', trace, integral_finsetSum, PiLp.norm_sq_eq_of_L2, ← ofReal_inj,
     lintegral_enorm_sq _ (a _).memLp_top, ← integral_complex_ofReal]) <;> generalize ⇑(B.W .full) =
     F at *
-  simp (disch := fun_prop) [mul_apply, ↓← integral_const_mul, ← integral_finsetSum, ↓mul_comm]
+  simp (disch := fun_prop) [Matrix.mul_apply, ↓← integral_const_mul, ← integral_finsetSum, ↓mul_comm]
   repeat simp [smul_def, *, mulVec_eq_sum, mul_conj',
     ← Finset.sum_mul, ← mul_assoc, mul_comm, mul_right_comm _ (F _ i)]

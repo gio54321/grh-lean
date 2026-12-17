@@ -57,7 +57,10 @@ instance isConjApart_chosen : IsConjApart D.chosen := ⟨by grind [g_injective, 
   Function.Injective], fun i ↦ by grind [D.isChosen_star_iff i.2.2.2, chosen, IsChosen]⟩
 
 lemma range_chosen : .range D.chosen =
-  {w | D.IsChosen w} := by ext; rw [Set.mem_ofPred, isChosen_iff]; aesop
+  {w | D.IsChosen w} := by
+  ext w
+  change (∃ i, D.chosen i = w) ↔ D.IsChosen w
+  rw [isChosen_iff]; aesop
 
 lemma principalLevel_le_chosenLevel {a} (h : D.piGBar ∣ a) : principalLevel n a ≤ D.chosenLevel :=
   principalLevel_le_levelOf (Ideal.mem_of_dvd _ h ·.2.2.1)

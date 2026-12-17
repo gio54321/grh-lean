@@ -39,7 +39,7 @@ lemma hasDerivAt_realWeil {ι : Type} [Fintype ι] {ε : ι → _} {γ : ℝ →
   have hB Q P := (hD P).hasDerivAt.map_clm (modelInner (polyVector ε Q))
   have : B 1 1 = 0 := by
     have := (hB 1 1).unique (by simpa [principalMinor_sign_eq_det, *] using! hd.inv)
-    simp_all [B, weilDeriv, trace, mul_apply, ← valueAt_apply, glOp, posProj, ← sum_neg_distrib]
+    simp_all [B, weilDeriv, trace, Matrix.mul_apply, ← valueAt_apply, glOp, posProj, ← sum_neg_distrib]
     congr! 2; clear * -; aesop (add simp [raiseOp, lowerOp, realVac])
   have e j P Q : B Q (raiseOp ε j P) = ε j * B (lowerOp ε j Q) P ∧
       ε j * B Q (lowerOp ε j P) = B (raiseOp ε j Q) P := by
@@ -51,8 +51,11 @@ lemma hasDerivAt_realWeil {ι : Type} [Fintype ι] {ε : ι → _} {γ : ℝ →
     simp [h0, add_eq_zero_iff_eq_neg, ← ext_iff, forall_and] at *
     simp [B, canonical_commutation, this, hY, weilDeriv, glOp, DFunLike.ite_apply,
       apply_ite (DFunLike.coe _), mul_add, a.1, ← a.2, mul_sub, ← mul_assoc, mul_sum]; ring_nf; simp
-  refine sub_eq_zero.1 (eq_zero_of_modelInner_self (isClosed_property denseRange_polyVector
-    (modelInner.flip _).isClosed_ker (?_ : ∀ Q, B Q P = 0) _)) ▸ (hD P).hasDerivAt
+  suffices horth : ∀ Q, B Q P = 0 by
+    let v := deriv (fun t ↦ realWeil (γ t) (polyVector ε P)) 0 - polyVector ε (weilDeriv ε Y P)
+    have hv : v = 0 := eq_zero_of_modelInner_self (isClosed_property
+      (p := fun w ↦ modelInner w v = 0) denseRange_polyVector (modelInner.flip v).isClosed_ker horth v)
+    exact sub_eq_zero.mp hv ▸ (hD P).hasDerivAt
   apply P.induction_on <;> intros
   induction ‹_› using MvPolynomial.induction_on
   all_goals (try specialize e ‹_›; have := e 1; cases Int.units_eq_one_or (ε ‹_›)) <;> simp_all
@@ -101,7 +104,7 @@ lemma isDerivedAction_detTwist {ρ} F (c : ℤˣ) (hρ : ρ.ρ =
   c • F (NormedSpace.exp (c • Y.1))) : IsDerivedAction (detTwist f γ) (polyVector ε') ρ :=
   fun _ _ ↦ by apply (((hasDerivAt_zpow ..).comp 0 (hasDerivAt_det _ (hasDerivAt_exp_smul_const
   ..))).smul (hasDerivAt_realWeil _ (by simpa [h, smul_comm c] using!
-  (hasDerivAt_exp_smul_const ..).map_clm (.mk (c • F))) _)).congr_deriv <;> aesop
+  (hasDerivAt_exp_smul_const ..).map_clm (c • F).toContinuousLinearMap) _)).congr_deriv <;> aesop
 
 /-- Suppose z and f(z) are positive definite, diag(d) commutes with f(z), and P ≠ 0 is killed by
 ∂_i∂_j whenever d_i = d_j and ε′_i ≠ ε′_j. Then ⟨v_P, π(z)v_P⟩ is a positive real, π being
@@ -140,9 +143,17 @@ structure OscillatorPair π' extends OscillatorRep T π where
 constants γ, γ′ + |R| (`FockDualPair.std`). -/
 lemma oscillatorPair_detTwist {γ'} : OscillatorPair (.std ε ε' γ γ') (detTwist ((pairHom ..).comp
   (.inr ..)) γ) (detTwist ((pairHom ..).comp (.inl ..)) γ') := by use ⟨isUnitaryRep_detTwist
-  (norm_pairHom_le ..), isDerivedAction_detTwist (kroneckerBilinear.flip 1) 1 (ext_linearMap _ ?_)
+  (norm_pairHom_le ..) (by
+    rw [continuous_U_iff_matrix]
+    simp
+    fun_prop [kroneckerMap]), isDerivedAction_detTwist (kroneckerBilinear.flip 1) 1 (ext_linearMap _ ?_)
   ?_, fun _ _ _ _ _ ↦ realInner_detTwist_pos (·.2) ?_⟩, ⟨isUnitaryRep_detTwist ((norm_pairHom_le
-  ..).trans_eq (by ring)), isDerivedAction_detTwist (-kroneckerBilinear 1 ∘ₗ (transposeLinearEquiv
+  ..).trans_eq (by ring)) (by
+    rw [continuous_U_iff_matrix]
+    have hi : Continuous (fun x : USign ε' ↦ x.1.1⁻¹) := by
+      simpa using (show Continuous (fun x : USign ε' ↦ (x⁻¹).1.1) by fun_prop)
+    simp
+    fun_prop [kroneckerMap]), isDerivedAction_detTwist (-kroneckerBilinear 1 ∘ₗ (transposeLinearEquiv
   ..).1) (-1) (ext_linearMap _ ?_) ?_, fun _ _ _ _ _ ↦ realInner_detTwist_pos (·.1) ?_⟩ <;> simp_all
   [swap_oscRows_E, weilDeriv, LinearMap.ext_ring_iff, commute_iff_eq, mul_comm, ← map_mul, exp_neg,
   PosDef.kronecker, PosDef.one, sum_prod_type, single_apply, ite_and] <;> aesop (add simp [oscRows,

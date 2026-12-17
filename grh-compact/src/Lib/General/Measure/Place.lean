@@ -79,7 +79,9 @@ lemma continuous_lintegral_and_lt_top [TopologicalSpace Z] [T2Space Z] [BorelSpa
   Continuous ↿F) (s : ∀ x y, F x y ≠ 0 → y ∈ k) : Continuous (∫⁻ y, F · y ∂ζ) ∧ ∀ x, ∫⁻ y, F x y ∂ζ
   < ∞ := by simpa [fun x ↦ lintegral_coe_eq_integral (μ := ζ) (F x) (HasCompactSupport.integrable
   (.intro h (mod_cast by grind)))] using! continuous_ofReal.comp (continuousOn_univ.1
-  (continuousOn_integral_of_compact_support h (by fun_prop) (mod_cast by grind)))
+  (continuousOn_integral_of_compact_support (μ := ζ) (f := fun x y ↦ (F x y : ℝ)) h
+    (NNReal.continuous_coe.comp c).continuousOn (fun x y _ hy ↦ by
+      simp [not_not.mp (mt (s x y) hy)])))
 
 /-- For a place A and finite index sets ι, κ, joining two vectors is a volume-preserving map
 from A^ι × A^κ to A^(ι ⊔ κ). -/
@@ -228,8 +230,8 @@ lemma isDisintegration_quadricMeasure (hT : Tᴴ = T) :
   grw [← setLIntegral_eq_of_support_subset (s := (flatChart T Γ ⟨p, ·⟩) ⁻¹' tsupport f) fun _ h ↦
     subset_closure (by tauto), le_ciSup (s.isCompact_range c).bddAbove, setLIntegral_const]
   exact mul_right_mono (le_indicator_apply (fun _ ↦ skewMeasure_le_of_sub_mem h.unit (fun _ h _ k ↦
-    .intro ((_, _), _, _) ⟨⟨h, k⟩, by simp; ring⟩) ((mul_le_mul' (e _) d.le).trans (by
-    simp [← enorm_pow, mul_pow]))) fun n ↦ (skewMeasure.mono_null (by aesop) skewMeasure.empty).le)
+    Exists.intro ((_, _), _, _) ⟨⟨h, k⟩, by simp; ring⟩) ((mul_le_mul' (e _) d.le).trans (by
+    simp [← eNorm_pow, mul_pow]))) fun n ↦ (skewMeasure.mono_null (by aesop) skewMeasure.empty).le)
   erw [lintegral_lintegral_swap, ← measurePreserving_pair_sumElim.lintegral_comp,
     lintegral_prod_symm, lintegral_congr_of_ae_imp u] <;> try fun_prop
   rintro ⟨_, w⟩ ⟨t, rfl⟩

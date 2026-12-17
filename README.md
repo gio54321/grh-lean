@@ -19,7 +19,8 @@ Each folder is its own Lake project with its own README.
 
 ## Build
 
-Needs Lean v4.35.0 and Mathlib at commit 56a00585. In either folder:
+The compact edition uses Lean and Mathlib v4.36.0. The readable edition
+uses Lean v4.35.0 and Mathlib at commit 56a00585. In either folder, run
 
     lake exe cache get
     lake build

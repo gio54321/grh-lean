@@ -136,7 +136,8 @@ lemma Lift.exists_smul_teichmuller_eq [hC : @IsClosed (Gp p) _ C] {π : PadicAlg
     (IsAIC.exists_root_map_eq (f := algebraMap ..) (Polynomial.monic_X_pow_sub_C π (ne (p ^ n * e)))
    (x := (untiltRoot n y).1) (by simp [pow_mul, ← SubmonoidClass.coe_pow, untiltRoot, coe_eq, *]))
   have cl n := hC.inter (isClosed_setOf_smul (b u n) (· = (v.untiltRoot n).1))
-  refine ((cl 0).isCompact.nonempty_iInter_of_sequence_nonempty_isCompact_isClosed _ (fun n _ ↦
+  refine ((cl 0).isCompact.nonempty_iInter_of_sequence_nonempty_isCompact_isClosed
+    (fun n ↦ (C : Set _) ∩ {g | ↑(g • b u n) = (v.untiltRoot n).1}) (fun n _ ↦
     .imp_right fun h ↦ by simpa [← smul_coe_Cp, B, untiltRoot, ↓Function.iterate_succ',
     ← untilt_iterate_frobeniusEquiv_symm_pow (_^[n] _) 1] using congr($h ^ p))
     (fun n ↦ by simpa [← B v hv] using! H (pos _) (A u rfl n) (by simp [*])) cl).imp
@@ -187,7 +188,7 @@ lemma Lift.exists_kummer_chart Γ [Group Γ] [𝒥 : OverGp Γ p] : ∃ k : Kumm
     (isClosed_setOf_smul _ (· = _)) fun n ↦ (apply_eq_pow_of_isFrob ((hφ.pow _).mul_iff.2 n.2.2)
     not_dvd_pow_sub_one e).trans (by simp [pow_eq_pow_of_modEq ((Nat.modEq_sub one_le).pow _) e])
   let κ := ((algebraMap ..).comp (localFieldOf Γ).val.1).restrict
-    (valRingBelow _ (intQpBar p)) 𝓞_ℂ_[p] (by simp [← coe_nnnorm])
+    (valRingBelow _ (intQpBar p)) 𝓞_ℂ_[p] (by simp; exact fun a _ h ↦ by exact_mod_cast h)
   obtain ⟨ev, _, H⟩ := exists_chart_of_pow_mul_eq_neg f (v.map κ) (by simpa using congr(κ $hv))
   have : IsHausdorff (span {κ π}) OC := ⟨fun x h ↦
     eq_of_forall_pow_dvd_sub p fun _ ↦ by grw [← map_natCast κ,

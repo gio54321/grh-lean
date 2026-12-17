@@ -169,8 +169,13 @@ lemma Data.exists_hecke_proj_eigenPart q (F : Finset _) : ∃ b : D.heckeAlgebra
 lemma Data.commute_heckeAlgebra_principalRep (p : D.heckeAlgebra) x :
   Commute (p.1 V) ((D.principalRep V).asAlgebraHom x) := p.2.elim fun a h ↦ by
   ext; simp [← h, asAlgebraHom_eq_sum_support, principalRep, levelRep]
-  simp [← End.mul_apply,
-    ((commute_supportedOn_trivialOn (liftResidue_mem_supportedOn _) _).map _).eq]
+  simp_rw [← mul_apply_eq_comp]
+  refine Finset.sum_congr rfl fun x₁ hx₁ ↦ ?_
+  congr 1
+  refine Finset.sum_congr rfl fun x hx ↦ ?_
+  congr 1
+  rw [← ((Gf.commute_supportedOn_trivialOn (liftResidue_mem_supportedOn _) x.2).map
+    (V.formRep (typeKernel D.paramW s))).eq]
 
 /-- The action of the Hecke algebra `Data.heckeAlgebra` on the good forms of V, the image of e₀, as
 a monoid homomorphism. -/
@@ -180,7 +185,7 @@ noncomputable def Data.heckeOnGood : D.heckeAlgebra →* End ℂ (D.goodForms V)
 
 lemma Data.principalRep_mem_eigenPart (hy : y ∈ D.eigenPart V p) x :
   (D.principalRep V).asAlgebraHom x y ∈ D.eigenPart V p := by
-  simp_all [eigenPart, ← End.mul_apply, (commute_heckeAlgebra_principalRep ..).eq]; aesop
+  simp_all [eigenPart, ← mul_apply_eq_comp, (commute_heckeAlgebra_principalRep ..).eq]
 
 variable [Module.Finite ℂ (D.principalForms V)]
 
@@ -205,8 +210,9 @@ then (θΞ)(gk) = θ(sΞ)(g) for every form Ξ on V and every adelic g. -/
 lemma AuxPair.theta_mul_eq_theta_formAction k {s} (hk : reduceFamily _ k = s) Ξ g :
   O.θ Ξ (g * (1, k.1)) = O.θ (O.formAction s Ξ) g := by
   simp [← hk, theta_eq_smul_star_lift_swap]; left
-  erw [O.pairThetaKernel.swap.lift_equivariant (isAutomorphic_algFormCoeff Ξ.1).conj, map_smul,
-    pairWeil_integrated_fin O.W, O.pairWeil_upsilon k _ 1 (reduceFamily_liftResidue _)]
+  rw [O.pairThetaKernel.swap.lift_equivariant (isAutomorphic_algFormCoeff Ξ.1).conj]
+  erw [map_smul, pairWeil_integrated_fin O.W,
+    O.pairWeil_upsilon k _ 1 (reduceFamily_liftResidue _)]
   simp [Space.lift, ← algFormCoeff_algFormRep, ← Finset.prod_inv_distrib, ← inv_apply_eq_inv',
     ← star_apply']
   ac_rfl

@@ -40,7 +40,7 @@ lemma sum_latticeDisc_inv_le [StablyUnram E]
     (fun | _, ⟨_, h, rfl⟩ => mem_span_singleton_iff_exists_mul.2 ⟨_, h (), rfl⟩) _ (fun
     _ _ ↦ dvd_rfl) (𝔰.k + 1) (by simp; lia) fun B _ a h H ↦ (tsum_eq_single ⟨a, h⟩ fun ⟨b, k⟩ ↦
     absurd (Subtype.mk_eq_mk.2 (hy b ▸ hy a ▸ QuotientGroup.eq.2 (S.inclHFin_mem_latStabilizer.2
-    ⟨(_ * y a).2, fun _ ↦ (by simpa [← mul_apply, mulVec, dotProduct, r] using H _ k _ h ⟨_,
+    ⟨(_ * y a).2, fun _ ↦ (by simpa [← Matrix.mul_apply, mulVec, dotProduct, r] using H _ k _ h ⟨_,
     (y a).2.isIntMatrix.isInt_transpose ·, rfl⟩)⟩)))).le)) else by simp [h])))
   · grw [show genIndex _ = _ by simpa [genIndex_natCast, genIndex_pos,
       le_of_lt] using congr(√(genIndex $S.piBar_mul_star)), mul_one, ← ofReal_mul (by bound),
@@ -170,7 +170,7 @@ lemma tsum_invPowWeight_le_of_codim_le [StablyUnram E]
     [middleGram, Fin.forall_fin_succ', Subgroup.coe_mul, ← ext_iff, frameGram])
   grw [tsum_le_of_colouring (fun p ↦ (frameImage (S.termPosition c p.1 (u p * p.2)).1.1).toRows₁)
     (submoduleIndex_smul_ne_zero hd) (fun _ a _ _ ↦ termsOver.isIntMatrix_termPosition
-    (.mul (hu _ a).1.2 (K (hA (hB a)))) _ _) (fun _ ↦ 1) 1, submoduleIndex_smul_intVectors hd, nd]
+    (termsOver.mul (hu _ a).1.2 (K (hA (hB a)))) _ _) (fun _ ↦ 1) 1, submoduleIndex_smul_intVectors hd, nd]
   simp; norm_cast; simp [Set.encard_le_one_iff]
   intro C hC _ _ H' p q a b
   let ξ := (frameImage (u q * q.2) - frameImage (u p * p.2).1.1).toRows₁
@@ -242,7 +242,7 @@ lemma sum_pairWeight_le : ∑ c, ∑ c', ∑' (γ) (γ'), S.pairWeight j c c' γ
   simp [ENNReal.tsum_sigma', termWeight]
   grw [ENNReal.tsum_le_tsum (g := (.ofReal <| 2⁻¹ ^ · * S.tailScale ^ 2)) fun m ↦ ?_]
   simp [-inv_pow]
-  grw [tsum_invPowWeight_le_of_codim_le (m + 𝔰.ϱ + 1) (by exact inf_le_left) ?T ?A ?C, ENNReal.tsum_mul_right.le,
+  grw [tsum_invPowWeight_le_of_codim_le (m + 𝔰.ϱ + 1) (by intro p hp; exact hp.1) ?T ?A ?C, ENNReal.tsum_mul_right.le,
     tsum_invPowWeight_le_of_codim_le m (by rfl) _ (by exact fun p h ↦ (relIndex_dvd_of_le_left _ inf_le_left).trans ((
                         relIndex_inf_mul_relIndex _ (toAddSubgroup _) _).symm.dvd.trans (mul_dvd_mul ((submoduleIndex_dvd_of_le
                         (K' := _ ⊓ _) .id le_rfl (by simp)).trans ((submoduleIndex_gIdele_smul (one_le_xRowsIndex_and_saturationIndex h.2.choose_spec.1 h.1.2).1
@@ -256,7 +256,7 @@ lemma sum_pairWeight_le : ∑ c, ∑ c', ∑' (γ) (γ'), S.pairWeight j c c' γ
   case' A c _ T => refine fun y ⟨_, ⟨s, ⟨k, rk, ek⟩, k', rk', ek'⟩, f⟩ ↦
     submoduleIndex_dvd_of_le (S.gIdele • ((frameImage (S.termElem c y).1.1)ᴴ *
     (S.latMiddle (𝔸f E)).splitGram).mulVecLin) (colLattice_le (Sum.rec (⟨_, col_mem_colLattice ·, by
-    ext1; simp [frameGram, splitGram, mulVec_eq_sum, mul_apply, Units.smul_def]⟩) fun a ↦
+    ext1; simp [frameGram, splitGram, mulVec_eq_sum, Matrix.mul_apply, Units.smul_def]⟩) fun a ↦
     ⟨0, by simp, congrArg _ (funext fun i ↦ .trans (by cases i using Fin.lastCases <;> simp)
     (congrFun₂ (termElem ..).2 ..).symm)⟩)) (le_sup_of_le_left ?_)
   · set γ := a.1.2; set L := T.1 ⊓ _; obtain ⟨_, ⟨hb, -⟩, p, a, -, hp, rfl⟩ := sublatticeBasis _ L
@@ -379,7 +379,7 @@ lemma enorm_amplitudeSum_le_classSize (hT : S.IsStable T) {j} (h : ∀ γ ∈ T,
   grw [← tsum_extend_zero Subtype.val_injective, ← tsum_comp_le_tsum_of_injective
     Subtype.val_injective, Summable.tsum_union_disjoint, enorm_add_le, amplitudeSum,
     enorm_tsum_le_tsum_enorm, enorm_amplitude_le, enorm_amplitudeSum_le_classSize_top,
-    tsum_setElem_eq_tsum_setElem_sdiff _ _ fun _ ↦ id, tsum_mono_subtype (t := ⋃ δ ∈ {δ ∈ T \
+    tsum_setElem_eq_tsum_setElem_sdiff _ {δ | S.amplitudeAbs c c' δ = 0} (fun _ h ↦ h), tsum_mono_subtype (t := ⋃ δ ∈ {δ ∈ T \
     K ∩ S.termsOver c s c' | S.IsNearRep c c' δ}, doubleCoset δ (S.classUnip₀ c) (S.classUnip₀ c')),
     tsum_biUnion_le_tsum]
   gcongr with x x <;> obtain ⟨γ, ⟨t, k⟩, w⟩ := x
@@ -387,7 +387,7 @@ lemma enorm_amplitudeSum_le_classSize (hT : S.IsStable T) {j} (h : ∀ γ ∈ T,
   cases show j = ⊤ by grind [HasLevel]
   split <;> simp [*, classGauge, k.out.le, Function.extend_val_apply]
   exact fun γ ⟨⟨t, w⟩, z⟩ ↦ (mk_out_eq_mul _ _ γ).elim fun u ⟨a, v, b, o⟩ ↦ mem_biUnion ⟨o ▸
-    ⟨(sK u⁻¹ (inv_mem a.1.1) _ b.1.1 _).2 t, by simpa using termsOver.mul (.mul a.1.2 w) b.1.2⟩,
+    ⟨(sK u⁻¹ (inv_mem a.1.1) _ b.1.1 _).2 t, by simpa using termsOver.mul (termsOver.mul a.1.2 w) b.1.2⟩,
     o ▸ .mul_of_mem_besselU0 (((pow_ne_zero 2 z).pos.trans_le amplitudeAbs_sq_le).ne'.imp_symm
     (by simp +contextual [schurIntegral, schurWeight, boxCutoff, indicator, IsNear, -mul_ite])) a.2
     b.2, by simp⟩ ((mem_quotToDoubleCoset_iff ..).2 rfl)

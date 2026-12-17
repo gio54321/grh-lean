@@ -50,7 +50,7 @@ lemma exists_lineTerm_localDatum X [IsBaseAdapted A] [IsBaseAdapted X] : ∃ l :
     z ↦ let Y := (s.fromRows y).submatrix σ.symm id; ((congrArg _ ?_).trans (K (fromBlocks (cond β
       (π a.2) (z (.inr 0)) • 1) (vecToMat (z ∘ .inl ∘ .inl)) 0 (Y.fromBlocks ((fromRows 0 (vecToMat
       (z ∘ .inl ∘ .inr))).submatrix σ.symm id) 0 (cond β (z (.inr 0)) (π a.2) • 1))))).trans ?_]
-  simp [volume_O, Measure.real, Γ, mul_comm (r.ψ _)]; ring_nf; rfl
+  simp [volume_O, Set.univ_inter, Measure.real, Γ, mul_comm (r.ψ _)]; ring_nf; rfl
   simp +zetaDelta [↓l]
   cases β <;> congr with ⟨⟩ <;> simp [Finset.mul_sum, diagonal, mul_add] <;> ac_nf
   have q (h : IsIntMatrix O Y) := h.det_mem

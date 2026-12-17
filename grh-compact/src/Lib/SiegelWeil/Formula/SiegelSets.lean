@@ -50,9 +50,26 @@ lemma eq_zero_of_le_tsum_zeroTerm {E n m p} [Field E] [CMType E] {s t} [WeilData
     norm_cast at *
     simp (disch := positivity) only [*, norm_of_nonneg, two_mul, add_right_comm,
       prod_range_add, ← prod_mul_distrib, mul_comm _ ((range k).prod _), mul_assoc]
-    apply mul_lt_mul' (by congr!; ring) (prod_lt_prod_of_nonempty₀ _ (fun j _ ↦ by
-      linear_combination _ ^ (2 * j) * mul_add_mul_lt_mul_add_mul (pow_lt_pow_right₀ h k0)
-        (hk ▸ one_lt_pow₀ h hm.ne_bot)) ⟨0, by simpa using card_pos.trans_eq D.card_eq⟩)
+    have hq : (w.q : ℝ) / √w.q = √w.q := by
+      field_simp
+      exact (Real.sq_sqrt (Nat.cast_nonneg w.q)).symm
+    simp [ne_of_gt (show 0 < √(w.q : ℝ) by linarith), ← div_pow, hq, ← this]
+    simp only [← sq] at this
+    simp only [Real.sq_sqrt (Nat.cast_nonneg w.q)] at this
+    rw [this]
+    simp only [two_mul, prod_range_add, ← prod_mul_distrib, mul_comm _ ((range k).prod _), mul_assoc]
+    have z : √(w.q : ℝ) ^ 2 = w.q := Real.sq_sqrt (Nat.cast_nonneg w.q)
+    apply mul_lt_mul' (by
+      apply le_of_eq
+      apply Finset.prod_congr rfl
+      intro x hx
+      congr 1
+      rw [← two_mul, pow_mul, z, pow_add, mul_comm])
+      (prod_lt_prod_of_nonempty₀ (s := range (card p)) (by intros; positivity) (fun j _ ↦ by
+        generalize hu : √(w.q : ℝ) = u at *
+        simp only [← z]
+        linear_combination _ ^ (2 * j) * mul_add_mul_lt_mul_add_mul (pow_lt_pow_right₀ h k0)
+          (hk ▸ one_lt_pow₀ h hm.ne_bot)) ⟨0, by simpa using card_pos.trans_eq D.card_eq⟩)
       <;> intros <;> positivity
   simp [↓fun u ↦ (by rewrite [← Prod.mk_one_mul_mk_one, pairWeil_apply, G.onHom.map_mul,
     ← rep_apply_apply, ← projOn_vacElem (S := {w}), ← name_boxIndicator, show G.onHom (_, 1) =
@@ -89,7 +106,10 @@ lemma exists_compact_parabolic_normal_form : ∃ Ω, IsCompact Ω ∧ ∀ g γ, 
   obtain ⟨⟨N, hN, H⟩, M, _, hM, h⟩ := IsCovolOneLattice.exists_compact_cover (ratMatrices E p p),
     exists_isCompact_profileBases E p
   exact ⟨_, hN.prod (isCompact_maxCompact.mul (hM.image_auto (P.levi ⟨·, 1⟩) (by
-    simp [↓continuous_iff, Splitting.levi]; fun_prop))).inv, fun g γ ↦
+    apply G.continuous_iff.2
+    change Continuous (fun a : GL p (𝔸 E) ↦ P.kAdelic * a.1 * P.kCoord +
+      (P.iAdelic : Matrix n Empty (𝔸 E)) * (1 : Matrix Empty Empty (𝔸 E)) * P.iCoord + P.lAdelic * a⁻¹.1ᴴ * P.lCoord)
+    fun_prop))).inv, fun g γ ↦
     (P.iwasawa ((S.ratEmbed γ)⁻¹ * g)).elim fun κ ⟨hκ, a, _, _, c, z, u, e⟩ ↦
     (h a).elim fun x ⟨y, hy, _⟩ ↦ let a := y⁻¹.map toAdele; (H (a * z * a.1ᴴ)).elim fun r ⟨hr, hb⟩ ↦
       (mul_mem (P.radicalElt_mem_Gamma 0 hr) (P.levi_mem_Γ y⁻¹ ⟨1,
@@ -125,7 +145,10 @@ lemma exists_siegel_set : ∃ Ω, IsCompact Ω ∧ ∀ g, ∃ γ, ∃ x : p → 
   choose t ht using fun i ↦ le.dest (le_neg.1 (not_lt.1 (y.det_ne_zero <| det_eq_zero_of_row_eq_zero
     i fun j ↦ k i (-x i) · (mem_biUnion m ⟨_, ⟨j, rfl⟩, (_, _), ⟨hκ, z⟩, by
     simp [move, mat.eq_1 g, radicalElt_inv] at ha hy ⊢
-    erw [← ha, ← S.ratMap_mul_toAdele S, hy]; simp [← Matrix.mul_assoc]⟩))))
+    have hh := congrArg (fun M : Matrix n p E ↦ S.x⁻¹.1 * M.map toAdele) ha.symm
+    change (S.ratEmbed δ)⁻¹.mat * (S.ratMap S a.1.1 * (S.x⁻¹.1 * P.k.map toAdele)) = _ at hy
+    rw [hh, ← S.ratMap_mul_toAdele S, hy]
+    simp [← Matrix.mul_assoc]⟩))))
   exact ⟨δ, t, _, ⟨(_, _), ⟨dyadicDiag_inv_mem t, hκ⟩, rfl⟩, by
     simp [← inl_apply, ← ht, ← Pi.mul_def]⟩
 

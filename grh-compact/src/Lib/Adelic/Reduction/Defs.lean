@@ -51,12 +51,15 @@ lemma encard_hermitian_le [Field E'] [CMType E'] [Fintype n'] {B} (hB : IsCompac
   exists_isUnit_sub_star.elim fun θ h ↦ ((rpow_left_surjective two_ne_zero).exists.1
   (encard_le_of_dyadic_box ((hB.add (hB.smul (toAdele (θ : E')))).image_auto
   vec (by fun_prop [vec])))).imp fun C ↦ .imp (by simp) fun k x ↦ by
-  grw [← ENNReal.pow_le_pow_left_iff two_ne_zero, sq, ← ENat.toENNReal_mul, ← encard_prod, k
-    (x · + x ·).uncurry (fun (S, T) ↦ (S + θ • T).vec) (fun (T, U) a (S, R) c e ↦ by
+  grw [← ENNReal.pow_le_pow_left_iff two_ne_zero, sq, ← ENat.toENNReal_mul, ← encard_prod]
+  grw [k
+    (x · + x ·).uncurry (fun (S, T) ↦ (S + θ • T).vec)]
+  · simp [mul_pow, sum_prod_type, ← pow_mul]
+  · rintro ⟨T, U⟩ a ⟨S, R⟩ c e
     have := congr(star $e)
     simp [← ext_iff, ↓funext_iff] at *
-    grind) fun T a ↦ ⟨_, add_mem_add a.1.2 (smul_mem_smul_set a.2.2), by ext1 ⟨⟩; simp; ring⟩]
-  simp [mul_pow, sum_prod_type, ← pow_mul]
+    grind
+  exact fun T a ↦ ⟨_, add_mem_add a.1.2 (smul_mem_smul_set a.2.2), by ext1 ⟨⟩; simp; ring⟩
 
 namespace Space
 
@@ -78,7 +81,7 @@ lemma lintegral_encard_ne_top {t} [Fintype t] {Ω} (hΩ : IsCompact Ω) (z : Non
   choose S hS s using exists_compact_gram_entry hN isCompact_singleton
   obtain ⟨⟨d, hd⟩, ⟨C, _, k⟩, ⟨C₁, _, h₁⟩, b⟩ := exists_eq_zero_of_zpow_mul_mem hS,
     encard_hermitian_le (n' := n) hS.matrix,
-    encard_le_of_dyadic_box ((hM.prod hΩ).image_auto fun (a, b) (j, i) ↦ (a.2 * V.x.2 * b) i j),
+    encard_le_of_dyadic_box ((hM.prod hΩ).image_auto fun (a, b) (j, i) ↦ (a⁻¹.1 * V.x.2 * b) i j),
     G.isClosedEmbedding_mat.isCompact_preimage ((hN.mul hN.inv).image_auto (·.1))
   let K := 9 * (2 * c - card n * d + |d|).toNat
   choose! A r a hr using (@id <| ∃ g, ∃ Z ∈ profileBases _ · (V.move g).x, star Z.1 * V.J * Z = ·)
@@ -119,7 +122,7 @@ lemma lintegral_encard_ne_top {t} [Fintype t] {Ω} (hΩ : IsCompact Ω) (z : Non
     simpa [dyadicDiag, ← map_inv, pi_norm_lt_iff, h, W] using k p]
   use Y * .mk'' (1 + (of u.curry)ᵀ)
     (by rw [det_eq_one_of_unitriangular (lev := x)] <;> simp +contextual [e]), .inl
-    ⟨_, v, _, ⟨fun i j ↦ ?_, by simp [field]⟩, mul_inv_cancel_left ..⟩, by simp [funext_iff]
+    ⟨_, v, _, ⟨fun i j ↦ ?_, by simp [field]⟩, mul_inv_cancel_left ..⟩, by simp [funext_iff, Function.swap, flip]
   have := (k (j, i)).imp_left (·.out.le); revert this
   by_cases i = j <;> cases le_total (x j) (x i) <;> simp [*, dyadicDiag, W, ← map_inv
     diagGL, -map_inv, mul_comm, _root_.zpow_sub, mul_assoc]

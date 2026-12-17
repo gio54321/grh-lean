@@ -113,7 +113,7 @@ lemma orbitalIntegral_unfold [Nonempty n] (j : ∃ C, ∀ g, ‖k g‖ * (∏ w,
     hc.bot_lt])) (lt_two_mul_self (mod_cast finrank_pos)) (c := 2) (by grind)
   simp [mul_div_assoc, l.ne', finrank_eq_two_mul_card_infinitePlace, ← ofReal_norm] at b hB ⊢
   grw [← tsum_subtype_eq_of_support_subset (s := Z) fun _ ↦ by simp_all [geometricTerm, Z, g],
-    ENNReal.tsum_le_tsum fun γ ↦ ofReal_mono ?_, ← ofReal_tsum_of_nonneg
+    tsum_le_tsum fun γ ↦ ofReal_mono ?_, ← ofReal_tsum_of_nonneg
     (fun _ ↦ by positivity) (b.1.mul_left |C|), tsum_mul_left, b.2]
   erw [geometricTerm, Ω.indicator_of_mem γ.2, mul_one, rpow_neg_eq_inv_rpow]
   norm_cast; grw [inv_pow, le_mul_inv_iff₀, ← pow_mul, (by lia : _ * _ ≤ B), hC] <;> bound [o γ]
@@ -168,12 +168,15 @@ lemma elliptic_of_integral_ne_zero [Nonempty n]
     |>.trans (mul ..)), I (a := 1) (by simp; bound), measurePreserving_prod_inv_mul_swap v v
   have P {F : _ → ℂ} {T} h (t : MeasurePreserving T m m) := (t.fubini (f := F)
     h).2.symm.trans (integral_congr_ae ((t.fubini h).1.prod_right_ae.mono fun _ ↦ integral_prod _))
+  have hv {M : Type} [Monoid M] [MeasurableSpace M] : Measurable (Units.val : Mˣ → M) :=
+    comap_measurable _
   have D := (integral_prod_symm _ ((((O.const_mul ‖numberedRoots (Φ w) γ.1.1.charpoly i‖.log).add
     h₁).sub h₂).sub h₂)).trans (.trans (congrArg _ (funext fun p ↦ .trans (by
     simp [c, geometricTerm, g, division_def, mul_assoc]; grind) (identDistrib_orbitMeasure_mul_right
-    (p.1, 1) fun ⟨_, _, h, rfl⟩ y ↦ have h := Commute.map (h _ rfl) V.ratEmbed; by simp [c,
+    (hF := by simp only [Prod.map_apply', Function.comp_apply]; fun_prop) (p.1, 1) fun ⟨_, _, h, rfl⟩ y ↦ have h := Commute.map (h _ rfl) V.ratEmbed; by simp [c,
       ↓Pi.sub_apply, geometricTerm, Subgroup.smul_def, mul_assoc, h.left_comm,
-      hH (hQ congr(($h.symm.1 w).1.1))]).integral_eq)) (integral_skew_product (fun x ↦
+      hH (hQ congr(($h.symm.1 w).1.1))]).integral_eq)) (set_option synthInstance.maxHeartbeats 200000 in
+    integral_skew_product (t := by simp only [Function.uncurry_def, Function.comp_def, Prod.map_apply']; fun_prop) (fun x ↦
     (S.comp ((measurePreserving_div_left _ (c x).1).prod (.id _))).map_eq) ((h₂.sub h₁).sub h₁)).2)
   simp (disch := fun_prop) only [m, ← integral_prod, integral_sub', integral_add',
     integral_const_mul, P h₂ (.prod (.id _) S), P h₁ (.id _), P O (.id _)] at D

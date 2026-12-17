@@ -50,10 +50,10 @@ lemma WittCFlat.eventually_smul_sub_mem (a d : WittCFlat) m : ∀ᶠ g : Gp p in
     (mk p (fun i ↦ (⟨(· • a.1 i), (mk'_surjective OFlat⁰ (a.1 i)).rec fun (c, e) ↦ (· ▸ by simpa
     [smul_div₀'] using! ((A c).div (A e) (by simp [smul_eq_zero_iff_eq])))⟩ : C(Gp p, _))) - a) * d
   have E g : Z.map (ContinuousMap.evalAlgHom ℤ _ g).1 = (g • a - a) * d := by aesop
-  filter_upwards [(Finset.range m).eventually_all.2 fun i _ ↦ (Z.1 i).2.tendsto 1 (mem_nhds.2
+  filter_upwards [(Finset.range m).eventually_all.2 fun i _ ↦ (Z.1 i).2.tendsto 1 (show {y | ∃ c : maximalIdeal OFlat, c.1 • 1 = y - (Z.1 i) 1} ∈ _ from mem_nhds.2
     ⟨1, fun y h ↦ ((v.restrict_lt_one_iff.1 h).rec fun ⟨c, e⟩ h ↦ ⟨⟨c, (h ⟨·.unit.inv,
     e ▸ by simp [smul_smul]⟩)⟩, e⟩ : ∃ c : maximalIdeal OFlat, c.1 • 1 = y - _)⟩)] with g h
-  choose! c _ using h; use ⟨(c ·)⟩, mem_wittMaxIdeal.2 (c · |>.2)
+  choose! c _ using h; use WittVector.mk p (fun i ↦ c i), mem_wittMaxIdeal.2 (c · |>.2)
   simp_all [pow_dvd_sub_iff_coeff_eq, algebraMap_toAlgebra, WittVector.ext_iff, Algebra.cast,
     smul_def]
 

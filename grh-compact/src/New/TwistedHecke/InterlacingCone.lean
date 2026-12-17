@@ -11,7 +11,7 @@ variable {k m : ℕ} {T : Type} [Add T] [One T] (v : T → Bool) (P : ℝ) (k' :
 
 /-- For permutations σ_j, the linear map ν ↦ β with β(b,j) = ±(P·ν(b,j+1) − ν(σ_j b, j)), the
 sign being + if v j is true and − otherwise. -/
-@[simps!] def permStep (σ : T → Perm (Fin k)) : Module.End ℝ (Fin k × T → ℝ) := .pi fun x ↦
+@[simps! apply] def permStep (σ : T → Perm (Fin k)) : Module.End ℝ (Fin k × T → ℝ) := .pi fun x ↦
   ite (v x.2) (1 : ℝ) (-1) • (P • .proj (x.1, x.2 + 1) - .proj (σ x.2 x.1, x.2))
 
 /-- The set Σ of real vectors β ≥ 0 with ∑_b β(b,j) in [D_j − 1, D_j] for every j. -/
@@ -52,8 +52,13 @@ lemma volume_inter_slab_eq_signed_sum {v : Fin (m + 1) → _} (hP : 1 < P) D {Ω
     (∀ j, ∑ b, permStep v P 1 ν (b, j) ∈ Icc (D j - 1) (D j)) ∧ (∀ j b, 0 < β (b, j)) ∧ β ∈ Y}
   -- the map of `σ` is injective, as `P > 1`
   have z σ : (@permStep k _ _ _ v P σ).det ≠ 0 := (bot_lt_ker_of_det_eq_zero · |>.not_ge fun ν h ↦
-    norm_le_zero_iff.1 (by nlinarith [(funext fun x ↦ by simpa [ite_eq_iff'] using (mul_eq_zero.1
-    congr($h (_, _ - 1))) : P • ν = ν ∘ _) ▸ pi_norm_comp_le .., norm_smul P ν, P.le_norm_self]))
+    norm_le_zero_iff.1 (by
+      have he : P • ν = ν ∘ (fun x ↦ (σ (x.2 - 1) x.1, x.2 - 1)) := by
+        ext ⟨i, j⟩
+        have e := congrFun h (i, j - 1)
+        simp [ite_eq_iff'] at e
+        simp; grind
+      nlinarith [he ▸ pi_norm_comp_le .., norm_smul P ν, P.le_norm_self]))
   -- change of variables; the walls `β x = 0` are null sets
   have V σ τ Y : volume (S σ τ Y) = .ofReal |(permStep v P σ * (Perm.permMatrix ℝ
     (prodCongrLeft τ)).toLin').det⁻¹| * volume (Y ∩ slab k D) := by
@@ -77,10 +82,14 @@ lemma volume_inter_slab_eq_signed_sum {v : Fin (m + 1) → _} (hP : 1 < P) D {Ω
       simp +zetaDelta [← succ_last, partialProd_succ, permMatrix_mulVec] <;> grind)).det)⟩
   have e ν : ∑ τ, (S 1 τ Ω).indicator (fun _ ↦ 1) ν =
       ∑ σ, (S σ 1 univ).indicator (fun _ ↦ ((List.ofFn σ).prod.sign : ℝ)) ν := ?_
-  · simpa [↓integral_finsetSum, integrable_indicator_iff, fun σ ↦
+  · have hi σ (r : ℝ) : Integrable ((S σ 1 univ).indicator (fun _ ↦ r)) volume := by
+      refine (integrable_indicator_iff ?_).2 (integrableOn_const ?_)
+      · simp [S, -permStep_apply]; fun_prop
+      · exact ((V ..).trans_lt (mul_lt_top coe_lt_top (isBounded_inter_slab ..).measure_lt_top)).ne
+    simpa [↓integral_finsetSum, hi, integrable_indicator_iff, Set.univ_inter, fun σ ↦
       (by simp [S, hΩ, pieriCone, -permStep_apply]; use ?_ <;> fun_prop :
       MeasurableSet (S σ 1 univ) ∧ MeasurableSet (S 1 σ Ω)), ↓(V ..).trans_lt (mul_lt_top coe_lt_top
-      (isBounded_inter_slab ..).measure_lt_top), -enorm_mul, Measure.real, hc, field, card_perm,
+      (isBounded_inter_slab ..).measure_lt_top), Measure.real, hc, field, card_perm,
       ↓← ((prodCongrLeft fun g : Fin m → _ ↦ .mulRight (List.ofFn g).prod⁻¹).trans
         (consEquiv fun _ ↦ Perm
       (Fin k))).sum_comp, sum_prod_type_right, ← sum_mul, div_eq_inv_mul, abs_unit_intCast, V, by

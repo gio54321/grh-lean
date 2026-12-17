@@ -96,8 +96,8 @@ lemma exists_test_function {w₀ w₁ J χ π} {φ : W} (h₂ : φ ∈ levelSpac
     -mem_levelSpace, by simpa using a₀.2 1 φ (by simpa using h₃)] using (Submodule.subtype _ ∘ₗ
     compactMean ρ.ρ proIwahori).exists_extend.elim fun T e ↦ ⟨a₁.1 ((_ : heckeAlgebra ..).2.2 h₂),
     ne_zero_of_map ((a₁.2 T _ fun j ↦ by simpa using! congr($e (ρ (j * _) ⟨_, _⟩))).trans_ne (mt
-    ((injective_iff_map_eq_zero _).1 I ⟨⟨_, .mono (residuePreimage ..).mem_nhds_one (by simpa using!
-    ih.1)⟩, (Subtype.ext <| ih.1 ·)⟩ ∘ Subtype.ext ∘ Submodule.coe_eq_zero.1) (ih.2 congr($(·)))))⟩
+    ((injective_iff_map_eq_zero _).1 I ⟨⟨_, Filter.Eventually.mono (isOpen_proIwahori.mem_nhds (one_mem _))
+      (fun g hg ↦ by simpa using ih.1 ⟨g, hg⟩)⟩, (Subtype.ext <| ih.1 ·)⟩ ∘ Subtype.ext ∘ Submodule.coe_eq_zero.1) (ih.2 congr($(·)))))⟩
   obtain ⟨g, ⟨t, ht, k, l, h⟩, e⟩ := spanOn.exists_mem_of_cosetFn_ne_zero (m.rec (by simpa) fun _ ↦
     (spanOn.mul · d (by exact fun _ ⟨t, ht, k, l, h⟩ _ ⟨s, hs, k', l', _⟩ ↦
     (exists_unipotent_conj_mem_proIwahori hs.monotone (l * k').2).elim fun x ⟨hx, H⟩ ↦
@@ -171,7 +171,7 @@ lemma exists_occursInWeight {E} [Field E] [CMType E] {a d₀} [HasQuadSubfield d
       v) 1 (-1 : ℤ) • 1), prod_embeddings_eq_prod_pairs, mul_comm (starRingEnd ℂ _ ^ (a : ℤ)), hs,
       schur_smul, Units.smul_def, smul_smul, ← zpow_natCast, ← _root_.zpow_mul, ← hu,
       ← zpow_sum_of_ne_zero, mul_zpow, ← zpow_add₀, -_root_.zpow_neg, mul_assoc]
-    ring, fun σ ↦ Multiset.forall_mem_map_iff.2 ∘ ?_⟩
+    ring_nf, fun σ ↦ Multiset.forall_mem_map_iff.2 ∘ ?_⟩
   simp [-prod_mul_distrib, ξ, prod_embeddings_eq_prod_pairs,
     fun v ↦ by simpa [mul_comm] using congr(Φ v (det $(y.2)))]
   rcongr; simp [θ, entryConj, invTransposeGL, transposeGL, @starRingEnd_apply E, apply_ite,
@@ -202,7 +202,7 @@ lemma exists_occursInWeight {E} [Field E] [CMType E] {a d₀} [HasQuadSubfield d
     ((Lagrange.basis Finset.univ (numberedRoots σ P) k).comp (X * C (numberedRoots σ P k)) * ∏ s,
     rootCoeffEval (lieRoots P (numberedRoots σ P k) s) (q s)).lcoeff ℂ d / #{i | l σ j = l σ i}
   rw [(T _ w).2.2 ‹_› fun y _ ↦ ?_, ← sum_countTerm_marked_eq_definite hN (by simpa) ‹_›
-    hs.isCuspidalType ‹_› _ (by simp [Prop.forall_iff, T, K 1])]
+    hs.isCuspidalType ‹_› _ (by simp [Prop.forall, T, K 1])]
   simp_rw [finsum_countTerm_eq_sum _ (K 1), ← (K 1).toFinset.sum_coe_sort, w, ← h, mul_div,
     ← sum_div, div_eq_zero_iff] at *
   exact .inl (map_prod_rootCoeffEval_eq_zero (by simp [sum_eq_add_sum_subtype_ne _ ·, add_assoc])
@@ -215,7 +215,7 @@ lemma exists_occursInWeight {E} [Field E] [CMType E] {a d₀} [HasQuadSubfield d
     Ψ.toPlaceEmbedding, prod_eq_mul_prod_subtype_ne _ v₀, q,
     lieRoots, ↓roots_map_conjugate, @Subtype.prop _ (· ≠ _), ← rootCoeffEval_map, -ite_mul, pow_add,
     (RingHom.injective _).eq_iff, comp_eq_aeval, mul_pow, ← mul_assoc, ← mul_sum,
-    ← sum_mul, prod_ite, filter_ne', IsLieRoot] at this ⊢; rw [this]; ring
+    ← sum_mul, prod_ite, filter_ne', IsLieRoot] at this ⊢; rw [this]; ring_nf
 
 end
 
@@ -253,14 +253,14 @@ lemma exists_pel n {d E} [Field E] [NumberField E] [IsCMField E] [HasQuadSubfiel
   let β := algebraMap _ (𝓞 E) (c₀ d)
   obtain ⟨hβ : β = i (c₀ d), r, hr⟩ := rfl, ((P 1).and (P β)).exists_forall_of_atTop
   let s := (r + B.sup FinPlace.q + 2)!
-  obtain ⟨_ : _ ≤ s, ha : star β = 1 - β⟩ := self_le_factorial _, by simp [*, ← map_star_CM]; ring
+  obtain ⟨_ : _ ≤ s, ha : star β = 1 - β⟩ := self_le_factorial _, by simp [*, ← map_star_CM]; ring_nf
   obtain ⟨ξ, c, h₁, h₂, h₃, m, hm, e⟩ : ∃ ξ c, star ξ = -ξ ∧ (∀ v, 0 < (Φ v ξ).im) ∧ (∀ u ∈ Ô E,
       ψf E (u * (ξ : E)) = 1) ∧ ∃ m ∈ differentIdeal ℤ _, (s * c - 1 : 𝓞 E) = m • ξ := by
     let F := maximalRealSubfield E
     obtain ⟨⟨C, p, -, _, b, -, -, h⟩, ⟨γ, -, i, k, -⟩, μ, e⟩ :=
       exists_hasFundDomain_toAdele (E := E), ‹StablyUnram E›.exists_i_c₀,
       IsDedekindDomain.exists_add_spanSingleton_mul_eq (@coeIdeal_le_one (𝓞 F) _ _ F _ _ (span
-      {↑s})) (by simp [spanSingleton_eq_zero_iff, s]) (dual_ne_zero ℤ ℚ one_ne_zero)
+      {↑s})) (by simp [s]) (dual_ne_zero ℤ ℚ one_ne_zero)
     choose c a o e' using by simpa [mem_add, mem_singleton_mul, -Subtype.exists] using one_le.1 e.ge
     obtain ⟨⟨μ, hμ, rfl⟩, y, h, -⟩ := (coeIdeal_differentIdeal ..).ge (spanSingleton_le_iff_mem.1 ((
       le_div_iff_mul_le (by simp)).2 (e ▸ le_add_self))), h ((Φ · (a * γ / 2 / s) - ⟨0, C + C⟩), 0)
@@ -272,8 +272,9 @@ lemma exists_pel n {d E} [Field E] [NumberField E] [IsCMField E] [HasQuadSubfiel
       h ↦ (map_mul ..).subst (algebraMap_mem_Ô.2 (((mem_inv_iff (by simp)).1 ((
       coeIdeal_differentIdeal ..).le ⟨e, h, rfl⟩) _ (by apply_rules [smul_mem_dual_one (hx := o) ..,
       Submodule.add_mem, coe_mem_one, one_le_dual_one])).choose_spec.2.subst (Subtype.prop _))),
-      γ * _, (differentIdeal_eq_differentIdeal_mul_differentIdeal ..).ge (mul_mem_mul (by simp [F])
-      (mem_map_of_mem _ hμ)), by
+      γ * algebraMap (𝓞 F) (𝓞 E) μ, (differentIdeal_eq_differentIdeal_mul_differentIdeal (A := ℤ)
+      (B := 𝓞 F) (𝓞 E)).ge (Ideal.mul_mem_mul (by simp [F])
+      (mem_map_of_mem (algebraMap (𝓞 F) (𝓞 E)) hμ)), by
       linear_combination (norm := (simp [smul_def]; ring!)) congr($e'.1 - μ • a * $i)⟩
   let R := s.succ
   have ⟨Λ, hM, hΛ⟩ := exists_lagrangian (ψf E <| xiForm (R ^ 2 * ξ) · ·) (by simp) (by

@@ -95,7 +95,7 @@ lemma hasShiftBound_one_of_ker [NeZero (c - d)] {p n : ℕ} (pp : p.Prime) (hv :
     (by aesop), by simpa [funext_iff] using h.isAppellHumbert.exists_theta_ne_zero (hp :=
     h.isAmpleType.2), (h.isSelfAdjoint_quotMean_pow c (by rw [hd])).star_eq, h.card_mulKernel d,
     pow_ne_zero n pp.ne_zero, fun {z : h.MulKernel d} ↦ action_comm
-    c _ z.out.1 ▸ h.1 c _ z.out.2, LatticeForm.sizes.of_mem_thetaSpace (v := v) h.isAmpleType hf
+    c _ z.out.1 ▸ h.1 c _ z.out.2, LatticeForm.sizes.of_mem_thetaSpace (v := v) B h.isAmpleType hf
   have r {ζ : ℂ} (k : ζ ^ p ^ n = 1) := by simpa [k, Algebra.algebraMap_ofSubring] using
     (Valuation.integer.integers v).le_of_dvd ⟨_, sub_eq_of_eq_add' (add_pow_prime_pow_eq' pp 1
     (⟨ζ, (valuation_eq_one_of_pow_eq_one P k).le⟩ - 1 : v.integer) n)⟩
@@ -142,8 +142,18 @@ D·v(#(c⁻¹L/L))⁻² for A at w. -/
 lemma hasShiftBound_descent (G : ∀ (A : LatticeForm L) y, F c y.1 ∈ L → A.HasShiftBound v y 1) (p :
   IsPosRiemann (pullForm (F c) B + -A)) {D} : B.HasShiftBound v (h.torsionAction c w) D →
   A.HasShiftBound v w (D * (v (Nat.card (h.MulKernel c)))⁻¹ ^ 2) :=
-  have H : IsHermitianAction L _ F β := by grind [IsHermitianAction, pullForm_apply_apply,
-    action_comm, riemannForm_def, (action_injective c).ne]
+  have H : IsHermitianAction L (pullForm (F c) B) F β :=
+    { map_mem := h.1
+      conj_symm := fun x y ↦ by simpa [pullForm_apply_apply] using h.2 (F c x) (F c y)
+      pos := fun x hx ↦ by
+        simpa [pullForm_apply_apply] using h.3 (F c x) (by simpa using (action_injective c).ne hx)
+      adjoint := fun a x y ↦ by
+        have := h.4 a (F c x) (F c y)
+        simpa only [pullForm_apply_apply, action_comm a c, action_comm (star a) c] using this
+      riemannForm_integral := fun l hl m hm ↦ by
+        obtain ⟨n, hn⟩ := h.5 (F c l) (h.1 c l hl) (F c m) (h.1 c m hm)
+        exact ⟨n, by rw [riemannForm_pullForm]; exact hn⟩
+      star_eq_one_sub := h.6 }
   fun I ↦ .of_isPosRiemann_sub H.isAmpleType p fun t ht@⟨_, _⟩ x ↦ by
   have T a t : h.normShift (F c a) (t ∘ (F c).inverse) = H.normShift a t ∘ (F c).inverse := by
     ext; simp [normalizedShift, riemannForm, action_comm]
@@ -208,8 +218,10 @@ lemma hasMultiplicativeNorm_of_frequently : HasMultiplicativeNorm v L := fun _ _
   fun A ↦ have ⟨a, m, Q⟩ := (h.isAmpleType.eventually_isPosRiemann_smul_sub A).exists
   have k := h.nsmul m
   .of_isPosRiemann_sub k.isAmpleType Q fun _ q ↦
-    LatticeForm.HasShiftBound.of_doubling (const _ _) Subtype.val ((nonempty_of_mem ((sInter_mem
-  (finite_range_nsmul_torsion o.1 (p := LatticeForm.HasShiftBound v _) fun _ _ e ↦ by
+    LatticeForm.HasShiftBound.of_doubling (const (↥(L.comap (n • (torsionPoints L).subtype)))
+    (a • B)) Subtype.val ((nonempty_of_mem ((sInter_mem
+  (finite_range_nsmul_torsion o.1 (p := fun w ↦ {C | LatticeForm.HasShiftBound v (a • B) w C}) fun _ _ e ↦ by
+    apply congrArg setOf
     delta LatticeForm.HasShiftBound; congr! 9; apply factorsThrough_mkQ_of_mem_sizes <;> aesop)
   ).2 (Set.forall_mem_range.2 fun _ ↦ k.eventually_hasShiftBound G))).elim (⟨·, Set.mem_iInter.1
     ·⟩)) (fun D I w ↦ k.hasShiftBound_descent K ⟨(by simpa [riemannForm, action_injective c (e _),

@@ -21,9 +21,13 @@ variable (N e : ℕ) [NeZero N]
 lemma smul_bernoulli_mem_lifts n : ((n + 1)! * N ^ n) • Polynomial.bernoulli n ∈
   (liftsRing (algebraMap ℤ ℚ)).comap (C N.cast⁻¹ * X).compRingHom := by
   rw [factorial, mul_assoc, mul_nsmul, bernoulli_eq_sub_sum, smul_sub, sum_range, smul_sum]
-  refine sub_mem ⟨monomial _ (n + 1)!, funext (by simp [factorial, field, mul_pow])⟩ (sum_mem ?_)
-  intros; rw [smul_comm, ← @Nat.div_mul_cancel _ (_ * _), mul_smul]
-  solve_by_elim [nsmul_mem, smul_bernoulli_mem_lifts]; gcongr <;> lia
+  refine sub_mem ⟨monomial n (n + 1)!, Polynomial.funext ?_⟩ (sum_mem ?_)
+  · intro r; simp [factorial, field, mul_pow]
+  intro i _
+  have hd : (i.val + 1)! * N ^ i.val ∣ n ! * N ^ n :=
+    Nat.mul_dvd_mul (factorial_dvd_factorial i.isLt) (pow_dvd_pow _ (by lia))
+  rw [smul_comm, ← Nat.div_mul_cancel hd, mul_smul]
+  exact nsmul_mem (nsmul_mem (smul_bernoulli_mem_lifts i.val) _) _
 
 /-- Each prime l has some c ≡ 1 mod N, l ∤ c, with (c^e − 1)(c^{e+1} − 1) ∣ X; and for every c ≡
 1 mod N and character ψ mod N into a characteristic zero domain O with (−1)^eψ(−1) = −1, one

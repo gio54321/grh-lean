@@ -96,7 +96,7 @@ lemma killsCokernel_of_isKilledBy (hn : ∀ i, ∀ u ∈ S.U i, u ≤ n) (hq : q
   rw [card_filter, sum_eq_sum_Ico_succ_bot hν] at *
   split
   · exact mem_liftIdeal_zero_of_mem_one _ _ (by lia) (p_pow_mul_z_pow_mem_liftIdeal_iff.2 h₀)
-      (by grind [padicValNat_factorial_mul, padicValNat.mul,
+      (by grind [Nat.padicValNat_def, multiplicity_factorial_mul, padicValNat.mul,
       Nat.log_lt_of_lt_pow (by omega) (hν.trans_le hm), Nat.factorial, padicValNat_le_nat_log])
   obtain ⟨u, K⟩ := S.exists_lift_of_mem_liftIdeal (f := p ^ _ * d.z ^ _) h₀
   obtain ⟨w, t, rfl⟩ := d.exists_z_dvd_sub_const u
@@ -107,7 +107,7 @@ lemma killsCokernel_of_isKilledBy (hn : ∀ i, ∀ u ∈ S.U i, u ≤ n) (hq : q
       ⟨frobKisinAinf_zero.le (mem_withExponents_stdExponent_iff.1 m.2).1, m.1.2⟩
     ⟨_, letterProj_mem_withExponents (frobKisinAinf_zero.ge v),
       (isUnit_WittCFlat_of_not_p_dvd d.not_p_dvd_z).smul_left_cancel.1 ?_⟩⟩)
-  linear_combination (norm := simp [f, -map_pow, tameGen_pow_smul_z, fixesLambda_tameGen_pow, smul,
+  linear_combination (norm := simp [f, -map_pow, tameGen_pow_smul_z, fixesLambda_tameGen_pow, algebraMap.smul,
     smul_letterProj (m := inr _) (fixesLambda_tameGen_pow ..),
     aeval_eq_sum_range, mem_letterPart_iff_letterProj.1 letterProj_mem_letterPart, sum_over_range,
     smul_sub, smul_sum, sum_mul, sub_smul, constantAt, ← sum_sub_distrib, sub_add_eq_sub_sub_swap,
@@ -185,12 +185,20 @@ lemma killsCokernel_at_cut (w : ∀ i n, β i + W ≤ n → ∀ u ∈ S.U i, u �
     exact Ideal.mem_of_dvd _ (by simp_all [pow_dvd_pow, hp.pos, le_add_right]) (H i)
     apply p_pow_mul_z_pow_mem_liftIdeal_iff.1 (mem_liftIdeal_of_mul_E_pow
       (mul_E_pow_mem_liftIdeal_one (ih (by lia) _ (t ·.succ ∘ by simp) _ (by rwa [← mul_assoc]))
-      (by tauto)) ⟨?_, ?_⟩) <;> nlinarith [(@sub_one_mul_padicValNat_factorial
-      p _ G).trans_le tsub_le_self, p.sub_add_cancel hp.le]
+      (by tauto)) ⟨?_, ?_⟩) <;>
+    have hG := Nat.Prime.sub_one_mul_multiplicity_factorial (p := p) (n := G) Fact.out <;>
+    rw [← Nat.padicValNat_def] at hG <;>
+    nlinarith [hG.trans_le tsub_le_self, p.sub_add_cancel hp.le]
   apply liftIdeal_le_of_p_pow_mem <;> simpa [e] using mem_liftIdeal_zero_of_mem_one _ κ (a := 0)
     bot_le (p_pow_mul_z_pow_mem_liftIdeal_iff.2 (K (2 * X + κ /
-    4).succ (by nlinarith [κ.lt_div_mul_add four_pos]))) (by grw [padicValNat_factorial_mul,
-    Nat.le_sub_one_of_lt (padicValNat_factorial_lt_of_ne_zero ..)] <;> lia)
+    4).succ (by nlinarith [κ.lt_div_mul_add four_pos]))) (by
+    have hf n : padicValNat p (p * n).factorial = padicValNat p n.factorial + n := by
+      simpa [Nat.padicValNat_def] using multiplicity_factorial_mul (p := p) n
+    have hb : padicValNat p ((2 * X + κ / 4).succ + n).factorial ≤
+        (2 * X + κ / 4).succ + n - 1 := Nat.le_sub_one_of_lt (by
+      simpa [Nat.padicValNat_def] using multiplicity_factorial_lt_of_ne_zero p
+        (n := (2 * X + κ / 4).succ + n) (by omega))
+    grw [hf, hb] <;> lia)
   exact killsCokernel_of_isUnramified _ _ (w · _ (by grw [hz q, e])) hk q
 
 include hW hη hU
@@ -267,6 +275,31 @@ lemma SidePairing.scaledCupBounds_sparse_thick (hε : IsUnramified ∧ 7 ≤ p �
     (by lia) (by simpa [← pow_mul_pow_sub _ ha.le])).eq_of_not_lt (h _ ⟨by lia, ·⟩
     (hth i a (h a ⟨a₀, ha⟩) t))
   exact (forall_or_exists_not _).elim (⟨0, .inl ·⟩) (.imp (by
+    change ∀ a < n, T ((letterFrob ^ a)⁻¹ i) → a = 0 ∨ a + J.succ = n at hth
+    have hbig (a : ℕ) (ha : W + 1 ≤ β ((letterFrob ^ a)⁻¹ i)) :
+        T ((letterFrob ^ a)⁻¹ i) := by
+      simp only [hβ] at ha
+      split_ifs at ha with ht
+      · exact ht
+      · omega
+    have hpairs (a w : ℕ) (ha : a < n) (hw : w < n)
+        (ta : T ((letterFrob ^ a)⁻¹ i)) (tw : T ((letterFrob ^ w)⁻¹ i)) (hw0 : 1 ≤ w) :
+        ε ((letterFrob ^ a)⁻¹ i) = ε ((letterFrob ^ 0)⁻¹ i) ∨
+          ε ((letterFrob ^ w)⁻¹ i) = ε ((letterFrob ^ a)⁻¹ i) := by
+      rcases hth a ha ta with rfl | ha
+      · exact Or.inl rfl
+      rcases hth w hw tw with hw | hw
+      · omega
+      have : a = w := by omega
+      subst w
+      exact Or.inr rfl
+    have ht (a : ℕ) (ha : T ((letterFrob ^ a)⁻¹ i)) (hb : a < n) :
+        a = 0 ∨ a + J.succ = n := hth a hb ha
+    have hz (a : ℕ) (ha : ¬1 ≤ a) :
+        ε ((letterFrob ^ a)⁻¹ i) = ε ((letterFrob ^ 0)⁻¹ i) := by
+      have : a = 0 := by omega
+      subst a
+      rfl
     grw [sum_range_succ, @Nat.geomSum_lt _ J _ j.out.one_lt] <;> grind))
 
 omit hδ h₈ in

@@ -66,7 +66,8 @@ lemma twisted_trace_identity [Fintype n] {σ : Gal(E'/E)} (hσ : σ ≠ 1) [IsSt
   let q (δ : U 1) := (δ.1 : GL n E').1.charpoly
   have cq δ : (e δ).1.1.charpoly = (q δ).map _ := charpoly_map ..
   let' C (P : E'[X]) := P.map (algebraMap _ (𝔸f E')) ∈ (_ : Set _) ∧ σ • P = P
-  choose! z hz m using fun {P} (c : C P) ↦ h.2 _ (by exact c.1) (ext (by simpa using ext_iff.1 c.2))
+  choose! z hz m using fun {P} (c : C P) ↦ h.2 _ (by exact c.1)
+    (Polynomial.ext (by simpa using Polynomial.ext_iff.1 c.2))
   have fx {ν} δ (h : SemiconjBy δ (ω ν) ν) x a : C (q ν) := ⟨⟨x⁻¹ * e ν * x, a,
     by simpa [← cq] using! charpoly_units_conj x.1⁻¹ _⟩, by
     simpa [q, smul_eq_map, ← charpoly_map, ← mul_assoc] using! congr(q (δ⁻¹ * $h))⟩
@@ -93,7 +94,7 @@ lemma twisted_trace_identity [Fintype n] {σ : Gal(E'/E)} (hσ : σ ≠ 1) [IsSt
     (@ie _ (j γ) <| ·.trans (by simp [twistedNorm]))
   refine (H a).mul_eq_of_double_count (B := U 1) (fun _ : _ × U 1 ↦
     φ (_ * galoisGf σ _) * (ρ _ * s).trace ℂ _) (H' i) (fun y ↦ ((@B (j y.2))⁻¹ * baseChangeGf y.1,
-    (@A (j y.2))⁻¹)) (C <| q <| j ·.2) (fun x h ↦ fx 1 (by simp [fj]) (baseChangeGf x.1) (.inl ⟨_,
+    (@A (j y.2))⁻¹)) {x | C (q (j x.2))} (fun x h ↦ fx 1 (by simp [fj]) (baseChangeGf x.1) (.inl ⟨_,
     left_ne_zero_of_mul h, by simp [hj]⟩)) (fun x c y g ⟨hk, b⟩ ↦
     congrArg₂ _ (.trans (by simp [← b, ι, hτ, τ]) ((h.1 _ hk _).trans ((hz' c ((@B (j
     x.2))⁻¹ * baseChangeGf x.1)).1 _ (by simp [← hj, (cm c).2]) (.trans (by simp
@@ -205,7 +206,7 @@ lemma exists_isWeakBaseChange_of_matching [Fintype n] {μ} [hμ : IsStep (E := E
     fun u _ ↦ by_cases (by simp +contextual [placesAbove, or_imp, atPlace_baseChangeGf,
     Gf.mem_trivialOn.1 g.2.1, Gf.atPlace_star_eq_one_iff.1]) (g.2.2.2 u)), (Submodule.mem_iInf
     _).2 (End.eigenspace_le_maxGenEigenspace ·.2.2)⟩ (Submodule.finiteDimensional_of_le
-    (e₁.trans_ge fun _ ↦ .imp (·.1) (·.1))))) z₀ {t | ∃ᵉ (k ∈ P) (x ∈ D), R k t.1 x.1 ∧
+    (e₁.trans_ge fun _ ↦ .imp (·.1) (·.1))))) z₀ {t | ∃ k ∈ P, ∃ x ∈ D, R k t.1 x.1 ∧
     R' k t.2 x.2} ⟨_, h₀, _, s₁, r₀ _, u₀ _⟩ (by rintro _ ⟨k, p, x, i, e, d⟩; exact ⟨tr _ _
     (by convert (Q p).mul ((s₂ x i).mul (l Y _ rfl).2.2.2 ..) .. <;> simp [*, star_idem,
     idem_mul_self, Set.preimage, mul_sub, sub_mul]; rfl) _ _ (r₁ _ e) (u₁ _ d),
@@ -288,8 +289,7 @@ lemma isLocalMatching_proIwahori (h : ∀ u', .below E u' = u.below E ↔ u' = u
       ⟨1 + idem {u} • (y - 1), (hμ.isNormRoot_of_one_side rfl (by simpa) (by simpa) (by simp_all)
       (by simp [h, twistedNorm_map_eq_prod,
       Polynomial.map_prod] at Z ⊢; convert Z; ext; simp [l])).imp_right fun H γ a b c ↦ (B _ (ρ a)
-      (b ▸ cp _) (.trans (congrArg (reindexAlgEquiv (LocField u) _ ε) (by simp [H _ a c]))
-      (aeval_algHom_apply (reindexAlgEquiv (LocField u) _ ε) ..).symm)).imp
+      (b ▸ cp _) (by simpa [ρ] using ((congrArg (reindexAlgEquiv (LocField u) _ ε) (H _ a c u (Set.mem_singleton _))).trans (aeval_algHom_apply (reindexAlgEquiv (LocField u) _ ε) _ _).symm))).imp
       (fun B g i k ↦ by exact if_congr (B _ (i ▸ rfl) (by simp [*])) rfl rfl) (by simp_all)⟩⟩⟩
   ext1; simp; intro; erw [← adeleMap_apply, finAdeleIncl_adeleNorm, map_prod (evalAt _), prod_range,
     ← (bijective_pow_gal hτ).prod_comp]; simp [← adeleMap_gal_pow, l]

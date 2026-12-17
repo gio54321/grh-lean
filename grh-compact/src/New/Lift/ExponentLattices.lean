@@ -59,6 +59,7 @@ lemma Lift.KummerChart.exists_depth_step (hn : n ≠ 0) : ∃ g : galMonoid, ∃
   apply_fun theta at hr
   simp [k.theta_E, k.smul_theta_of_fixesThetaZ (fixes g), ← sub_eq_iff_eq_add', ← sub_one_mul] at hr
   grw [map_sub, map_one, Dvd.intro _ hr, T, u.coe_dvd (a := 1), cost, padicValInt]
+  simp only [Nat.padicValNat_def]
   cases a; simp [zTau]; ring_nf; rfl
   grw [k.theta_z_dvd_p, tau_dvd_xi_sub_p]
   simp +arith [← pow_succ, ← pow_succ', ← pow_add, pow_dvd_pow, dvd_mul_of_dvd_right]
@@ -102,8 +103,9 @@ lemma frobE_smul_mem_kisinLocAinf_iff : (k.frobE a).1 • x ∈ kisinLocAinf ↔
   ⟨mem_saturateBy_of_smul dvd_rfl (by bound), smul_mem _ _⟩
 
 lemma frobEUnit_zpow_smul_mem_kisinLoc : k.frobEUnit a ^ n • x ∈ L.kisinLoc ↔ x ∈ L.kisinLoc :=
-  mem_stabilizer_set.1 (zpow_mem (mem_stabilizer_set.2 fun _ ↦
-  .symm ⟨smul_mem _ _, .imp frobE_smul_mem_kisinLocAinf_iff.1 (by
+  (mem_stabilizer_set (s := (L.kisinLoc : Set _)) (a := k.frobEUnit a ^ n)).1 (zpow_mem
+  (mem_stabilizer_set.2 fun _ ↦
+  .symm ⟨smul_mem _ _, And.imp frobE_smul_mem_kisinLocAinf_iff.1 (by
   simpa [phiInvToBdR, smul_def'] using
     flip div_mem (phiInvToBdR_mem_valueField (k.frobE a)) <| · · ·)⟩) n) x
 

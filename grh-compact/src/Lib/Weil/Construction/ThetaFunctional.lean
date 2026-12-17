@@ -36,13 +36,17 @@ lemma stdLattice.exists_gauss_sum_finProjAction (g s : Gf E ι) : ∃ (Q : Modul
   (γ (t • q)) = psi₀ E (Star.star ↑t * t * γ q) ∧ (t.1 • s⁻¹.1.1 ∈ (Ô E).matrix → t • q = 0) := by
   let L := intVectors (Ô E) ι
   let M := L.comap (.coprod 1 1) ⊓ (L.comap (s.1.1 • .id)).prod (L.comap ((g * s).1 • .id))
+  have hL : ((L.comap (s.1.1 • .id)).prod (L.comap ((g * s).1 • .id))).carrier ∩
+      (L.prod L).carrier ⊆ (L.comap (.coprod 1 1)).carrier := by
+    intro x h
+    exact L.add_mem h.2.1 h.2.2
   have := AddSubgroup.fintypeOfIndexNeZero (IsCompact.relIndex_ne_zero_add
     (K := M.toAddSubgroup) (H := (L.prod L).toAddSubgroup) ?k ?o)
   refine ⟨.of _ (M ⧸ submoduleOf _ M), this, _, by
     dsimp [finProjAction]; erw [integral_integral (((IsCompact.integrableOn ?k _ ((@continuous_psi₀
       E).comp _)).integrable_indicator ?m).congr ?r), ← integral_congr_ae ?r, integral_indicator ?m,
-      setIntegral_eq_finsum ?k ?o ?p, inter_comm, inter_assoc, inter_eq_right.2 fun _ ↦ (·.2.rec
-      add_mem), prod_inter_prod, measureReal_prod_prod, latticeMeasure_inter_eq_glMultiplier,
+      setIntegral_eq_finsum ?k ?o ?p, inter_comm, inter_assoc, inter_eq_right.2 hL, prod_inter_prod,
+      measureReal_prod_prod, latticeMeasure_inter_eq_glMultiplier,
       latticeMeasure_inter_eq_glMultiplier]
     simp [↓← finMultiplier.eq_1, ↓finMultiplier_inv, ← Complex.mul_conj']
     field_simp [finMultiplier_ne_zero]; rfl
@@ -92,9 +96,10 @@ lemma stdLattice.mem_cocycleRadical :
     finProjAction_cocycle_eq_one_of_mem, -weilOp,
     isVacuum_finVac.2, show finMultiplier (_ * R) =
     finMultiplier _ * finMultiplier _ from glMultiplier_mul (atPlace_eq_one_or _ hb)] at e N
-  let t := Subtype.mk _ (idem_mem_Ô (star {w})ᶜ)
+  let t := Subtype.mk _ (idem_mem_Ô {star w}ᶜ)
   have k q := (c t q).2 (idem_mul_mem_Ô.2 fun u n ↦ (by
-    clear c; by_cases u = w <;> aesop : (s⁻¹.atPlace u).1 ∈ (LocInt u).matrix) · ·)
+    clear c; have hn : star u ≠ w := fun hu ↦ n (by simp [← hu])
+    by_cases u = w <;> aesop : (s⁻¹.atPlace u).1 ∈ (LocInt u).matrix) · ·)
   by_cases! hw : w.IsSplit
   apply N ▸ eq_coe_norm_of_nonneg
   simp [by simpa [sub_smul, k, (by ext1; simp [t, idem_apply]; grind : (1 - star t.1) *

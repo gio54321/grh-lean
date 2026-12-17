@@ -156,7 +156,14 @@ lemma eventually_primeError_le_rpow (P : Parameters) {ε : ℝ} (h : 0 < ε / 6 
   obtain := D.hasLogLower_of_le H', D.scale
   -- move `log x₁` to a point `u` of the window where `R_{N₀} - (#tops / #thick) R₁ ≤ x ^ (-10⁶)`
   obtain ⟨u, ⟨a, b⟩, w⟩ := W (towerDeg D.s / #D.thick) ⟨by bound, D.le_of_hasLogBound⟩
-  let D' := {D with logX₁ := u, scale := by grw [b, l] <;> grind}
+  let D' := {D with logX₁ := u, scale := (by
+      obtain ⟨h1, h2, h3, h4, h5⟩ := D.scale
+      have hX := D.scale_pos.2.1
+      have hu : u ≤ D.logX₁ := b.trans l
+      have u0 : 0 < u := lt_of_lt_of_le (by positivity) a
+      exact ⟨h1, h2, a, by linarith, h5.trans' (by gcongr)⟩)}
+  have hB : D'.logB = D.logB := rfl
+  have hX : D'.logX = D.logX := rfl
   have := D'.hasLogLower_of_le H'
   calc primeError P.d P.N₀ D.x = D'.m * D'.remainder / D'.m / D'.a / #D.thick + (primeError P.d P.N₀
       D'.x₁ - towerDeg D.s / #D.thick * primeError P.d 1 D'.x₁) := by simp [remainder_eq, tops,
@@ -164,7 +171,20 @@ lemma eventually_primeError_le_rpow (P : Parameters) {ε : ℝ} (h : 0 < ε / 6 
     _ ≤ D'.logB ^ 2 * D'.budget / D'.m / D'.a / #D.thick + exp
       (-(1e6 * D.logX)) := by grw [star_inequality, w]
     -- the first term is `f log⁵ b / (m #thick) ≤ φ(N₀) log⁶ b / √x`, and `log b = x ^ ε`
-    _ ≤ _ := D'.le_of_hasLogBound (by grind)
+    _ ≤ _ := D'.le_of_hasLogBound (by
+      clear_aux_decl
+      simp only [ite_true, Bool.false_eq_true, ite_false]; push_cast
+      rw [hB, hX]
+      have h1 := D'.scale_linear.1; have h2 := D'.scale_linear.2.1
+      have h3 := D'.scale_linear.2.2.1; have h4 := D'.scale_linear.2.2.2.1
+      have h5 := D'.scale_linear.2.2.2.2
+      have h6 := D'.scale_pos.1; have h7 := D'.scale_pos.2.1; have h8 := D'.scale_pos.2.2
+      have h9 := (Data.c_ge (P := P)).1
+      rw [hB] at h1 h2 h6; rw [hX] at h7
+      have hε := h.1
+      simp only [← max_add_add_right, max_lt_iff]
+      repeat' constructor
+      all_goals nlinarith [mul_pos hε h7])
 
 /-- The generalised Riemann hypothesis for Dirichlet L-functions, in half-plane form: for every
 N ≥ 1 and every Dirichlet character χ mod N, L(s, χ) ≠ 0 when Re s > 1/2, the pole s = 1 of the

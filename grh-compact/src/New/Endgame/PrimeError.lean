@@ -90,7 +90,7 @@ lemma isPolar_primeError (hd : d % 8 = 7) (h : M.Coprime d) : IsPolar (primeErro
   intro s u
   have L := @laplace_pow (s - 1) (by simp [u.trans'])
   have e r : (s + r - 1) * ∫ v in _, lambdaSum d M r (rexp v) * (v - s * v).exp = _ := .trans (by
-    congr 1; convert integral_comp_exp_Ioi _ 0 <;> simp [lambdaSum, field, cpow_add, cpow_neg,
+    apply congrArg ((s + r - 1) * ·); convert integral_comp_exp_Ioi _ 0 <;> simp [lambdaSum, field, cpow_add, cpow_neg,
       le_of_lt,
     Complex.exp_sub, cpow_def _ s, Complex.log_exp, mul_comm s, pi_pos]) ((@LSeries_eq_mul_integral'
     _ (1 + r) (by bound) _ (by simp; bound) (.of_bound 2 (.mono (Ioi_mem_atTop 0) fun n _ ↦ by

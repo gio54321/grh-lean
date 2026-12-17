@@ -34,11 +34,15 @@ lemma exists_int_approx (x : LocInt w) n : ∃ a : 𝓞 E, v (algebraMap E _ a -
 lemma algebraMap_ResField_surjective : (⇑(algebraMap (𝓞 E) (ResField w))).Surjective := Quot.ind
     (exists_int_approx w · 0 |>.imp fun _ ↦ residue_eq_iff_valuation_sub_lt_one.2)
 
-lemma card_ResField : .card (ResField w) = w.q := card_congr
-    (RingHom.quotientKerEquivOfSurjective (algebraMap_ResField_surjective w)).1 ▸ by rcongr; simp
+lemma card_ResField : .card (ResField w) = w.q := by
+  have h_ker : w.asIdeal = RingHom.ker (algebraMap (𝓞 E) (ResField w)) := Ideal.ext (by simp)
+  rw [FinPlace.q, h_ker]
+  rw [Ideal.absNorm_eq_natCard]
+  exact (card_congr
+    (RingHom.quotientKerEquivOfSurjective (algebraMap_ResField_surjective w)).toEquiv).symm
 
 instance instFiniteResField : Finite (ResField w) :=
-  finite_of_card_ne_zero (by simp [card_ResField])
+  finite_of_card_ne_zero (by rw [card_ResField]; simp [FinPlace.q, w.ne_bot])
 
 instance : ProperSpace (LocField w) :=
     properSpace_iff_completeSpace_and_isDiscreteValuationRing_integer_and_finite_residueField.2
@@ -64,10 +68,16 @@ instance : Fact (∀ w : FinPlace E, IsOpen (LocInt w).carrier) := ⟨(isOpen_in
 deriving instance T0Space, LocallyCompactSpace for 𝔸f E
 
 lemma isCompact_Ô :
-    IsCompact (Ô E : Set (𝔸f E)) := (Set.ext fun _ ↦ mem_Ô).substr ((range_structureMap ..).subst
-    (isCompact_range (X := ∀ w, LocInt w) isEmbedding_structureMap.continuous))
+    IsCompact (Ô E : Set (𝔸f E)) := by
+  have h_range : SetLike.coe (Ô E) = range (structureMap LocField (fun w ↦ LocInt w) .cofinite) :=
+    (ext fun _ ↦ mem_Ô).trans (range_structureMap ..).symm
+  rw [h_range]
+  exact isCompact_range (X := ∀ w : FinPlace E, LocInt w) isEmbedding_structureMap.continuous
 
-lemma isOpen_Ô : IsOpen (Ô E : Set (𝔸f E)) := (Set.ext fun _ ↦ mem_Ô).substr (isOpen_forall_mem out)
+lemma isOpen_Ô : IsOpen (Ô E : Set (𝔸f E)) := by
+  have h_set : ↑(Ô E) = {x : 𝔸f E | ∀ w : FinPlace E, x w ∈ LocInt w} := ext fun _ ↦ mem_Ô
+  rw [h_set]
+  exact isOpen_forall_mem out
 
 @[fun_prop] lemma continuous_evalAt : Continuous (evalAt w) := continuous_eval w
 

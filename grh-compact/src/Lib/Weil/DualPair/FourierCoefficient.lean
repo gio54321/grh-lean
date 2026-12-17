@@ -91,7 +91,8 @@ embedded in the adelic group, and every adelic h. -/
 lemma thetaTerm_ratEmbed_mul : (delta% D.thetaTerm T a b f g (γ.1.1 * x)
   (T.ratEmbed γ * h)) = delta% D.thetaTerm T a b f g x h :=
   by erw [← one_mul g, ← Prod.mk_mul_mk, ← rep_apply_apply, ← div_mul_cancel a, ← D.levi.map_one,
-  sourceTerm_levi, ← map_inv, map_smul, ratMap_mul_toAdele, pairWeil_of_mem_Gamma] <;> simp [Γ]
+  sourceTerm_levi, ← map_inv T.ratEmbed γ, map_smul, Space.mat_ratEmbed, ratMap_mul_toAdele,
+  pairWeil_of_mem_Gamma] <;> simp [Γ]
 
 /-- For split S and fixed g, there are C ≥ 0 and B such that Σ_x |θ((ω_{a,b}(g,h)f)[x_T⁻¹x])| ≤
 C‖f‖·ht(h)^B for all f and h, the sum running over rational matrices x. -/
@@ -120,7 +121,7 @@ lemma hasIntegrableTerms_integrated_name {P} (hP : P.IsConjDisjoint) {Ψ} (hΨ :
     _).trans_eq congr(‖∑ _ ∈ t, $(e _)‖)))
     (ofReal_mono ((exists_norm_name_le a b hP vacElem_mem_finitePart 0
   ..).choose_spec v g k (∑ _ ∈ t, u _ • θ _ ∘L _) 1 _ (hv _) le_rfl (height_pos k) (by
-  simp_intro ..; grw [norm_sum_le, ← ofReal_le_ofReal_iff, ← H, ← ENNReal.sum_le_tsum t]
+  simp_intro ..; grw [norm_sum_le, ← ofReal_le_ofReal_iff, ← H, ← sum_le_tsum t]
   simp [*, ofReal_sum_of_nonneg]; bound [T.height_pos k])
   (T.exists_short_isotropic · |>.imp fun _ ⟨h0, i, e⟩ ↦ ⟨(d : E) • _, _, _, e, fun j ↦ ⟨by
   intro; erw [LinearMap.map_smulₛₗ, move_vecAtPoint]; simpa using! o ⟨_, _⟩, by

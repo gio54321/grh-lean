@@ -34,7 +34,13 @@ lemma stdLevelIndex_lastResLevel_eq : ∃ C, ∃ k : ℤ, ∀ ϑ :
     prod_eq_zero_iff, zpow_sub₀, zpow_add₀, zpow_mul, prod_pow,
     -Nat.card_eq_fintype_card, Bool.cond_false, -Bool.cond_eq_ite,
     @univ_eq_empty (D.levelPlaces .one).TwistIndex _ ⟨nofun⟩]
-  field_simp [prod_eq_zero_iff, NeZero.ne]; ring!
+  have hQ : (∏ w : (D.levelPlaces ϑ).TwistIndex, (((D.levelPlaces ϑ).twistPlace w).q : ℂ)) ≠ 0 :=
+    prod_ne_zero_iff.2 fun w _ => by simp [FinPlace.q, Ideal.absNorm_eq_zero_iff, ((D.levelPlaces ϑ).twistPlace w).ne_bot]
+  simp only [zpow_sub₀ hQ, zpow_add₀ hQ, zpow_sub₀ (pow_ne_zero _ hQ), zpow_add₀ (pow_ne_zero _ hQ), zpow_mul, zpow_natCast, zpow_one, zpow_neg, Int.cast_natCast]
+  generalize (∏ w : (D.levelPlaces ϑ).TwistIndex, (((D.levelPlaces ϑ).twistPlace w).q : ℂ)) = Q at hQ ⊢
+  simp only [div_pow]
+  field_simp [prod_eq_zero_iff, NeZero.ne]
+  ring!
 
 /-- For forms x, y of level g on U(Y₀), ⟨ι_ϑx, ι_ϑy⟩ = [K₀ : J_m]·d·⟨ux, uy⟩, where J_m = the level
 of `Data.lastResLevel` ϑ, d the dimension of the weight on Y_m, u the chain of m weighted lifts

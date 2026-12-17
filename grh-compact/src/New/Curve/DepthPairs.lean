@@ -41,6 +41,7 @@ lemma Data.exists_isFrobPacking {n : _ → ℕ} (hn : ∀ σ, D.nominalWeight σ
   obtain ⟨hl, v⟩ := chiK_cases P.d p, @factorization_le_factorization_of_dvd_right p, D.k_pos
   simp [IsFrobPacking, forcedPart, localAsk, depthLossInt, ← sum_add_distrib,
     factorization_def, *] at v hl ⊢
+  simp only [Nat.padicValNat_def, Nat.multiplicity_pow, Nat.cast_mul, Nat.cast_ofNat]
   set c := ⌈(_ : ℝ)⌉₊
   have w m := @padicValNat_mul_div_factorial p m _ ▸ padicValNat_factorial_mul _
   by_cases! hk : D.k < p

@@ -35,8 +35,11 @@ lemma trace_definiteForms {𝔑} [Module.Finite ℂ W] (hN : IsNeat n 𝔑) a w 
   (IsRegularHecke a → (∀ y, y.1.charpoly.Separable → (ξ y⁻¹).trace ℂ _ =
   ∑ i, w y.1.charpoly i) → (definiteForms.rep 𝔑 ξ a).trace ℂ _ = ∑ᶠ c, countTerm False a w c) := by
   let I := {c : DoubleCosets toFinGL.range (levelGU n 𝔑) // IsSignedFrame c.out 1}
-  cases @nonempty_fintype I ((finite_isSignedFrame_classes (isOpen_congruenceGL_span hN.1)).subset
-    fun c ↦ (⟨_, ⟨_, ·⟩, c.out_eq⟩))
+  have hI : {c : DoubleCosets toFinGL.range (levelGU n 𝔑) | IsSignedFrame c.out 1}.Finite :=
+    (finite_isSignedFrame_classes (isOpen_congruenceGL_span hN.1)).subset
+      (fun c hc ↦ ⟨_, ⟨_, hc⟩, c.out_eq⟩)
+  letI : Finite I := hI.to_subtype
+  letI : Fintype I := Fintype.ofFinite I
   choose c γ e using by simpa [← inv_mul_eq_iff_eq_mul, -MonoidHom.coe_range] using
     exists_eq_map_mul_rep_mul toFinGL (levelGU n 𝔑) out_eq
   have D g := by simpa using

@@ -25,12 +25,15 @@ lemma sphericalCompat_std {ℓ E n} [ThePrime ℓ] [PadicIso ℓ] [Field E] [Emb
   let θ i (l : Fin t) := (hμ i).toAlgebraic (card n + t) (t - l)
   have X₀ {l l' w} (_ : w.IsSplit) : heckeCoeff (θ 0 l).1.1 ∅ w ≠ heckeCoeff (θ 1 l').1.1 ∅ w :=
     fun e ↦ by
-    choose n _ γ a k using ((hμ 0).mul (hμ 1).inv).exists_pow_eq_prod (divStar (locFullIdele w _))
+    have qw : (↑(√(w.q : ℝ)) : ℂ) ≠ 0 := by
+      have hq : (0 : ℝ) < w.q := by exact_mod_cast (lt_trans Nat.zero_lt_one w.one_lt_q)
+      exact_mod_cast (Real.sqrt_pos.2 hq).ne'
+    choose n _ γ a k using ((hμ 0).mul (hμ 1).inv).exists_pow_eq_prod (divStar (locFullIdele w (uniformizer w)))
       (Unitary.coe_mul_star_self 1)
     rcases a w, congrArg (w.valuation E) ((Φ _).injective (by simpa [c, mul_add] using (k.symm.trans
       congr($(div_eq_one.2
       (Circle.ext (by simpa [θ, heckeCoeff, HasWeight.toAlgebraic, HeckeChar.finPart, abs_of_nonneg,
-      Real.sqrt_eq_zero'] using! congr($e / ‖$e‖)))).1 ^ n))) : γ.1 ^ _ = 1)
+      Real.sqrt_eq_zero', qw] using! congr($e / ‖$e‖)))).1 ^ n))) : γ.1 ^ _ = 1)
     simp_all [coe_divStar, locFullIdele, ← map_inv, NeZero.ne]
   have N := (eventually_mostFrobenii h.2 fun y ↦ (· y.prime_q)).and (.all fun i ↦
     ((hμ i).toAlgebraic t t).eventually_avatar_frob.and (.all (eventually_avatar_frob <| θ i ·)))

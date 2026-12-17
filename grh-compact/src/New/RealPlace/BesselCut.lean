@@ -104,7 +104,7 @@ lemma HasPeakAt.exists_cut_isCutPair (hg : l.HasLargeGap A) {L : ℕ} (hL : ∀ 
     C * volume B from (lintegral_decay_le _ .monoidHom_id .refl
     1).trans_eq' (by simp [ω, M]), mul_right_comm, mul_left_comm _ C, w]
   have S y O (o : {g | besselSize (y * g) ≤ R} ⊆ O) : Φ y ≤ μ O := by
-    grw [Measure.smul_apply, ← z, smul_eq_mul, mul_right_comm, ← lintegral_const_mul _ (by
+    grw [smul_apply, ← z y, smul_eq_mul, mul_right_comm, ← lintegral_const_mul _ (by
       fun_prop)]; simp_rw [Φ, φ, ω, a]; gcongr with s; set t := x⁻¹ * _
     grw [← withDensity_apply_le, ← lintegral_mono_set (s := (t * ·) ⁻¹' B) fun g h ↦ o ((r s (by
       grw [← mul_assoc _ y, ← mul_assoc, hB h.out]; bound)).trans' (by simp)),
@@ -136,7 +136,8 @@ lemma HasPeakAt.exists_cut_isCutPair (hg : l.HasLargeGap A) {L : ℕ} (hL : ∀ 
       grw [← ofReal_norm]; split; grw [k zero_le]; simp; grw [← ofReal_mul (by bound), k hf,
       pow_add, mul_left_comm, ← mul_pow, ← mul_div_assoc, div_le_one_of_le₀ (le_of_not_ge
       (mt (r s) (‹¬_› <| by simp [inf_of_le_left, F, V, χ, le_sub_iff_add_le', ·])))] <;> simp
-    have Z := by dsimp; grw [m, lintegral_const_mul, ← lintegral_unfold_besselGraphMeasure, h5,
+    have Z := by dsimp; grw [smul_apply, smul_eq_mul, m, lintegral_const_mul,
+      ← lintegral_unfold_besselGraphMeasure, h5,
       ← hc, ← hM, ofReal_pow,
       ofReal_pow, pow_mul', pow_add, ← j] <;> first | positivity | fun_prop | ring_nf; rfl
     ⟨F, V, by simpa [F, funext_iff, convolve, smul_comm _ c, integral_smul]
@@ -152,6 +153,6 @@ lemma HasPeakAt.exists_cut_isCutPair (hg : l.HasLargeGap A) {L : ℕ} (hL : ∀ 
     ← mul_pow, ← ofReal_mul, ← @ofReal_pow (_ * _), ← Z.trans (mul_le_mul' ?_ le_rfl),
     lintegral_const_mul_le, ← lintegral_const_mul _ (by fun_prop), lintegral_mono fun y ↦ ?_] <;>
     try finiteness
-  dsimp at *; grw [← S y univ le_top, ← sq, ← G]; split; simp [*]
+  dsimp at *; grw [smul_apply, smul_eq_mul, ← S y univ le_top, ← sq, ← G]; split; simp [*]
   grw [← mul_pow, ← v.2, sub_smul, one_smul]; rfl
   gcongr; simp [field, ← pow_add, ← pow_mul, -card_sum]; gcongr; nlinarith [NeZero.pos f]

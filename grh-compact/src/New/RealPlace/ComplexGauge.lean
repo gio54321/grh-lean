@@ -99,7 +99,7 @@ lemma RealPlaceSizes.haarRatio_spec : (hF.haarRatio ≠ 0 ∧ hF.haarRatio ≠ �
   simp [lintegral_const_mul', ← mul_assoc, row, gramDiscReal, B, o]
   gcongr 1; clear * - h
   simp (disch := bound) [cellDensity, prod_univ_castSucc, ENNReal.ofReal_mul', openCellConst,
-    pow_add, ← norm_prod, enorm, Finset.prod_pow]; ring; rfl
+    pow_add, ← norm_prod, eNorm, Finset.prod_pow]; ring; rfl
   erw [@lintegral_lintegral_swap (_ × _)]; gcongr with w
   repeat erw [lintegral_prod]
   gcongr with x; rw [lintegral_lintegral_swap, lintegral_prod]; gcongr 1 with y
@@ -128,19 +128,30 @@ lemma exists_orthonormal_ker_lintegral_le {m ι : Type} [Fintype m] [Fintype ι]
   Finset ι) (O : Matrix ι D ℂ), C * O = 0 ∧ Oᴴ * O = 1 ∧ ∀ j, ∫⁻ u in {u | ∀ i, ‖u i‖ ≤ L ^ j},
   (.ofReal (‖star (Oᴴ *ᵥ u) ⬝ᵥ Oᴴ *ᵥ u‖ / 36))⁻¹ ^ s ≤ (.ofReal L ^ 2) ^ (99 * 𝔰.n * (j + 1)) := by
   have H := C.isHermitian_conjTranspose_mul_self; let Q := H.eigenvectorUnitary
-  let ⟨D, hD, d⟩ := @Finset.exists_subset_card_eq _ {i | H.eigenvalues i = 0} s.succ (by grind
-    [card_subtype_compl, card_subtype, H.rank_eq_card_non_zero_eigs, rank_conjTranspose_mul_self])
-  use D, Q.1.submatrix id (↑), (conjTranspose_mul_self_mul_eq_zero ..).1 (ext fun a i ↦
-    congr($(H.mulVec_eigenvectorBasis i) a).trans (by simp; grind)), ext (congr($(Q.2.1) · ·).trans
-    (by simp)), fun j ↦ .trans' ?_ ((lintegral_mono_set fun u h ↦ ?_).trans_eq
-    (((((@measurePreserving_normSq_sphereDensity _ _ (D.card_pos.1 ?_).coe_sort).prod (.id _)).comp
-    (volume_preserving_piEquivPiSubtypeProd ..)).comp (complexPlace.measurePreserving_mulVec Q.1ᴴ
-    (det_of_mem_unitary (star Q).2).1)).setLIntegral_comp_preimage (f := fun p ↦
-    (.ofReal (p.1 / 36))⁻¹ ^ s) (s := Iic (L * (L * L ^ j) ^ 2) ×ˢ closedBall 0 (L * L ^ j)) ?_ ?_))
+  have hr : (Cᴴ * C).rank = C.rank := rank_conjTranspose_mul_self C
+  have hc := Finset.card_filter_add_card_filter_not (s := (Finset.univ : Finset ι))
+    (fun i ↦ H.eigenvalues i = 0)
+  have hn : (Cᴴ * C).rank = (Finset.univ.filter fun i ↦ ¬ H.eigenvalues i = 0).card := by
+    rw [H.rank_eq_card_non_zero_eigs, Fintype.card_subtype]
+  rw [Finset.card_univ] at hc
+  let ⟨D, hD, d⟩ := @Finset.exists_subset_card_eq _ {i | H.eigenvalues i = 0} s.succ (by omega)
+  refine ⟨D, Q.1.submatrix id (↑), (conjTranspose_mul_self_mul_eq_zero ..).1 (ext fun a i ↦
+    congr($(H.mulVec_eigenvectorBasis i) a).trans (by simp [(Finset.mem_filter.1 (hD i.2)).2])),
+    ext (congr($(Q.2.1) · ·).trans (by simp)), fun j ↦ ?_⟩
+  have hmp := (((@measurePreserving_normSq_sphereDensity _ _ (D.card_pos.1 (by omega)).coe_sort).prod
+    (.id _)).comp (volume_preserving_piEquivPiSubtypeProd ..)).comp
+    (complexPlace.measurePreserving_mulVec Q.1ᴴ (det_of_mem_unitary (star Q).2).1)
+  have hcov := hmp.setLIntegral_comp_preimage (f := fun p ↦ (.ofReal (p.1 / 36))⁻¹ ^ s)
+    (s := Iic (L * (L * L ^ j) ^ 2) ×ˢ closedBall 0 (L * L ^ j))
+    (measurableSet_Iic.prod measurableSet_closedBall) (by fun_prop)
+  refine .trans' ?_ ((lintegral_mono_set fun u h ↦ ?_).trans_eq ((lintegral_congr fun u ↦ rfl).trans hcov))
+  clear hmp hcov
+  have hL0 : 0 ≤ L := by linarith
   erw [setLIntegral_prod_symm]; simp [restrict_withDensity, Iic_inter_Ioi]
   grw [lintegral_withDensity_le_lintegral_mul, setLIntegral_le_iSup_mul,
     iSup₂_le (a := .ofReal (4 * 3 ^ 144))]
-  · simp (disch := positivity) [*]
+  · rw [Set.univ_inter, MeasureTheory.volume_pi_closedBall _ (mul_nonneg hL0 (pow_nonneg hL0 _))]
+    simp (disch := first | positivity | exact mul_nonneg hL0 (pow_nonneg hL0 _)) [*]
     grw [pi_gt_three, pi_le_four, pi_le_four, h4, h4, h4]; ring; gcongr <;> bound
   simp; intros
   grw [← exp_one_lt_three, exp_one_pow, ← pow_div_factorial_le_exp _ _ s, pi_le_four]
@@ -176,7 +187,30 @@ noncomputable def RealPlaceSizes.gauge (hF : RealPlaceSizes 𝔰 ρ s b) (hρ : 
       closedBall 0 (L ^ j)) fun p h ↦ ?_]
     · simp (disch := positivity) [norm_eq_sqrt_sq_add_sq, volume_eq_prod, cauchyPDF,
         cauchyPDFReal, field]
-      ring; grw [pi_le_four, pi_le_four, h4, h4, h4]; ring; bound
+      have hπ : π ≤ 4 := pi_le_four
+      have hπ0 : 0 ≤ π := pi_pos.le
+      have hL1 : 1 ≤ L := by linarith
+      have hc2 : Fintype.card σ + Fintype.card σ ≤ 2 * (𝔰.ϱ + 1) := by omega
+      have hA : 2 ^ 2 * π ^ 2 ≤ L ^ 3 := by
+        have h43 : (4 : ℝ) ^ 3 ≤ L ^ 3 := pow_le_pow_left₀ (by norm_num) h4 3
+        have hπ2 : π ^ 2 ≤ 4 ^ 2 := pow_le_pow_left₀ hπ0 hπ 2
+        linarith
+      have hb : (L ^ j) ^ 2 * π ≤ L ^ (2 * j + 1) := by
+        calc (L ^ j) ^ 2 * π ≤ (L ^ j) ^ 2 * L :=
+              mul_le_mul_of_nonneg_left (hπ.trans h4) (by positivity)
+          _ = L ^ (2 * j + 1) := by ring
+      have hE : 3 + 2 * j + (2 * j + 1) * (Fintype.card σ + Fintype.card σ) ≤
+          198 * 𝔰.n * (j + 1) := by
+        have hn : 𝔰.n = 𝔰.ϱ + 1 := rfl
+        nlinarith [Nat.mul_le_mul_left (2 * j + 1) hc2, Nat.zero_le (𝔰.ϱ * j)]
+      calc 2 ^ 2 * (L ^ j) ^ 2 * π ^ 2 * ((L ^ j) ^ 2 * π) ^ (Fintype.card σ + Fintype.card σ)
+          = (2 ^ 2 * π ^ 2) * (L ^ j) ^ 2 * ((L ^ j) ^ 2 * π) ^ (Fintype.card σ + Fintype.card σ) := by
+            ring
+        _ ≤ L ^ 3 * (L ^ j) ^ 2 * (L ^ (2 * j + 1)) ^ (Fintype.card σ + Fintype.card σ) := by gcongr
+        _ = L ^ (3 + 2 * j + (2 * j + 1) * (Fintype.card σ + Fintype.card σ)) := by ring
+        _ ≤ L ^ (198 * 𝔰.n * (j + 1)) := pow_le_pow_right₀ hL1 hE
+        _ = (L ^ 2) ^ (99 * 𝔰.n * (j + 1)) := by
+          rw [← pow_mul, show 2 * (99 * 𝔰.n * (j + 1)) = 198 * 𝔰.n * (j + 1) by ring]
     simp (disch := positivity) [Place.flatChart, neg_add_eq_sub, mul_assoc,
       inv_def (starRingEnd ℂ _), ← mul_sub] at h ⊢; nth_grw 1 [← abs_im_le_norm (_ - _),
       le_div_iff₀ (by simp [Complex.ext_iff]), norm_add_le] at *
@@ -199,10 +233,10 @@ noncomputable def RealPlaceSizes.gauge (hF : RealPlaceSizes 𝔰 ρ s b) (hρ : 
         N *ᵥ z = 0 →
         𝔰.J₁ *ᵥ z = z) _ (by simp [w, ← Matrix.mul_assoc, a]), star_dot_self_eq_norm_sq] at n
       simp [show eᴴ *
-        (𝔰.J₁ * e) = 1 by ext; simp [e, complexBasis, mul_apply, splitGram, middleGram]; grind] at n
+        (𝔰.J₁ * e) = 1 by ext; simp [e, complexBasis, Matrix.mul_apply, splitGram, middleGram]; split_ifs <;> first | rfl | exact absurd (Subtype.ext ‹_›) ‹_› | exact absurd (congrArg Subtype.val ‹_›) ‹_›] at n
       simp_all [-mulVec_smul, w, ← Matrix.mul_assoc]; grw [← sq_le_sq₀, n, h, h] <;> simp [field]
-    use w, ⟨by simp [-mulVec_smul, w, show v * O = 0 from congr(toRows₁ $z)], (by simp; grind
-      [norm_sub_le] : _ → _ → _) (k congr($z ∘ inr ∘ inl)) (k congr($z ∘ inr ∘ inr))⟩; simp_all [w]
+    use w, ⟨by simp [-mulVec_smul, w, show v * O = 0 from congr(toRows₁ $z)], (by simp; intro h1 h2; exact ⟨lt_of_le_of_lt h1 (by norm_num),
+      lt_of_le_of_lt (norm_sub_le _ _) (by linarith)⟩ : _ → _ → _) (k congr($z ∘ inr ∘ inl)) (k congr($z ∘ inr ∘ inr))⟩; simp_all [w]
   grw [← B, measure_mono (t := closedBall 0 (3 / |√‖r‖|)) fun t h ↦ ?_]
   simp (disch := positivity) [field]; bound [pi_le_four, pi_gt_three]
   obtain ⟨c, w, ⟨z, a, y, b, o⟩, e⟩ := @norm_inner_J₁_le 𝔰,
@@ -210,5 +244,14 @@ noncomputable def RealPlaceSizes.gauge (hF : RealPlaceSizes 𝔰 ρ s b) (hρ : 
   replace o := congr(‖$o‖).le
   simp [e, ← mem_ball_iff_norm', dotProduct_comm (star _), inner_toLp_toLp,
     (toLp_surjective 2).forall] at *
-  grw [norm_sub_le, c, c, (norm_lt_of_mem_ball a.2).le, a.1.le, norm_lt_of_mem_ball b.2] at o
-  simp [field]; bound
+  have tri : ∀ p q : EuclideanSpace ℂ 𝔰.BesselIndex, dist p q < 4⁻¹ → ‖q‖ < 4⁻¹ → ‖p‖ ≤ 2⁻¹ :=
+    fun p q h1 h2 ↦ by
+      have := norm_le_norm_add_norm_sub' p q
+      rw [← dist_eq_norm] at this; linarith
+  have hr0 : 0 < |√‖r‖| := abs_pos.2 (Real.sqrt_ne_zero'.2 (norm_pos_iff.2 ‹¬ r = 0›))
+  grw [norm_sub_le, c, c] at o
+  have A2 := tri _ _ a.2 a.1
+  have B2 := tri _ _ b.2 b.1
+  rw [le_div_iff₀ hr0]
+  nlinarith [mul_le_mul a.1.le b.1.le (norm_nonneg _) (by norm_num),
+    mul_le_mul A2 B2 (norm_nonneg _) (by norm_num)]

@@ -111,7 +111,7 @@ lemma exists_unit_on_roots_of_unity (φ : O →+* ℂ) : ∃ ε : (Ô ℚ)ˣ, �
   choose N hN _ using exists_forall_mul_mem_Ô (U.restrict id)
   obtain ⟨P, _, I⟩ := isPrimitiveRoot_exp N hN, NeZero.mk hN, IsFractionRing.injective O ℂ
   have Q := (J _ (P.isOfFinOrder hN) ▸ P).of_map_of_injective I
-  have P' := isRoot_cyclotomic_iff.1 (map_cyclotomic _ φ ▸ (Q.isRoot_cyclotomic hN.pos).map)
+  have P' := isRoot_cyclotomic_iff.1 (map_cyclotomic _ φ ▸ (Q.isRoot_cyclotomic hN.pos).map φ)
   obtain ⟨⟨k, _⟩, l, _⟩ := P.eq_pow_of_pow_eq_one P'.1, P'.eq_pow_of_pow_eq_one P.1
   refine ⟨(k, l), by simp, mem_biInter fun t _ ↦ (Q.eq_pow_of_pow_eq_one (ξ := ζ (ψf E t)) (I
     (by simp_all [isOfFinOrder_ψf, ← Circle.coe_pow, ← map_nsmul_eq_pow, ψf_of_mem]))).elim ?_⟩
@@ -178,7 +178,7 @@ lemma torsionPoint_comp {z ψ} (h : ∀ w, m.π w ≫ ψ = m'.π (realVecAction 
   ((g'⁻¹ * toFinGL z * g).1 *ᵥ y)) :=
   denseRange_frameCoords (g := g).induction_on y ⟨IsLocallyConstant.comp₂
   isOpen_preimage_torsionClass (.comp_continuous isOpen_preimage_torsionClass (by fun_prop))
-  (m.fullStructure.torsionPoint · ≫ ψ = m'.fullStructure.torsionPoint ·) Not⟩ (by
+  (m.fullStructure.torsionPoint · ≫ ψ = m'.fullStructure.torsionPoint ·) {p | ¬p}⟩ (by
   simpa [← torsionPoint_frameTorsionClass, frameTorsionClass_apply, frameCoords, LinearMap.compLeft,
     comp_def, RingHom.map_mulVec] using h <| toRealVectors ·)
 

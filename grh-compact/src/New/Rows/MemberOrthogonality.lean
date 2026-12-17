@@ -76,7 +76,7 @@ lemma stdClassSum_period_eq_zero (ε : N ⊕ l ≃ n) {κ Y e'} hY (C : _ →ₗ
   let φ j := (O.W.hom (stdSpace ..)).boxProd (homSigns_sum_target (e := ε) (by simp)) v (modDatum
     O.W (stdSpace ..) 𝔪 Ψ (polyVector _ (fockLetters O.signs O.ord (-1) (nablaBasis ℂ _ κ j))))
   have hφ j : projOn _ O.places.conjClosureᶜ (φ j) = φ j := by erw [← boxProd_projOn,
-    projOn_ϱ _ (by simp [matToVec, vecToMat, realVec, mul_apply, snd_sum]), projOn_vacElem,
+    projOn_ϱ _ (by simp [matToVec, vecToMat, realVec, Matrix.mul_apply, snd_sum]), projOn_vacElem,
     projOn_integrated, projOn_name_vacElem _ (by clear * - h𝔪; grind)]; rfl
   let L j := gramForm (C (Pi.single j 1))
   have Y j := (isAutomorphic_star_algFormCoeff (L j) Ξ).comp_mul_right (1, x * A)
@@ -93,7 +93,13 @@ lemma stdClassSum_period_eq_zero (ε : N ⊕ l ≃ n) {κ Y e'} hY (C : _ →ₗ
     erw [hf, ← gramForm_conjWeylRep (D (1, y, h)).1⁻¹, hC _ y⁻¹ _ (by tauto),
       pi_eq_sum_univ' (conjWeylRep κ _ _ _), toLin'_apply, ← star_inj]
     simp [algFormCoeff_apply, mul_assoc, weylRep, schur_map, -map_inv]; tauto
-  have := (period_eq_zero (by fun_prop) hΓ (fun c m h ↦ sum_congr _ _ fun j ↦ by erw [← mul_one g, ←
+  have c1 : Continuous F := by
+    refine continuous_finsetSum _ fun j _ => Continuous.mul ?_ ?_
+    · have := continuous_pairTheta (S := O.W) (T := stdSpace E n) (a := O.a) (b := 1)
+      have h2 := this.comp (f := fun h => (φ j, (g, h))) (by fun_prop)
+      exact h2
+    · exact (Y j).1
+  have := (period_eq_zero c1 hΓ (fun c m h ↦ sum_congr _ _ fun j ↦ by erw [← mul_one g, ←
     mk_mul_mk, pairTheta_mul, pairWeil_eq_smul_of_projOn_eq _ (hφ j)] <;> simp [↓m,
     upsilonU1_det_of_mem_Kf m.1, mul_assoc h, ← (commute_supportedOn_trivialOn
     o (supportedOn_compl.le m.2)).eq, ← algFormCoeff_algFormRep, Ξ.algFormRep_eq_self_of_mem

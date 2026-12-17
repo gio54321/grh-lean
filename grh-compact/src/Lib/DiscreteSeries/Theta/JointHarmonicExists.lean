@@ -21,7 +21,9 @@ lemma derivation_prod_det (D : Derivation ℂ (MvPolynomial R ℂ) _) (N M : ∀
   have {t} : D (M t).det = ∑ i, N t i i • (M t).det := by
     have {s f} : D (s.prod f) = ∑ i ∈ s, s.prod (update f (i : I t) (D (f i))) := by
       induction s using cons_induction <;> simp_all [mul_sum, prod_update_of_notMem]
-      grind [sum_congr]
+      rw [add_comm, mul_comm _ (D _)]
+      refine congrArg (_ + ·) (sum_congr rfl fun i hi ↦ ?_)
+      rw [update_of_ne (by grind)]
     simp_all [det_apply', updateCol, ↓← det_updateCol_sum, update_apply, mul_sum, @sum_comm (I t)]
   induction @univ L _ using cons_induction <;> simp_all [← sum_mul]; ring
 
@@ -61,7 +63,7 @@ lemma IsLayering.joint_highest_prod_det {ν'} (H' : IsLayering T.swap l' ν' κ 
   ∏ t, det (of fun i j ↦ X (T.varEquiv (ρ t i, κ t j)))) : T.IsJointHighest l l' P ν ν' :=
   ⟨by simpa [*, prod_eq_zero_iff, det_apply] using (fun t ↦ (rename_injective _
   (T.varEquiv.injective.comp ((H.1 t).prodMap (H'.1 t)))).ne (det_mvPolynomialX_ne_zero _ ℂ)),
-  and_assoc.1 ⟨H'.isKHighest_and_isHarmonic hP, H.isKHighest_and_isHarmonic (by simpa)⟩⟩
+  and_assoc.1 ⟨H'.isKHighest_and_isHarmonic hP, H.isKHighest_and_isHarmonic (by simpa [-Matrix.transpose_of] using hP)⟩⟩
 
 omit H
 include hm
@@ -73,11 +75,39 @@ lemma IsMatch.isLayering (s : Equiv.Perm _) {w} (hw : w = (fun (r, c) ↦ ite (T
   c) (T.relWeight l r).natAbs 0) ∘ T.varEquiv.symm) : IsLayering T l l.lowestKType (fun (t :
   Fin (univ.sup w) × _) (x : {x // t.1 < w x ∧ s ((T.varEquiv.symm x).map ε ε') = t.2}) ↦
   (T.varEquiv.symm x).1) fun _ x ↦ (T.varEquiv.symm x).2 := by
-  have := hm.1.isKDominant_lowestKType; simp_all [IsKDominant]
+  have hdom := hm.1.isKDominant_lowestKType; simp only [IsKDominant, Pi.neg_apply, neg_lt_neg_iff] at hdom
   have {r} : T.relWeight l r ≠ 0 → ∃ c, T.IsMatchedPair l l' r c ∧ T.varSign (r, c) = (T.relWeight l
     r).sign := by grind [by simpa using And.intro (hm.sign_mul_lowestKType_sub_nonneg r 1)
                               (hm.sign_mul_lowestKType_sub_nonneg r (-1))]
-  constructor; rotate_right; intro r
+  constructor
+  case closed =>
+    intro t i r er hpos
+    let a := (T.varEquiv.symm i).1
+    let b := (T.varEquiv.symm i).2
+    have hi : t.1.val < w (T.varEquiv (a, b)) := by simpa [a, b] using i.2.1
+    conv at hi => rhs; rw [hw, Function.comp_apply, Equiv.symm_apply_apply]
+    change t.1.val < ite (T.IsMatchedPair l l' a b) _ _ at hi
+    split at hi <;> rename_i hmab
+    · have hσ := hm.sign_mul_lowestKType_sub_nonneg a (T.varSign (a, b))
+        (by simpa using (neg_le_abs _).trans_lt hmab.2)
+      change ε r = ε a at er
+      change 0 < (T.varSign (a, b) : ℤ) * (l r - l a) at hpos
+      have hh : t.1.val < (T.relWeight l r).natAbs ∧
+          (T.relWeight l r).sign = (T.varSign (a, b) : ℤ) := by
+        have h₁ := hdom r a er
+        have h₂ := hdom a r er.symm
+        rcases Int.units_eq_one_or (T.varSign (a, b)) with m | m <;>
+          simp only [m, er, FockDualPair.relWeight, Units.val_one, Units.val_neg, one_mul,
+            neg_mul, Int.sign_eq_one_iff_pos, Int.sign_eq_neg_one_iff_neg] at hσ hpos hi ⊢ <;> omega
+      obtain ⟨c, hrc, e⟩ := this (r := r) (by omega)
+      have es : ε' c = ε' b := by
+        have hsign : T.varSign (r, c) = T.varSign (a, b) := Units.ext (e.trans hh.2)
+        simpa [FockDualPair.varSign, pairSign, er, ← mul_assoc] using hsign
+      refine ⟨⟨T.varEquiv (r,c), ?_, ?_⟩, by simp⟩
+      · simpa only [hw, Function.comp_apply, Equiv.symm_apply_apply, ite_eq_left hrc] using hh.1
+      · simp only [Equiv.symm_apply_apply, Prod.map_apply, er, es]; exact i.2.2
+    · simp at hi
+  rotate_right; intro r
   rw [sum_sigma', sum_of_injOn (·.1.1.1), sum_const (T.relWeight l r).sign,
     card_range (T.relWeight l r).natAbs]
   all_goals simp [*, reindex_equiv T.varEquiv, Injective, Set.InjOn, Set.MapsTo,

@@ -33,7 +33,16 @@ lemma Data.Pair.norm_conj_intAlgPart_le {P} {D} {p : @Pair P D} {n} [Fintype n] 
     D.card_stdClasses_le_exp (D.principalLevel_le_chosenLevel ⟨_, rfl⟩), prod_eq_one _ nofun,
     D.card_stdClasses_le_exp (principalLevel_le_levelOf (·.rec (mul_mem_right _ _ ·.2.2.1) nofun))
     (H.2.1 ▸ D.nat_le_of_hasLogBound), ← le_exp_of_log_le]
-  simpa [denomBound, H, log_mul, NeZero.ne] using D.le_of_hasLogBound
+  simpa [denomBound, H, log_mul, NeZero.ne] using D.le_of_hasLogBound (e := by
+    clear_aux_decl; clear * - D
+    simp (disch := norm_num) only [sub_eq_add_neg, max_self, max_add, add_max, mul_max_of_nonneg,
+      max_lt_iff, ite_true, Bool.false_eq_true, ite_false]
+    push_cast
+    and_intros
+    all_goals linarith [D.scale_linear.1, D.scale_linear.2.1, D.scale_linear.2.2.1,
+      D.scale_linear.2.2.2.1, D.scale_linear.2.2.2.2, D.scale_pos.2.1, D.scale_pos.2.2,
+      D.scale_pos.1, (Data.c_ge (P := P)).1, (Data.c_ge (P := P)).2.1, (Data.c_ge (P := P)).2.2.1,
+      (Data.c_ge (P := P)).2.2.2])
 
 lemma Data.iota_goodProjTranslate_apply {P} {D : Data P} ϑ s z g : (ι ϑ (D.goodProjTranslate s
   z).1).1 g = ∑ t, (Nat.card D.G * D.e₀.coeff t) • (ι ϑ z).1 (g * groupLift ϑ (t * s)) := by

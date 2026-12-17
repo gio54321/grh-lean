@@ -58,15 +58,15 @@ lemma stoneWeierstrass_ultrametric (N : Submodule k C(X, k)) φ (h : ∀ a, ∃ 
       simpa using H _ fun f ↦ not_lt.1 fun l ↦ c ((exists_pow_lt_of_lt_one (by positivity : 0 < r /
       (‖g x‖ + 1)) l).imp' (f ^ ·) fun _ h ↦ by simp; grw [h]; simp [field])⟩)) fun e f ↦ ⟨e * f, by
       refine ⟨mul_comm f e ▸ ?_, ?_⟩ <;> simp_intro x h <;> grw [norm_coe_le_norm, b] <;> simpa⟩
-  choose d D h using h (epsilon Z)
+  choose d D h using h (epsilon (· ∈ Z))
   refine (S (φ - d) o fun x hx ↦ h x (fun u U ↦ ?_) |> (by simp [·, o.le])).elim fun e c ↦ e.2 (I
     (mem_sup.2 ⟨_, e.1.2.1 _ D, _, by simpa [mul_sub] using! c, add_sub_cancel ..⟩))
   -- on `Z`, `v` has a zero and is largest at `y`: `f v / v y` and `f` minus it lie in `m`
-  let v := u - .const _ (u (epsilon Z))
+  let v := u - .const _ (u (epsilon (· ∈ Z)))
   have ⟨y, Y, M⟩ := (isClosed_le (by fun_prop) (by fun_prop)).isCompact.exists_isMaxOn ⟨_, hx⟩
     (f := (‖v ·‖)) (by fun_prop)
   exact eq_of_norm_sub_le_zero ((M hx).trans (not_lt.1 fun p ↦ (S v p M).elim fun f c ↦
-    (@epsilon_spec _ Z ⟨y, Y⟩ ⟨⟨(v y)⁻¹ • (f * v), A.smul_mem (mul_mem f.1.2.1 (sub_mem U
+    (@epsilon_spec _ (· ∈ Z) ⟨y, Y⟩ ⟨⟨(v y)⁻¹ • (f * v), A.smul_mem (mul_mem f.1.2.1 (sub_mem U
     (algebraMap_mem ..))) _, by simpa [norm_smul, field]⟩, fun c ↦ (Y ⟨_, f.2 ∘ (
     m.sub_mem_iff_left c).1⟩).not_gt (by simp [mul_comm, norm_pos_iff.1 p])⟩).not_gt (by aesop)))
 
@@ -87,7 +87,16 @@ lemma mem_uniformClosure_weylRep_coeff {l N Φ} [Fact l.Prime] [Algebra ℚ_[l] 
     rintro (α : _ →₀ ℕ) rfl (β : _ →₀ ℕ) (_ : _ = _) (⟨j, H⟩ : α.Lex _ _ β)
     have := sum_mono fun i ↦ show α i * y i + α i + ite (i = j) (y j + 1) 0 ≤ β i * y i + β i + α i
       * (y j / (N + 1) ^ 2) by
-      grind [mt (Nat.mul_le_mul_left (α i) ∘ l j i), mul_le_mul_left H.2 (y j)]
+      by_cases hij : i = j
+      · subst hij
+        have hb : α i + 1 ≤ β i := H.2
+        rw [if_pos rfl]
+        nlinarith [Nat.mul_le_mul_right (y i) hb, Nat.zero_le (α i * (y i / (N + 1) ^ 2))]
+      · rw [if_neg hij]
+        rcases lt_or_gt_of_ne hij with hlt | hgt
+        · rw [H.1 i hlt]
+          nlinarith [Nat.zero_le (β i * (y j / (N + 1) ^ 2))]
+        · nlinarith [Nat.mul_le_mul_left (α i) (Nat.lt_iff_add_one_le.1 (l j i hgt))]
     simp [← sum_mul] at *; grw [o, Nat.mul_div_le] at this; bound)
   have ⟨v, hv⟩ := @exists_linearIndependent_of_le_rank L k _ _ _ N (not_lt.1 fun h ↦ by
     obtain := rank_lt_aleph0_iff.1 (h.trans (by simp)), @Finite.trans ℚ_[l] L k

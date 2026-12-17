@@ -116,4 +116,7 @@ lemma exists_prime_modEq_one_log_mem (M A : ℕ) [NeZero M] (hM : 4 ∣ M) : ∀
   nlinarith [exp_pos E]
   split <;> simp; bound
   by_cases U + W < .log n <;> [grw [key n D (by nlinarith)]; grw [← @norm_term_le a _ _ _
-    (by simp [a, indicator]; grind), key n (-4⁻¹) (by nlinarith)]] <;> bound
+    (by simp [a, indicator]; grind), key n (-4⁻¹) (by nlinarith)]]
+  · exact mul_le_mul_of_nonneg_left (le_add_of_nonneg_left (norm_nonneg _)) (exp_pos _).le
+  rw [show 1 + ((-4⁻¹ : ℝ) : ℂ) = 3 / 4 by push_cast; ring]
+  exact mul_le_mul_of_nonneg_left (le_add_of_nonneg_right (norm_nonneg _)) (exp_pos _).le

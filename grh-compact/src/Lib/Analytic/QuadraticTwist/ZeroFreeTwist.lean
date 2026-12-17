@@ -19,6 +19,7 @@ omit [NeZero N] in
 lemma norm_mul_moebius_le_one (n : ℕ) : ‖ξ n * μ n‖ ≤ 1 := by by_cases Squarefree n <;> simp [*]
 
 open Set HadamardThreeLines in
+open scoped LSeries.notation in
 /-- Three lines: for j ≤ 1, some C gives |Γ_j(s)|² ≤ C T^(−2η) whenever χ ≠ 1 is primitive mod q
 ≤ T² of parity j, L(s, χ) = 0, 1/2 + 9η ≤ re s ≤ 1, and the integrals `thetaTailIntegral` from 1/T
 of the theta series of χ and μχ total at most T^(2η). -/
@@ -58,8 +59,11 @@ lemma three_lines_bound_of_LFunction_eq_zero : ∃ C,
     have P {c} h t k : ‖ofReal t ^ (z - 1) • gaussianTheta j c t‖ ≤ 3 * rexp (-t) :=
       (norm_mul_le_of_le
       le_rfl (summable_and_norm_gaussianTheta_le h k).2).trans_eq (by norm_num [k, hz]; field)
-    erw [sq, ← mul_one (_ * _), ← mul_mu_eq_one χ, mul_mul_mul_comm, ← mellin_gaussianTheta,
-      ← mellin_gaussianTheta n]
+    have hz' : 1 < z.re := by simp [hz]
+    rw [sq, ← mul_one (_ * _), ← mul_mu_eq_one χ hz', mul_mul_mul_comm,
+      ← mellin_gaussianTheta (c := fun m ↦ χ m) (by simp) hz']
+    have em := mellin_gaussianTheta (j := j) n hz'
+    rw [← show mellin _ z = gaussianMellin j z * LSeries (↗χ * ↗μ) z from em]
     grw [← mul_sub, e, norm_mul, mellin, norm_integral_le_of_norm_le I (ae_restrict_of_forall_mem _
       (P _)), integral_const_mul, integral_exp_neg_Ioi_zero, mellin, ← setIntegral_sdiff _
       (I.mono' (by fun_prop [gaussianTheta, gaussianMonomial]) (ae_restrict_of_forall_mem _ (P n))),
@@ -170,7 +174,8 @@ lemma zero_density_quadTwist (hη : 0 < η) (y : ℝ) : (fun x : ℕ ↦ (#{d �
     prod_euler_factor_ne_zero _ (by bound : s.re ≠ 0)] at z
   grw [hX, ← rpow_natCast_mul, le_div_comm₀, hc s ⟨⟨by bound, r⟩, abs_le.1 s₁⟩, hK hη _ (h1 ψ) (by
     simpa (disch := omega) [hp, legendreSym.at_neg_one, ↓χ₄_nat_three_mod_four] using
-    quadTwist_apply ψ d (-1)) T0 (by simp [hT, mem_Ioc.1 hd])] <;> try bound
+    quadTwist_apply ψ d (-1)) T0 (by simp [hT, mem_Ioc.1 hd])] <;> try positivity
+  · norm_num
   -- reciprocity and `(2/d) = 1` give `(n/d) = (-d/n)`
   · have E {n : ℕ} (h : n ≠ 0) : quadTwist ψ d n = ψ n * J(-d | n) := by
       let ⟨k, m, hm, e⟩ := exists_eq_two_pow_mul_odd h
@@ -178,6 +183,9 @@ lemma zero_density_quadTwist (hη : 0 < η) (y : ℝ) : (fun x : ℕ ↦ (#{d �
         *, Int.odd_iff.1, jacobiSym.neg, to_jacobiSym, quadratic_reciprocity' hm, ← natCast_mod,
         odd_iff, (by omega : d % 2 = 1 ∧ d % 4 = 3)] using quadTwist_apply ψ d n
     simpa [thetaTailIntegral, gaussianTheta, E, mul_right_comm] using hx.le
+  · exact z
+  · exact s₀
+  · exact r
   -- the twist of a primitive character by the Legendre symbol of a new prime is primitive
   clear * - e h h1
   have H B := (conductor_mul_dvd_lcm_conductor (quadTwist ψ d) B⁻¹).trans (Nat.lcm_dvd_mul ..)

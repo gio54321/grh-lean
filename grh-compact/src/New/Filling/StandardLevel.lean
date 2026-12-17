@@ -111,12 +111,13 @@ lemma IntegralPlace.exists_isLatticeLevel {N} [IsHermUnit (latMiddleGram 𝔰 N)
   obtain ⟨t, hx⟩ : (∀ p, φ p 𝔰.z = p.1.1) ∧ star x ᵥ* J = Pi.single l 1 ∧ x l = 0 :=
     by simp +zetaDelta [entrywise, splitGram, latMiddleGram, diagonal]
   have M := measurable_unitary_of_coe (f := fun p ↦
-    U.of IsHermUnit.isUnit _ (exists_eichler_orbitPoint_eq (e := φ p) hx).1) (by fun_prop)
+    U.of IsHermUnit.isUnit _ (exists_eichler_orbitPoint_eq (e := φ p) hx).1) (by
+      simp only [U.of, IsUnit.unit_spec]; fun_prop)
   have C := isClosed_of_entries_eq_one (J := J) (mem_floorGroup (l := 𝔰.n))
   have w := MeasurableEmbedding.subtype_coe C.measurableSet
   let ν : Measure besselH := .inv (haarMeasure ⟨⟨_, unitaryLevel_open_compact.2.inv.preimage_val
     C⟩, 1, by simp [unitaryLevel_open_compact.1.preimage_val.interior_eq]⟩)
-  have n := (w.map_apply ν (unitaryLevel R 1 J)).trans ((inv_apply ..).trans haarMeasure_self)
+  have n := (w.map_apply ν (unitaryLevel R 1 J)).trans ((Measure.inv_apply ..).trans haarMeasure_self)
   refine ⟨.mk F _ _ g _ _ _ (neZero_measureH := ⟨(by simp [·] at n)⟩) ⟨(ae_map_iff M.aemeasurable
     measurableSet_floorGroup).2 (.of_forall fun _ ↦ (exists_eichler_orbitPoint_eq hx).2.1 fun i
     k ↦ by simp [φ, ← mulVec_mulVec]; exact Finset.sum_eq_zero (by simp; grind [floorOf])),
@@ -166,9 +167,9 @@ R, and Λ = 2/md(α). -/
   have w t (a : t ∈ intVectors R _) : Y *ᵥ t ∈ W := by
     have z a j := z a (σ (inr j)) (by simp)
     have r := hx.1.isIntMatrix_inv.mul (N :=
-      F.orthonormalPart * Y) (by simp [mul_apply, G.1 _, Y, hV.isIntMatrix _])
+      F.orthonormalPart * Y) (by simp [Matrix.mul_apply, G.1 _, Y, hV.isIntMatrix _])
     have : (u⁻¹.1.1 - 1) * N * Y = 0 := Matrix.ext (Sum.rec (z <| inr <| inr ·) fun i j ↦ by
-      rw [Matrix.mul_assoc, mul_apply]
+      rw [Matrix.mul_assoc, Matrix.mul_apply]
       simp [apply_inr_of_mem_besselU (inv_mem hu), -Subgroup.coe_inv, -InvMemClass.coe_inv,
         fun a ↦ show (N * Y) (eStar a) j = 0 from z (inr (inl a)) j])
     simp [N] at this
@@ -178,7 +179,7 @@ R, and Λ = 2/md(α). -/
     fun t ⟨r, a, b, f⟩ ↦ .trans_eq (ENNReal.inv_le_inv.2 (md_le_volume (u := star t) fun x k ↦
     ⟨_, w (x • star r) (by simp [k, a _]), by simp [← b, ← star_dotProduct_star, dotProduct_mulVec,
     star_vecMul, mul_comm]⟩)) (by simp [f])), le_iInf fun _ ↦ measure_mono fun c a i ↦ ?_⟩, fun j ↦
-    (lintegral_contentIndex_pow_le c σ 0 _ hV ⟨rfl, card_fin _, by lia⟩).trans
+    (lintegral_contentIndex_pow_le c σ 0 (α ^ j) hV ⟨rfl, card_fin _, by lia⟩).trans
     (Z (by simp; nlinarith))⟩
   have H {v w} (a : v ∈ intVectors R _) b : star v ⬝ᵥ T.splitGram *ᵥ w ∈ R :=
     sum_mem fun i _ ↦ mul_mem (isAdelic.1.1 (a i)) (J.mulVec b i)

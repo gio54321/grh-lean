@@ -67,9 +67,10 @@ lemma Uniformisation.appell_humbert {A} [AddObj A] {ι V} [Finite ι] [FinComple
       simp [← two_smul ℂ, (P _).map_smul_univ, G, *])), *]
     norm_num [G, Matrix.cons_fin_one, Matrix.vecCons_const], by simp [hh]⟩)
   choose h0 hP using @id (∀ {z}, σ z ≠ 0 ∧ AnalyticAt ℂ (σ * Φ z) z) @(w.fix fun z ih ↦
-    if k : _ < r then ⟨by simp [*], ((G.analyticOnNhd _ (H k)).cexp.div (hf _) (by
+    if k : _ < r then ⟨(by rw [F z, dite_eq_left (show ‖z‖ < r from k)]; exact div_ne_zero (Complex.exp_ne_zero _) (R (show ‖z‖ < r from k))),
+      ((G.analyticOnNhd _ (H k)).cexp.div (hf _) (by
     simpa [transition_self, K] using R k)).congr (.mono (tendsto_norm (gt_mem_nhds k))
-    (by simp +contextual [F, Φ]))⟩ else (ih _ (lt k)).imp (by simp [F z, k]) fun a ↦
+    (by simp +contextual [F, Φ]))⟩ else (ih _ (lt k)).imp (fun h ↦ (by rw [F z, dite_eq_right (show ¬‖z‖ < r from k)]; exact mul_ne_zero (pow_ne_zero _ h) (by simp [c]))) fun a ↦
     (((a.pow 4).mul ((h.mul (q.analyticAt_bilinear _).cexp).comp₂ analyticAt_id analyticAt_id)).comp
     (d.analyticAt z)).congr (.mono (d.2.tendsto z Z) (by simp +contextual [hh · ▸ hd _, *, -F])))
   replace F := (hL · |>.1)
@@ -79,18 +80,22 @@ lemma Uniformisation.appell_humbert {A} [AddObj A] {ι V} [Finite ι] [FinComple
       (analyticAt_fst.sub analyticAt_snd)).mul (hP.comp (analyticAt_fst.add analyticAt_snd))) _
       ).congr ((h.continuousAt.eventually_ne (y := 0) _).mono _) <;> simp +contextual [*]
   let P w := (W w)⁻¹ • fderiv ℂ W w ∘L .inr ..
+  have hW0 : W 0 ≠ 0 := by simp [W, h0]
+  have hPd : DifferentiableAt ℂ P 0 :=
+    ((hW (u := 0)).differentiableAt.inv hW0).smul
+      ((hW (u := 0)).fderiv.differentiableAt.clm_comp (differentiableAt_const _))
   have E x {y} := hW.differentiableAt.hasFDerivAt.comp y (hasFDerivAt_prodMk_right x y)
-  have := eq_fderiv_of_double P (by fun_prop (disch := simp [*])) fun (x, y) ↦ by
+  have := eq_fderiv_of_double P hPd fun (x, y) ↦ by
     have D y := (((hasFDerivAt_inv (by simp [*])).comp y (E x)).pow 4).mul
       ((E (x + x)).comp y (1 + 1 : V →L[ℂ] V).hasFDerivAt)
     have := funext ((by simp [isAppellHumbert_iff] : @IsAppellHumbert V _ L 0 1).eq_exp_of_ne_zero
       ⟨(⟨_, D ·⟩), by simp +contextual [add_add_add_comm x x, add_sub_add_comm, exp_sub, *]⟩
       (by simp [*])).2.2 ▸ (D y).fderiv
-    simp [P, *] at this ⊢; clear * - this; grind
+    simp [P, *] at this ⊢; clear * - this; intro v; linear_combination (1 / 2 : ℂ) * this v
   have ⟨B, hB, hs⟩ := exists_factor_of_automorphy (L := L) @h0 (by
     rintro ⟨l⟩ g
     use (g 0)⁻¹ • fderiv ℂ g 0 + -P (l, 0), (hh · ▸ (hasFDerivAt_comp_add_left _).1 ?_)
-    set x := d _; convert! ((E x).mul ((hasFDerivAt_inv _).comp x ((E (l + x)).mul (.comp x ((((@hP
+    set x := d _; convert ((E x).mul ((hasFDerivAt_inv _).comp x ((E (l + x)).mul (.comp x ((((@hP
       (l + (x - x))).comp (by fun_prop)).div hP _).congr (g := g) (Z.mono _)
       ).differentiableAt.hasFDerivAt (by fun_prop))))).mul_const (g x ^ 2) using 1 <;>
       simp [g, Φ, transition_self, add_assoc, ← add_sub, (inv_smul_eq_iff₀ _).1 (this _),

@@ -53,13 +53,46 @@ lemma sigma_two_mul : L.σ (2 * z) = -℘'[L] z * L.σ z ^ 4 := by grind [by sim
 lemma derivWeierstrassP_eq_zero_iff : ℘'[L] z = 0 ↔ z + z ∈ L.lattice := by
   grind [sigma_eq_zero_iff, → sigma_two_mul]
 
+open Filter Topology in
 lemma deriv_derivWeierstrassP : deriv ℘'[L] z = 6 * ℘[L] z ^ 2 - L.g₂ / 2 := by
-  have ⟨o⟩ := L.isClosed_lattice
+  have o := L.isClosed_lattice.isOpen_compl
   have e := (EqOn.deriv · o) L.derivWeierstrassP_sq
   simp +contextual (disch := fun_prop) [EqOn] at e
-  rcases EqOn.deriv e o hz, EqOn.deriv (@sigma_two_mul L) o hz
-  simp (disch := fun_prop) [deriv_comp_mul_left] at *
-  grind [thetaSpace_two_eq_span sigma_mem_thetaSpace L.σ_ne_zero sigma_apply_zero, sigma_two_mul]
+  have hev : ∀ᶠ x in 𝓝 z, x ∉ L.lattice := o.mem_nhds hz
+  rcases (analyticAt_℘' L hz).eventually_eq_zero_or_eventually_ne_zero with hzero | hne
+  · exfalso
+    have h1 : ∀ᶠ x in 𝓝 z, x + x ∈ L.lattice := by
+      filter_upwards [hzero, hev] with x hx hxn
+      exact (derivWeierstrassP_eq_zero_iff L hxn).1 hx
+    have h2 : ∀ᶠ x in 𝓝 z, x + x ∈ ((L.lattice : Set ℂ) \ {z + z})ᶜ :=
+      ((by fun_prop : Continuous fun x : ℂ ↦ x + x).tendsto z).eventually_mem
+        (L.compl_lattice_sdiff_singleton_mem_nhds (z + z))
+    have h3 : ∀ᶠ x in 𝓝 z, x = z := by
+      filter_upwards [h1, h2] with x hx1 hx2
+      have : x + x = z + z := by
+        by_contra hne'
+        exact hx2 ⟨hx1, hne'⟩
+      linear_combination this / 2
+    have h4 : ∀ᶠ x in 𝓝[≠] z, x = z := h3.filter_mono nhdsWithin_le_nhds
+    have h5 : ∀ᶠ x in 𝓝[≠] z, x ≠ z := eventually_mem_nhdsWithin
+    obtain ⟨x, hx1, hx2⟩ := (h4.and h5).exists
+    exact hx2 hx1
+  · have hG : ∀ᶠ x in 𝓝[≠] z, 2 * deriv ℘'[L] x - (12 * ℘[L] x ^ 2 - L.g₂) = 0 := by
+      filter_upwards [hne, hev.filter_mono nhdsWithin_le_nhds] with x hx1 hx2
+      have h' : ℘'[L] x * (2 * deriv ℘'[L] x - (12 * ℘[L] x ^ 2 - L.g₂)) = 0 := by
+        linear_combination e hx2
+      exact (mul_eq_zero.1 h').resolve_left hx1
+    have c1 : ContinuousAt (deriv ℘'[L]) z := (analyticAt_℘' L hz).deriv.continuousAt
+    have c2 : ContinuousAt ℘[L] z := (analyticAt_℘ L hz).continuousAt
+    have hcont : ContinuousAt (fun x ↦ 2 * deriv ℘'[L] x - (12 * ℘[L] x ^ 2 - L.g₂)) z :=
+      (c1.const_mul 2).sub (((c2.pow 2).const_mul 12).sub continuousAt_const)
+    have ht1 : Tendsto (fun x ↦ 2 * deriv ℘'[L] x - (12 * ℘[L] x ^ 2 - L.g₂)) (𝓝[≠] z)
+        (𝓝 (2 * deriv ℘'[L] z - (12 * ℘[L] z ^ 2 - L.g₂))) :=
+      hcont.tendsto.mono_left nhdsWithin_le_nhds
+    have ht2 : Tendsto (fun x ↦ 2 * deriv ℘'[L] x - (12 * ℘[L] x ^ 2 - L.g₂)) (𝓝[≠] z) (𝓝 0) :=
+      tendsto_const_nhds.congr' (hG.mono fun x hx ↦ hx.symm)
+    have := tendsto_nhds_unique ht1 ht2
+    linear_combination this / 2
 
 /-- The Taylor series ∑ f⁽ⁿ⁾(0) zⁿ/n! at 0 of a function f : ℂ → ℂ, as a formal power series. -/
 def taylorAtZero (f : ℂ → ℂ) := PowerSeries.mk fun n ↦ iteratedDeriv n f 0 / n.factorial
@@ -154,25 +187,37 @@ lemma weierstrass_disc_ne_zero :
   g₂ L ^ 3 - 27 * g₃ L ^ 2 ≠ 0 := have ⟨_, _, _, h⟩ := exists_lattice_eq_mul_tau L
   by simp_all [↓g₂_g₃_eq_eisenstein h.1, discriminant_ne_zero]
 
+open Calc in
 /-- For complex numbers a, b with a³ − 27b² ≠ 0 there is a period lattice L with Weierstrass
 invariants g₂(L) = a and g₃(L) = b. -/
 lemma exists_lattice_of_g₂_g₃ {a b} (h : a ^ 3 - 27 * b ^ 2 ≠ 0) : ∃ L, g₂ L = a ∧ g₃ L = b := by
   let g := ↑(E₄.pow 3) - ((12 * a) ^ 3 /ₚ .mk0 _ h) • modularForm CuspForm.discriminant
   by_contra!
-  refine inv_ne_zero (?n I) (congrFun (levelOne_neg_weight_eq_zero ⟨_⟩ (@ModularForm.mk _ (-12) ⟨_,
-    forall_mem_range.2 ?f⟩ (g.2.inv ?n) (OnePoint.isBoundedAt_iff_forall_SL2Z · |>.2 fun γ _ ↦
-    ?f γ ▸ ((((tendsto_sub_nhds_zero_iff.1 (IsZeroAtImInfty.of_exp_decay (exp_decay_sub_atImInfty'
-    E₄))).pow 3).sub (discriminant_isZeroAtImInfty.const_mul _)).inv₀
-    (by norm_num [ModularFormClass.analyticAt_cuspFunction_zero, ← @qExpansion_coeff_zero 1,
-    (E_qExpansion_coeff), ↓SlashInvariantFormClass.periodic_comp_ofComplex])).isBigO_one _))) I)
-  simp [slash_def, UpperHalfPlane.σ, SlashInvariantForm.slash_action_eqn'' g]
-  intro τ
-  obtain ⟨⟨c, _⟩, t⟩ := IsSepClosed.exists_pow_nat_eq (12 * a / E₄ τ) 4,
-    ((fun w ↦ (this ⟨τ * w, w, ·⟩)) <| 2 * π / ·)
-  simp [field, imp_iff_not_or, g, (ModularForm.coe_pow), linearIndependent_fin2,
-    latticeEquiv_symm_apply, fun L ↦ @g₂_g₃_eq_eisenstein L L.2 τ L.latticeEquivProd.symm] at *
-  grind (ringSteps := 999999) [t (c * .I), I_sq, ne_ofReal, cpow_ofNat_inv_pow (216 * b / E₆ τ) 6,
-    discriminant_ne_zero, discriminant_eq_E₄_cube_sub_E₆_sq]
+  have hn : ∀ z : ℍ, g.toSlashInvariantForm z ≠ 0 := by
+    intro τ
+    obtain ⟨⟨c, _⟩, t⟩ := IsSepClosed.exists_pow_nat_eq (12 * a / E₄ τ) 4,
+      ((fun w ↦ (this ⟨τ * w, w, ·⟩)) <| 2 * π / ·)
+    simp [field, imp_iff_not_or, g, (ModularForm.coe_pow), linearIndependent_fin2,
+      latticeEquiv_symm_apply, fun L ↦ @g₂_g₃_eq_eisenstein L L.2 τ L.latticeEquivProd.symm] at *
+    grind (ringSteps := 999999) [t (c * .I), I_sq, ne_ofReal, cpow_ofNat_inv_pow (216 * b / E₆ τ) 6,
+      discriminant_ne_zero, discriminant_eq_E₄_cube_sub_E₆_sq]
+  let S : SlashInvariantForm (Matrix.SpecialLinearGroup.mapGL ℝ : Matrix.SpecialLinearGroup (Fin 2) ℤ →* Matrix.GeneralLinearGroup (Fin 2) ℝ).range (-12) :=
+    ⟨fun i => (g.toSlashInvariantForm i)⁻¹, by
+      rintro _ ⟨(i : Matrix.SpecialLinearGroup (Fin 2) ℤ), rfl⟩
+      simp [slash_def, UpperHalfPlane.σ, SlashInvariantForm.slash_action_eqn'' g]⟩
+  have hbound : IsBoundedAtImInfty S.toFun := by
+    exact ((((tendsto_sub_nhds_zero_iff.1 (IsZeroAtImInfty.of_exp_decay (exp_decay_sub_atImInfty'
+      E₄))).pow 3).sub (discriminant_isZeroAtImInfty.const_mul _)).inv₀
+      (by norm_num [ModularFormClass.analyticAt_cuspFunction_zero, ← @qExpansion_coeff_zero 1,
+      (E_qExpansion_coeff), ↓SlashInvariantFormClass.periodic_comp_ofComplex])).isBigO_one _
+  have hb : ∀ {c : OnePoint ℝ}, IsCusp c (Matrix.SpecialLinearGroup.mapGL ℝ : Matrix.SpecialLinearGroup (Fin 2) ℤ →* Matrix.GeneralLinearGroup (Fin 2) ℝ).range →
+      c.IsBoundedAt S.toFun (-12) := by
+    intro c hc
+    refine (OnePoint.isBoundedAt_iff_forall_SL2Z hc).2 fun γ _ ↦ ?_
+    convert hbound using 2
+    exact S.slash_action_eq' (Matrix.SpecialLinearGroup.mapGL ℝ γ) ⟨γ, rfl⟩
+  refine inv_ne_zero (hn I) ((congrFun (levelOne_neg_weight_eq_zero ⟨_⟩
+    (@ModularForm.mk _ (-12) S (g.2.inv hn) hb)) I : _))
 
 /-- The lattice Λ of a CM datum regarded as an 𝒪_K-submodule of ℂ. -/
 def CMLattice.latticeModule [PrimeSevenModEight d] (C : CMLattice d) :
@@ -345,9 +390,32 @@ lemma phiThetaCube_spec : ∀ z, z + C.t ∉ C.Λ → C.σ z ^ 2 = C.translatedW
     C.θ_eq_zero_iff.2] using (@C.theta_add_mul_theta_sub _ · · (-C.t))
   have e := by simpa +contextual (disch := (try unfold translatedWp); fun_prop) [EqOn] using
     (EqOn.deriv · C.isClosed_lattice.1.preimage_of_continuous) x
-  simp [phiThetaCube]; grind [exp_ne_zero, by
-    simpa (disch := fun_prop) using
-      EqOn.deriv e C.isClosed_lattice.1.preimage_of_continuous (by simp : 0 + C.t ∉ _)]
+  have hs : IsOpen {z : ℂ | z + C.t ∉ C.lattice} :=
+    C.isClosed_lattice.isOpen_compl.preimage (by fun_prop)
+  have hdσ : Differentiable ℂ (deriv C.σ) := fun z ↦
+    ((differentiable_sigma (L := C.1)).analyticAt z).deriv.differentiableAt
+  have hdθ : Differentiable ℂ (deriv C.θ) := fun z ↦
+    ((C.differentiable_θ.analyticAt z).deriv).differentiableAt
+  have hξ0 : C.translatedWp 0 = 0 := by simp [translatedWp]
+  have hd := EqOn.deriv (s := {z : ℂ | z + C.t ∉ C.lattice}) e hs
+  have h0 : (0 : ℂ) ∈ {z : ℂ | z + C.t ∉ C.lattice} := by simp
+  have hS := hd h0
+  simp (disch := fun_prop) [hξ0] at hS
+  have hK0 : cexp ((C.hermitianForm C.t) 0) ^ 2 * cexp (((C.hermitianForm C.t) C.t +
+      ((C.hermitianForm C.t) C.t + ((C.hermitianForm C.t) C.t + (C.hermitianForm C.t) C.t))) /
+      2) ≠ 0 := mul_ne_zero (pow_ne_zero _ (exp_ne_zero _)) (exp_ne_zero _)
+  intro z hz
+  have hQ : C.σ z ^ 2 = C.translatedWp z * C.θ z ^ 2 := by
+    refine mul_right_cancel₀ hK0 ?_
+    linear_combination x z hz - (C.θ z ^ 2 * C.translatedWp z) * hS
+  have hP : 2 * C.σ z * deriv C.σ z = C.θ z * (2 * deriv C.θ z * C.translatedWp z +
+      C.θ z * (2 * C.translatedWpDeriv z + C.translatedWp z * C.a₁)) := by
+    refine mul_right_cancel₀ hK0 ?_
+    linear_combination e hz - (C.θ z * (2 * deriv C.θ z * C.translatedWp z +
+      C.θ z * (2 * C.translatedWpDeriv z + C.translatedWp z * C.a₁))) * hS
+  refine ⟨hQ, ?_⟩
+  simp only [CMLattice.phiThetaCube, Pi.mul_apply, Pi.sub_apply, Pi.add_apply, Pi.smul_apply, smul_eq_mul]
+  linear_combination (C.θ z / 2) * hP - (deriv C.θ z + C.a₁ / 2 * C.θ z) * hQ
 
 /-- For a CM datum, G² + a₁σ²θG = σ⁶ + σ²θ⁴ on ℂ, where G is `CMLattice.phiThetaCube`: the cubic φ²
 + a₁ξφ = ξ³ + ξ multiplied by θ⁶, with G in the role of φθ³. -/

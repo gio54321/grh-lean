@@ -110,7 +110,7 @@ lemma openCellChart_jacobian {𝔰 : Shape} : ∃ e : _ ≃ₗ[ℝ] _, MeasurePr
   all_goals simp [entrywise, @skewCoords.eq_1 𝔰.BesselIndex, inclMatrix, -re_sum, -im_sum, R,
     skewOfReal,
     sum_univ_castSucc, -Matrix.mul_sub, -Matrix.add_mul]; clear * -; simp [besselTangent,
-    inclMatrix, mul_apply, -map_add] <;> first | (intros; simp [skewOfReal]; grind) |
+    inclMatrix, Matrix.mul_apply, -map_add] <;> first | (intros; simp [skewOfReal]; grind) |
     aesop (add simp skewCoords)
 
 /-- The chart `openCellChart` is injective where Z lies in the open cell. -/
@@ -144,10 +144,15 @@ lemma mem_openCell_and_bounds_of_near {𝔰 M P Z Z'} (hg : M⁻¹ ≤
   have z {Y} (h : dist Y Z < 1) a b : ‖Y a b‖ ≤ M ^ 3 := by
     grw [norm_le_insert', hZ, ← Y.sub_apply, norm_apply_le_l2_opNorm, ← dist_eq_norm]; nlinarith
   have s l := (abs_norm_sub_norm_le ..).trans ((norm_sub_le_of_holomorphic_bdd (f :=
-    (leadingMinor · l ^ 2)) (fun _ _ ↦ ⟨by simp [leadingMinor, det_apply]; fun_prop, by grw
+    (leadingMinor · l ^ 2)) (fun _ hy ↦ ⟨by
+    refine DifferentiableAt.pow (f := fun z : 𝔰.FrameMat ↦ leadingMinor z l) ?_ 2
+    simp [leadingMinor, det_apply]; fun_prop, by grw
     [norm_pow, leadingMinor, norm_det_le_norm_pow, l2_opNorm_le_of_apply
-    (by tauto), ← sq, Fintype.card_fin, mul_pow, ← pow_mul, ← pow_mul, p, l.is_le, r, p] <;> lia⟩)
-    _ k).trans (c := M⁻¹ / 4) (by grw [mem_ball_iff_norm.1 h]; field; nlinarith))
+    (by intro i j; exact z hy _ _), ← sq, Fintype.card_fin, mul_pow, ← pow_mul, ← pow_mul, p, l.is_le, r, p] <;> lia⟩)
+    _ k).trans (c := M⁻¹ / 4) (by
+      grw [mem_ball_iff_norm.1 h]
+      · field; change (1 + 1) * M * 4 / (1 : ℝ) ≤ P ^ 2; rw [div_one]; nlinarith
+      · exact div_nonneg (by positivity) zero_le_one))
   have ⟨g, a⟩ : gramDiscReal Z ≤ 2 * gramDiscReal Z' ∧ 0 < gramDiscReal Z' := by
     simp_all [Fin.forall_fin_succ', gramDiscReal, leadingMinor, frameDisc, mul_conj',
       ← ofReal_pow]; grind [inv_pos]
@@ -157,10 +162,10 @@ lemma mem_openCell_and_bounds_of_near {𝔰 M P Z Z'} (hg : M⁻¹ ≤
   have d := hg; grw [mul_le_of_le_one_right] at d; rw [mul_inv, inv_mul_le_iff₀] at hg
   simp [IsBoundedInCell, Z'.inv_def, norm_smul, mem_openCell_iff]; grw [d, l2_opNorm_le_of_apply (by
     simp_intro .. [adjugate_fin_succ_eq_det_submatrix']
-    grw [norm_det_le_norm_pow, l2_opNorm_le_of_apply (by tauto), ← sq, Fintype.card_fin,
+    grw [norm_det_le_norm_pow, l2_opNorm_le_of_apply (by intro i j; exact z k _ _), ← sq, Fintype.card_fin,
       𝔰.ϱ.le_succ, r]),
     hg, norm_det_le_norm_pow, l2_opNorm_le_of_apply (z k), ← sq, Fintype.card_fin, r]
   ring; repeat first | bound | simp [*, cornerDefect, ← pow_add]
 
 lemma euclidean_enorm_sq_eq_sum {I} [Fintype I] (u : EuclideanSpace ℂ I) : ‖u‖ₑ ^ 2 =
-  ∑ i, ‖u i‖ₑ ^ 2 := by simp [enorm, u.nnnorm_eq, ← ENNReal.coe_pow]
+  ∑ i, ‖u i‖ₑ ^ 2 := by simp [eNorm, u.nnNorm_eq, ← ENNReal.coe_pow]

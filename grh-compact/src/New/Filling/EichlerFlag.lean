@@ -102,8 +102,8 @@ lemma SieveSystem.pi (K : SieveSystem u ι n J ψ En Λ β) [SFinite (@volume C 
     ← prod_mul_distrib, mul_mul_mul_comm _ _ (∏ _, _), and_imp]) <;> intros
   choose A B C using (H · |>.step)
   choose a b c using K.step
-  use .mul_prod (.fintype_prod (by tauto)) (a _ _ _ _ ‹_›), ?_, fun _ _ ↦ .trans ?_
-    (norm_mul_le_of_le (by grw [← C, ← norm_prod] <;> tauto) (by tauto)) <;> simp +contextual [*,
+  use .mul_prod (.fintype_prod (by tauto)) (a _ _ _ _ ‹_›), ?_, fun _ h ↦ .trans ?_
+    (norm_mul_le_of_le (by grw [← C, ← norm_prod] <;> tauto) (c _ _ _ _ ‹_› h)) <;> simp +contextual [*,
     -integral_const_mul, ← B, ← b, ← integral_fintype_prod_eq_prod, ← integral_prod_mul] <;> tauto
   next t e => exact univ.induction (by simp [K.3, e]) (fun v _ _ ↦ by
     simpa [mul_assoc, *] using! ((H v).3 _ (t.1 v) (by simp [e])).hadamard)
@@ -147,7 +147,7 @@ def finHeadWeight {A} [SemilocalField A] K i (p : ℕ → Aˣ) := ∏ l ∈ .ran
 
 lemma isUnimodular_latMiddleGram [StarRing A] 𝔰 {N : A} (h : N ∈ R ∧ star N = N) : IsUnimodular R
   (latMiddleGram 𝔰 N) := by use ?_, ⟨latMiddleGram 𝔰 N, latMiddleGram 𝔰 0 + diagonal (Pi.single
-  (inl 𝔰.k₀) N), ?_, ?_⟩ <;> aesop (add simp [latMiddleGram, mul_apply, diagonal, mem_intGL])
+  (inl 𝔰.k₀) N), ?_, ?_⟩ <;> aesop (add simp [latMiddleGram, Matrix.mul_apply, diagonal, mem_intGL, Function.swap])
 
 lemma frameImage_one_mulVec : @frameImage A 𝔰 1 *ᵥ i' = init i' ⊕ᵥ ((0 ⊕ᵥ fun _ ↦ i' 𝔰.top) ⊕ᵥ 0) :=
   funext (by simp [init, mulVec_eq_sum, sum_univ_castSucc])

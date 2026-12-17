@@ -23,7 +23,7 @@ theorem IsMarked.hasType_markOperator {P p} {D : Data P} [h₀ : Fact p.Prime] [
     D.hasLogUpper_of_le hx, D.hasLogUpper_of_le (orderOf_le_card_univ
     (x := c)), (by grind [o₀, orderOf_map_dvd, orderOf_pow_of_dvd, Nat.mul_div_cancel'] : orderOf
     (D.placeOfInt (-p)) = d * orderOf c), (Valuation.mem_maximalIdeal_iff ..).2 (by simpa using!
-    norm_p_lt_one), l.valuationSubringAtPrime_eq_valuationSubring (K := D.E), hd.pos.trans_le hx
+    (norm_p_lt_one (F := ℂ_[p]))), l.valuationSubringAtPrime_eq_valuationSubring (K := D.E), hd.pos.trans_le hx
   let t (s : ZMod (orderOf c)) := c ^ s.val * τ; have ht s : t (s + 1) =
     D.placeOfInt (-p ^ d) * t s := by simp [t, ← hd.neg_pow, ← placeOfInt_pow, c, _root_.pow_succ',
     val_add, val_one_eq_one_mod, mul_assoc]
@@ -47,8 +47,9 @@ theorem IsMarked.hasType_markOperator {P p} {D : Data P} [h₀ : Fact p.Prime] [
     s), inducedPlace_neg_pow_mul_of_odd]))) ((frob_ext (by grind [chiK_eq_one_of_dvd, Fact])
     (comp (ψ s) (algebraMap ..)) d (.inr ⟨rfl, rfl⟩)).2 ⟨rfl, by simp [*]⟩ a))) : ψ _ =
     comp (iterateFrobenius ..) (ψ _)) x), by grind [star_star, inducedPlace_neg_pow_mul_of_odd],
-    (card_congr (equivQuotMaximalIdeal ..).1).symm.trans ((q_eq_inert hm
-    hL).trans (by rw [lcm_eq_left (D.m_even.two_dvd.trans hs), hN, pow_mul]))⟩
+    (card_congr (equivQuotMaximalIdeal l.1 (l.valuationSubringAtPrime D.E)).toEquiv).symm.trans
+    (by rw [← Ideal.absNorm_eq_natCard]; exact
+    (q_eq_inert hm hL).trans (by rw [lcm_eq_left (D.m_even.two_dvd.trans hs), hN, pow_mul]))⟩
   have A : markExponent l =
     D.a * #{s | T.isEven s} := by rw [markExponent, ← card_image_of_injective _ hi]; congr; grind
   have e := card_add_card_compl {s | T.isEven s}

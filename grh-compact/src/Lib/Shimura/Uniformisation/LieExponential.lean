@@ -162,10 +162,24 @@ lemma IsAppellHumbert.add : IsAppellHumbert B' χ' → IsAppellHumbert (B + B') 
 
 lemma IsAppellHumbert.neg : IsAppellHumbert (-B) χ⁻¹ := by aesop
 
-instance IsAppellHumbert.nsmul : IsAppellHumbert (n • B) (χ ^ n) := by simp_all [mul_left_comm]
+instance IsAppellHumbert.nsmul : IsAppellHumbert (n • B) (χ ^ n) := by
+  constructor
+  · intro u v
+    change (n • B u v).re = (n • B v u).re
+    simpa only [Complex.re_nsmul] using congrArg (fun x : ℝ ↦ n • x) (hB.re_symm u v)
+  · intro l hl
+    simp only [Pi.pow_apply, norm_pow, hB.norm_eq_one l hl, one_pow]
+  · intro l hl m hm
+    simp [hB.semicharacter l hl m hm, mul_pow, mul_left_comm]
 
 instance IsAppellHumbert.shift a (C : RealComplexForm V := B) : IsAppellHumbert B fun l ↦
-  χ l * C.riemannPhase l a := by simp_all
+  χ l * C.riemannPhase l a := by
+  constructor
+  · exact hB.re_symm
+  · intro l hl
+    simp [hB.norm_eq_one l hl]
+  · intro l hl m hm
+    simp [hB.semicharacter l hl m hm]
 
 lemma IsAppellHumbert.thetaShift_comm u v : B.thetaShift u (B.thetaShift v f) =
     B.riemannPhase u v • B.thetaShift v (B.thetaShift u f) := by simp [← hB.sub_eq_riemannForm]
@@ -188,17 +202,60 @@ lemma IsAppellHumbert.of_riemannForm_eq (h : IsAppellHumbert B' χ') (e : B.riem
 
 include hf
 
-omit hB in lemma thetaShift_of_mem : l ∈ L → B.thetaShift l f = χ l • f := by aesop
+omit hB in lemma thetaShift_of_mem : l ∈ L → B.thetaShift l f = χ l • f := by
+  change Differentiable ℂ f ∧ ∀ l ∈ L, ∀ z, f (z + l) = χ l * (B l z + B l l / 2).exp * f z at hf
+  intro hl
+  ext z
+  simp only [thetaShift_apply, Pi.smul_apply, smul_eq_mul, hf.2 l hl]
+  rw [← neg_add, exp_neg]
+  calc
+    _ = ((B l z + B l l / 2).exp)⁻¹ * (B l z + B l l / 2).exp * (χ l * f z) := by ac_rfl
+    _ = _ := by rw [inv_mul_cancel₀ (exp_ne_zero _), one_mul]
 
 lemma IsAppellHumbert.thetaShift_add_mem u : l ∈ L → B.thetaShift (u + l) f =
-  (exp (-(π * I * B.riemannForm u l)) * χ l) • B.thetaShift u f := by simp_all [mul_smul,
-  ← map_smul (B.thetaShift u), ← thetaShift_of_mem hf, hB.thetaShift_thetaShift]
+  (exp (-(π * I * B.riemannForm u l)) * χ l) • B.thetaShift u f := by
+  intro hl
+  have H := hB.thetaShift_thetaShift u l (f := f)
+  rw [thetaShift_of_mem hf hl, map_smul] at H
+  calc
+    B.thetaShift (u + l) f = exp (-(π * I * B.riemannForm u l)) •
+        (exp (π * I * B.riemannForm u l) • B.thetaShift (u + l) f) := by
+          rw [← mul_smul, ← exp_add]; simp
+    _ = _ := by rw [← H, mul_smul]
 
 lemma IsAppellHumbert.thetaShift_mem a : B.thetaShift a f ∈ B.thetaSpace fun l ↦
-  χ l * B.riemannPhase l a := by simp_all [← hB.sub_eq_riemannForm]
+  χ l * B.riemannPhase l a := by
+  have hd : Differentiable ℂ f := (show Differentiable ℂ f ∧ _ from hf).1
+  change Differentiable ℂ (B.thetaShift a f) ∧ ∀ l ∈ L, ∀ z,
+    (B.thetaShift a f) (z + l) = (χ l * B.riemannPhase l a) *
+      (B l z + B l l / 2).exp * (B.thetaShift a f) z
+  refine ⟨differentiable_thetaShift B a hd, ?_⟩
+  intro l hl z
+  have H := hB.thetaShift_comm l a (f := f)
+  rw [thetaShift_of_mem hf hl, map_smul, ← mul_smul] at H
+  have e := congrFun H z
+  change (-(B l z + B l l / 2)).exp * (B.thetaShift a f) (z + l) =
+    (B.riemannPhase l a * χ l) * (B.thetaShift a f) z at e
+  have nz := exp_ne_zero (B l z + B l l / 2)
+  rw [exp_neg] at e
+  calc
+    (B.thetaShift a f) (z + l) = (B l z + B l l / 2).exp *
+      ((B l z + B l l / 2).exp⁻¹ * (B.thetaShift a f) (z + l)) := by
+        rw [← mul_assoc, mul_inv_cancel₀ nz, one_mul]
+    _ = _ := by rw [e]; ring
 
-include ha in lemma IsAppellHumbert.thetaShift_mem_of_dual : B.thetaShift a f ∈ B.thetaSpace χ :=
-  (thetaShift_mem hf a).imp_right (forall₂_imp (ha · · |>.rec (by simp_all [riemannForm_swap a])))
+include ha in lemma IsAppellHumbert.thetaShift_mem_of_dual : B.thetaShift a f ∈ B.thetaSpace χ := by
+  have he l (hl : l ∈ L) : B.riemannPhase l a = 1 := by
+    obtain ⟨n, hn⟩ := ha l hl
+    simp [riemannForm_swap a, hn]
+  have H := hB.thetaShift_mem hf a
+  change Differentiable ℂ (B.thetaShift a f) ∧ ∀ l ∈ L, ∀ z,
+    (B.thetaShift a f) (z + l) = (χ l * B.riemannPhase l a) *
+      (B l z + B l l / 2).exp * (B.thetaShift a f) z at H
+  change Differentiable ℂ (B.thetaShift a f) ∧ ∀ l ∈ L, ∀ z,
+    (B.thetaShift a f) (z + l) = χ l * (B l z + B l l / 2).exp * (B.thetaShift a f) z
+  refine ⟨H.1, fun l hl z ↦ ?_⟩
+  simpa only [he l hl, mul_one] using H.2 l hl z
 
 /-- For Appell–Humbert data and a in the dual lattice of L, the twisted translation `thetaShift` by
 a, as an endomorphism of the theta functions of type (B, χ). -/
@@ -207,9 +264,24 @@ abbrev IsAppellHumbert.thetaShiftEnd (a : B.dualLattice) := (B.thetaShift a).res
 
 omit hB
 
-lemma thetaSpace.mul : g ∈ B'.thetaSpace χ' → f * g ∈ (B + B').thetaSpace (χ * χ') := by aesop
+lemma thetaSpace.mul : g ∈ B'.thetaSpace χ' → f * g ∈ (B + B').thetaSpace (χ * χ') := by
+  intro hg
+  change Differentiable ℂ f ∧ ∀ l ∈ L, ∀ z, f (z + l) = χ l * (B l z + B l l / 2).exp * f z at hf
+  change Differentiable ℂ g ∧ ∀ l ∈ L, ∀ z, g (z + l) = χ' l * (B' l z + B' l l / 2).exp * g z at hg
+  change Differentiable ℂ (f * g) ∧ ∀ l ∈ L, ∀ z, (f * g) (z + l) = (χ * χ') l * ((B + B') l z + (B + B') l l / 2).exp * (f * g) z
+  refine ⟨hf.1.mul hg.1, fun l hl z ↦ ?_⟩
+  simp only [Pi.mul_apply, hf.2 l hl, hg.2 l hl, add_apply]
+  rw [show (B l z + B' l z + (B l l + B' l l) / 2) =
+    (B l z + B l l / 2) + (B' l z + B' l l / 2) by ring, exp_add]
+  simp only [exp_add]
+  ring
 
-lemma thetaSpace.pow n : f ^ n ∈ (n • B).thetaSpace (χ ^ n) := by aesop
+lemma thetaSpace.pow n : f ^ n ∈ (n • B).thetaSpace (χ ^ n) := by
+  induction n with
+  | zero => simp [thetaSpace, ofLinearComb]
+  | succ n ih =>
+    convert thetaSpace.mul (B := n • B) (B' := B) (f := f ^ n) (g := f) ih hf using 1 <;>
+      simp only [succ_nsmul, pow_succ]
 
 end
 

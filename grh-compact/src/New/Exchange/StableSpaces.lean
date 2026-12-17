@@ -34,7 +34,7 @@ lemma partner_mem_of_stdColDatum {p x s} (hp : p ∈ P) (hx : IsIntMatrix O x) (
     (by simp_intro _))).exists, (isCompact_intGL (n := n) V.isCompact_O).compactSpace
   let d : GL n F := V.ϖ⁻¹ ^ c • .mk'' (1 - x * (s - V.ϖ ^ c • s))
     (by simp [↓det_one_sub_mul_comm x, *])
-  have L := isLocallyConstant_curry (Γ := intGL n O) (hS hp) (d.1 * ·.1.1 * ·) (·.1.2 * d.2 * ·)
+  have L := isLocallyConstant_curry (Γ := intGL n O) (hS hp) (d.1 * ·.1.1 * ·) (fun k y ↦ (↑(k.1⁻¹) : Matrix n n F) * d.2 * y)
   rw [← P.smul_mem_iff ((L.comp (‖· x‖)).continuous.integral_pos_of_hasCompactSupport_nonneg_nonzero
     (μ := .haar) (x := 1) (.of_compactSpace _) (by simp_intro _) (by simp [d, invOnUnits, *])).ne']
   convert ← integral_mem_of_isLocallyConstant .haar (L.comp (norm ∘ · • Ψ)) fun k ↦
@@ -67,7 +67,7 @@ lemma IntegralFrame.partner_mem_of_unimodular_vanishing {ψ} {M : Submodule ℂ 
     exists_primitive_residue_addChar κ hψ.2, fun r ↦ congrFun₂ (by aesop : (l r).map π = r)
   use partner_mem_of_stdColDatum hP hS hΨ Q (hP (-V.ϖ⁻¹ • 1) _ (h₂ (∑ r, η r.det • S (V.ϖ.2 •
     (l r).map (↑))) (sum_mem (by bound)) fun T Λ hZ _ ↦ by_contra ?_)) (aL.sub (aK.smul ϖ_mem)) c
-    (by simp [*]) _ (fun y ↦ .trans (sum_apply ..) ((sum_filter_ne_zero _).symm.trans
+    (by simp [*]) _ (fun y ↦ .trans (Finset.sum_apply ..) ((sum_filter_ne_zero _).symm.trans
     (sum_eq_card_nsmul ?_))) (card_ne_zero.2 ⟨1, by simp [l, ← Units.smul_def, S, invOnUnits, *]⟩)
   simp_intro q [hZ, ← mul_assoc, ← sum_mul]
   have i a b := (hψ.2 _).1 fun s _ ↦ by simpa [trace_mul_single] using ((right_eq_mul₀ q.2).1
@@ -77,7 +77,7 @@ lemma IntegralFrame.partner_mem_of_unimodular_vanishing {ψ} {M : Submodule ℂ 
   obtain := (matrix_gauss_sum hφ u (η ·.det) (by simp)).1 (of (π ⟨_, i · ·⟩)), d (det (of (⟨_, i ·
     ·⟩))), isPrimitiveMatrix_of_stdColDatum_ne_zero (χ := χ) .one T, (e <| trace <|
     of (⟨_, i · ·⟩) * l ·)
-  simp_all [matrixFourier, trace, mul_apply, det_apply', η.inv_apply_eq_inv, IsIntMatrix]
+  simp_all [matrixFourier, trace, Matrix.mul_apply, det_apply', η.inv_apply_eq_inv, IsIntMatrix]
   simp_intro r hr
   obtain ⟨_, g, i, k, _⟩ := d (l r).det, show IsIntMatrix O ((l r).map (·.1)) by
     simp [IsIntMatrix], isIntMatrix_of_stdColDatum_ne_zero aK' hr.2

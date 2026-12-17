@@ -261,7 +261,7 @@ lemma Hall.blockAverage_mul (H : Hall k) (a : End k V) (b : End k W) :
   (F * H).blockAverage (simClassOf a) (simClassOf b) = ∑ A : StableSubspace a, (F.blockAverage
   (simClassOf A.endOnSub) * H.blockAverage (simClassOf A.endOnQuot)) (simClassOf b) := by
   let S (P : StableSubspace a × StableSubspace b) := P.2.1.compatibleMaps P.1.1
-  let φ : (Σ P, S P × _ ⧸ S P) → Σ x, StableSubspace (blockTriangularEnd a b x) | ⟨⟨A, B⟩, y, s⟩ => ⟨a ∘ₗ s.out - s.out ∘ₗ
+  let φ : (Σ P, S P × (W →ₗ[k] V) ⧸ S P) → Σ x : W →ₗ[k] V, StableSubspace (blockTriangularEnd a b x) | ⟨⟨A, B⟩, y, s⟩ => ⟨a ∘ₗ s.out - s.out ∘ₗ
                              b + y, StableSubspace.comap (LinearEquiv.skewProd 1 1 s.out).1 (g' := blockTriangularEnd a b y) (by simp; grind)
                              ⟨.prod B A, by aesop⟩⟩
   have : φ.Bijective := ⟨fun ⟨P, _, s⟩ ⟨Q, _, t⟩ h ↦ ?_, fun ⟨_, U, u⟩ ↦ ?_⟩
@@ -270,14 +270,26 @@ lemma Hall.blockAverage_mul (H : Hall k) (a : End k V) (b : End k W) :
   rw [sum_sigma, Finset.sum_div]; congr with ⟨⟨A⟩, ⟨B⟩⟩
   simp_rw [S, by simpa using (B.compatibleMaps A).card_eq_card_quotient_mul_card, ← card_prod,
     ← finMean_eq]
-  refine (congrArg finMean ?_).trans (finMean_comp_surjective (.mk' (fun (⟨y, h⟩, _) ↦
-    (y.restrict (id h), B.mapQ A y (id h))) (by clear * -; aesop)) (fun ⟨α, β⟩ ↦ by
+  let ψ : (B.compatibleMaps A × (W →ₗ[k] V) ⧸ B.compatibleMaps A) →+
+      ((B →ₗ[k] A) × ((W ⧸ B) →ₗ[k] (V ⧸ A))) :=
+    .mk' (fun (⟨y, h⟩, _) ↦ (y.restrict (id h), B.mapQ A y (id h))) (by clear * -; aesop)
+  have hψ : Function.Surjective ψ := by
+    rintro ⟨α, β⟩
     obtain ⟨⟨r, rfl⟩, c, rfl⟩ := projective_lifting_property _ β A.mkQ_surjective, α.exists_extend
     use (⟨A.subtype ∘ₗ c + r ∘ₗ B.mkQ, fun _ ↦ ?_⟩, 0); ext
-    all_goals simp_all [(Quotient.mk_eq_zero _).2]) _)
-  ext; rw [simClassOf_endOnSub_comap, simClassOf_endOnQuot_comap,
+    all_goals simp_all [ψ, (Quotient.mk_eq_zero _).2]
+  rw [← finMean_comp_surjective ψ hψ]
+  unfold finMean
+  congr 1
+  rw [finsum_eq_sum_of_fintype]
+  apply Finset.sum_congr rfl
+  intro x hx
+  rw [simClassOf_endOnSub_comap, simClassOf_endOnQuot_comap,
     simClassOf_endOnSub (B.subtype.prodMap A.subtype), simClassOf_endOnQuot (B.mkQ.prodMap A.mkQ)]
     <;> simp [StableSubspace.endOnSub, StableSubspace.endOnQuot, ← ker_eq_bot, ← range_eq_top]
+  all_goals try (solve | simp [ψ, Nat.card_eq_fintype_card])
+  · exact_mod_cast (Nat.card_eq_fintype_card (α := B.compatibleMaps A ×
+      (W →ₗ[k] V) ⧸ B.compatibleMaps A)).symm
   simp [φ, StableSubspace.comap, Sigma.subtype_ext_iff] at h
   cases show P = Q by ext w; simpa using h.2 0 w; rcases h.2 w (-s.out w), h.2 w (-t.out w); aesop
   simp_all [s.out_equiv_out.1 (leftRel_apply.2 fun _ _ ↦ ((h.2 ..).1 (by simpa)).2)]

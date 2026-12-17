@@ -44,8 +44,14 @@ lemma IsHCParam.eq_hcParameter i : l w i = hcParameter κ e (card n) w (decrPosi
 
 lemma IsHCParam.exists_decrPosition_eq {q} (hq : q < card n) : ∃ i, decrPosition (l w) i = q ∧
   l w i = hcParameter κ e (card n) w q ∧ ∀ x <
-  l w i, q < #{k | x < l w k} := ((exists_equiv_decrPosition (h w).1).choose.surjective ⟨q, hq⟩).imp
-  (by grind [eq_hcParameter, card_lt_card, ssubset_iff.2 ⟨·, _⟩])
+  l w i, q < #{k | x < l w k} := by
+  obtain ⟨σ, hσ⟩ := exists_equiv_decrPosition (h w).1
+  obtain ⟨i, hi⟩ := σ.surjective ⟨q, hq⟩
+  have he : decrPosition (l w) i = q := (hσ i).1.trans (congrArg Fin.val hi)
+  refine ⟨i, he, by rw [← he, h.eq_hcParameter], fun x hx ↦ ?_⟩
+  rw [← he, decrPosition]
+  exact card_lt_card ⟨fun i hi ↦ mem_filter.2 ⟨mem_univ i, hx.trans (mem_filter.1 hi).2⟩,
+    fun h' ↦ by simpa using h' (show i ∈ _ from mem_filter.2 ⟨mem_univ _, hx⟩)⟩
 
 lemma IsHCParam.hasGap c : (l w).HasGap c := ⟨(h w).1, by grind [h.eq_hcParameter], nofun⟩
 

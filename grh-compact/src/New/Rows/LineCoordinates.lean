@@ -228,7 +228,14 @@ lemma weylNormSq_linePolyCoords_le z : let y := φ ∘ eval z ∘ linePolyCoords
     grw [norm_det_le_norm_pow, l2_opNorm_conjTranspose_mul_self, ← sq,
       l2_opNorm_le_of_apply (M := D.gProd ^ 4)
       (by cases l <;> simp [Z, E, apply_ite, q, NeZero.one_le, one_le_pow₀])]; norm_cast
-    simp; exact pow_le_pow (by grw [A, Nat.sub_le, j.2.2]; exact D.nat_le_of_hasLogBound)
+    simp; exact pow_le_pow (by grw [A, Nat.sub_le, j.2.2]; exact D.nat_le_of_hasLogBound (by
+      clear * - D
+      have hl : 100 ≤ D.logX := by
+        linarith [D.scale_linear.1, D.scale_linear.2.1, (Data.c_ge (P := P)).1]
+      have hX : 1000 * D.logX ≤ D.logX₁ := by linarith [D.scale_linear.2.2.1]
+      have hB : 1000 * D.logX₁ ≤ D.logB := by linarith [D.scale_linear.2.2.2.1]
+      norm_num only [Bool.false_eq_true, if_false, if_true, Nat.cast_ofNat]
+      grind only [_root_.max_def]))
       D.nat_le_of_hasLogBound (by grw [A, Nat.sub_le, j.2.2]; grind)))
   grw [weylNormSq_smul, weylNormSq, re_le_norm,
     ← norm_det_le_norm_det_of_posSemidef (posSemidef_self_mul_conjTranspose

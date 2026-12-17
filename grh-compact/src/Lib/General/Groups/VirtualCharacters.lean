@@ -20,7 +20,7 @@ def virtualChars := (span S {f | @IsChar G _ f}).toSubalgebra (subset_span (isCh
   (BilinMap.apply_apply_mem_of_mem_span _ _ _ (.mul ..) fun _ a _ b ↦ subset_span (a.mul b))
 
 /-- A function on a group G in the ℕ-span of the characters of G is itself a character. -/
-lemma isChar_of_mem_virtualChars (h : f ∈ virtualChars ℕ G) : IsChar f := (span_nat_eq ⟨⟨IsChar,
+lemma isChar_of_mem_virtualChars (h : f ∈ virtualChars ℕ G) : IsChar f := (span_nat_eq ⟨⟨{g : G → ℂ | IsChar g},
   fun ⟨ρ, a⟩ ⟨σ, b⟩ ↦ ⟨.of (.prod ρ.ρ σ.ρ), a ▸ b ▸ by ext; apply trace_prodMap'⟩⟩,
   ⟨default, 1⟩, by ext; apply map_zero⟩).le h
 
@@ -71,7 +71,7 @@ omit h
 
 omit [Finite G] in
 lemma comp_mem_virtualChars [Finite H] (p : H →* G) : f ∘ p ∈ virtualChars S H :=
-  mapsTo_span (f := funLeft ..) (fun _ ↦ (·.comp p)) v
+  mapsTo_span (s := {g : G → ℂ | IsChar g}) (t := {g : H → ℂ | IsChar g}) (f := funLeft ..) (fun _ ↦ (·.comp p)) v
 
 omit [Finite G] in
 lemma isClassFunction_of_mem_virtualChars : IsClassFunction f := by induction v using

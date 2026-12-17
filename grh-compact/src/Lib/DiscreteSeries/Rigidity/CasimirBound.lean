@@ -66,9 +66,9 @@ lemma commute_E_casimirK : ε a = ε b → Commute (ρ.E a b) (ρ.casimirK ε) :
   simpa [casimir, sum_filter] using (ρ.commute_E_sum_E_mul_mul_E (diagonal 1) · (.one_right _))
 
 lemma casimirK_one_adTwist g : (ρ.adTwist g).casimirK 1 = ρ.casimirK 1 := by
-  simp [casimir, adTwist, E, ρ.apply_eq_sum (_ * _), mul_apply, single, ite_and, smul_smul,
+  simp [casimir, adTwist, E, ρ.apply_eq_sum (_ * _), Matrix.mul_apply, single, ite_and, smul_smul,
     sum_mul_sum, mul_right_comm _ _ (_ * _)]; conv_lhs => repeat rw [sum_comm_cycle]; enter [2, _]
-  simp [mul_left_comm, ← sum_smul, ← mul_sum, ← sum_mul, ← mul_apply]
+  simp [mul_left_comm, ← sum_smul, ← mul_sum, ← sum_mul, ← Matrix.mul_apply]
 
 lemma filtration_mono : Monotone (ρ.filtration ε x) := monotone_nat_of_le_succ (by simp!)
 
@@ -123,7 +123,7 @@ lemma two_mul_paramAddRho : 2 * paramAddRho l i =
 @[local grind .] lemma two_mul_lowestKType : 2 * l.lowestKType i =
   l i + twoRho l (ε · ≠ ε ·) i - twoRho l (ε · = ε ·)
   i := by simp [lowestKType, twoRho, filter_and, filter_not,
-  sdiff_inter_right_comm]; grind [two_mul_paramAddRho]
+  sdiff_inter_right_comm, Finset.univ_inter]; grind [two_mul_paramAddRho]
 
 /-- If l = 2λ is a parameter of some gap g for the signs ε and |l_a| ≤ L for all a, then every
 entry of Λ = λ+ρ−2ρ_c satisfies |Λ_a| ≤ L + n. -/
@@ -162,7 +162,7 @@ attribute [local simp] HCParam.casimirKValue HCParam.IsKHighest filter_and filte
 
 lemma HCParam.IsKHighest.casimirK_eq_smul [hg : l.HasGap g] (hx : l.IsKHighest σ ν x) : σ.casimirK ε
   x = (l.casimirKValue ν : ℂ) • x := by simp_all [↓casimir_eq_diag_add_twoRho_add (ε · = ε ·) hg.1,
-  casimir, sum_eq_zero, mul_add, add_smul, mul_comm]
+  casimir, Finset.singleton_inter, sum_eq_zero, mul_add, add_smul, mul_comm]
 
 include h
 

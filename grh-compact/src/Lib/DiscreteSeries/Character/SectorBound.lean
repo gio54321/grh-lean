@@ -62,14 +62,19 @@ lemma isOpen_openOrbit_and_lintegral_le ε' : IsOpen {g : USign ε' | ↑g ∈ o
       have a : A y = 1 := (by simp_all [A, mul_assoc]); (Filter.eventually_and.1
         (((A.cont.tendsto' _ _ a).eventually (.and (.mp (by simp) H) (d.continuousAt.const_add 1
         (IsAccretive.setOf_mem_nhds (by simp [z, PosDef.one.isAccretive]))))).mono fun x ⟨⟨p, _, q⟩,
-        k⟩ ↦ have r : x = (Φ y * expU ⟨_, lowerLiePart_mem_unitaryLie ..⟩).1.1 * _ :=
+        k⟩ ↦ have r : x = (Φ y * expU ⟨(lowerLiePart ε 1 o) (ψ (A x)), lowerLiePart_mem_unitaryLie ε 1 o _ _⟩).1.1 * _ :=
           (by simpa [mul_assoc, A, u.2] using congr(Φ y * $q * B y))
         (fun m ↦ And.intro m congr($((P x m).unitary_eq_of_mul_eq ho ε (p.mul u) ⟨(e x m).trans r,
           fun i ↦ by simpa [↓p.mul_apply_diag ho u, Q, h, m, lowerLiePart, lt_def, ← two_mul,
           signMatrix, mul_right_comm, ← Int.cast_mul] using
-          k.diag_pos⟩).1.1)) ⟨_, _, p.mul u, r⟩)).imp_right (((a ▸ HasFDerivAt.comp 1 (by
-      simpa [z] using hasFDerivAt_exp_zero) ((lowerLiePart ..).hasFDerivAt.comp _ d)).comp _
-        A.hasFDerivAt).const_mul _).congr_of_eventuallyEq
+          k.diag_pos⟩).1.1)) ⟨_, _, p.mul u, r⟩)).imp_right (fun heq ↦ (((a ▸ HasFDerivAt.comp 1 (by
+      simpa [z] using (hasFDerivAt_exp_zero (𝕂 := ℝ) (𝔸 := Matrix n n ℂ)))
+      ((lowerLiePart ε 1 o).hasFDerivAt.comp _ d)).comp _ A.hasFDerivAt).const_mul (Φ y).1.1).congr_of_eventuallyEq
+        (by
+          filter_upwards [heq] with x hx
+          change (Φ x).1.1 = (Φ y).1.1 * (expU ⟨(lowerLiePart ε 1 o) (ψ (A x)),
+            lowerLiePart_mem_unitaryLie ε 1 o _ _⟩).1.1 at hx
+          simpa only [val_expU_coe, Function.comp_apply] using hx))
   refine (fun O ↦ ⟨O, fun F hB ↦ have S := measurable_cayleyChart O.measurableSet; ?_⟩)
     (.preimage_of_continuous (isOpen_iff_mem_nhds.2 (E · · |>.1)))
   have ⟨t, h⟩ := (Haar.lintegral_chart_rotate_le (.refl ..) (.id _) (Φ :=
@@ -164,7 +169,7 @@ lemma le_norm_weightMinors_twoPowDiagConj i j m (hu : uᴴ = u.1⁻¹) (k : ∀ 
   simp [principalMinor_eq_det, ← diagonal_one, ← smul_eq_mul_diagonal, hu, ← diagonal_smul, field,
     sub_ite, ← prod_mul_distrib, apply_ite norm]
   rw [mul_comm, prod_congr rfl]; any_goals grind
-  nth_grw 3 [← re_le_norm]; split <;> simp [↓V, q, ‹_›, principalMinor.eq_1, diagonal, mul_apply,
+  nth_grw 3 [← re_le_norm]; split <;> simp [↓V, q, ‹_›, principalMinor.eq_1, diagonal, Matrix.mul_apply,
     default, toSquareBlockProp, mul_right_comm _ _⁻¹, conj_mul', ↓re_eq_norm.2, sq]
   grw [← single_le_sum (by bound) (mem_univ i)]; simp [field, mul_assoc, ← zpow_add₀]
   gcongr <;> grind

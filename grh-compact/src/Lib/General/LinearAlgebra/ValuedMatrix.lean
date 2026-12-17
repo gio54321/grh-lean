@@ -13,7 +13,11 @@ variable {R S n m} [CommRing R] [CommRing S] [Fintype n] {σ : _} [Fintype m] (�
 
 lemma star_aeval {A} [StarRing R] [Ring A] [StarRing A] [Algebra R A] [StarModule R A] (x : A) q :
     star (aeval x q) = aeval (star x) (q.map (starRingEnd R)) := by
-    simp [aeval_def, eval₂_map, eval₂, commutes, starRingEnd_apply, sum]
+    have hstar : Function.Injective (starRingEnd R) := fun _ _ h ↦ by
+      change star _ = star _ at h
+      simpa using congrArg star h
+    simp [aeval_def, eval₂, commutes, starRingEnd_apply, sum,
+      Polynomial.support_map_of_injective q hstar]
 
 lemma map_aeval_matrix (Y : Matrix n n R) z : (aeval Y z).map ψ = aeval (Y.map ψ) (z.map ψ) := by
   induction z using recOnHorner <;> simp [*, algebraMap, Matrix.map_add]

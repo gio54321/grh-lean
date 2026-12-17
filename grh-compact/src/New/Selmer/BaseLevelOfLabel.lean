@@ -41,7 +41,11 @@ lemma exists_baseLevel {ℓ} [ThePrime ℓ] [PadicIso ℓ] {P} {D : Data P} {r n
     simp [hρ, tupleProj, AuxPair.groupAlgAction, hπ (liftResidue_mem_supportedOn _)]; rfl
   ⟨_, (⟨_, (ρ.eqLocus 1).map (Submodule.subtype _), fun T hT _ ⟨u, e, a⟩ ↦
     a ▸ ⟨⟨_, map_mem_levelSpace_of_commute u.2 (hT ⟨_, levelOf_le_Kf ·.2⟩)⟩, Subtype.ext (by
-    simpa [hρ, π, ← Module.End.mul_apply, (hT _).eq, -Set.coe_toFinset, -Set.toFinset_range] using
+    have hc : ∀ (k : Kf D.E n) y, ((stdSpace D.E n).formTranslation (O.κ, O.detExp)
+      (Gf.componentOn n O.places.toFinset k)) (T y) = T (((stdSpace D.E n).formTranslation
+      (O.κ, O.detExp) (Gf.componentOn n O.places.toFinset k)) y) := fun k y ↦
+      LinearMap.congr_fun (hT k).eq y
+    simpa [hρ, π, hc, -Set.coe_toFinset, -Set.toFinset_range] using
       congr(T $e)), rfl⟩, ⟨_, _, isOpen_levelOf, Submodule.map_subtype_le ..⟩,
     D.card_classAut_dvd_chosenGroupOrder h.card_le le_rfl⟩ : BaseLevel ..), fun y m ↦ ⟨⟨j y,
     Subtype.ext ((hj y).trans congr($(IsApt.tupleProj_eq_self_of_mem_range m).toSmoothForm)), rfl⟩,

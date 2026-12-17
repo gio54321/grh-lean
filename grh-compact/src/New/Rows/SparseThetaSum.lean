@@ -45,12 +45,27 @@ lemma integral_mul_holMinorsPi_le : 0 < ∫ h, ‖holMinorsPi s k h‖ ^ 2 ∧ �
       have j := (Integrable.fintype_prod i).const_mul (C * 2 ^ N * ∫ h, ‖holMinorsPi s k h‖ ^ 2)
       (imp_and.2 ⟨j.mono' (by fun_prop), (norm_integral_le_of_norm_le j · |>.trans ?_)⟩) (.of_forall
       fun h ↦ (IsGreatest.pi_norm (h · |>.1.1)).1.elim fun a z ↦ (norm_mul_le ..).trans ?_)⟩
+  have hh : 1 ≤ (↑(card n) + ↑(2 * ⌊B⌋₊ + card n) + 1 : ℝ) := by
+    have h : 0 ≤ (↑(card n) + ↑(2 * ⌊B⌋₊ + card n) : ℝ) := by positivity
+    linarith
   grw [integral_const_mul, (integral_fintype_prod_eq_prod _).trans_le (prod_le_prod₀ (by
     intros; rw [formalDegree]; positivity) fun τ _ ↦ t τ), mul_right_comm, mul_assoc C, prod_const,
     q, pow_mul' 2, le_self_pow₀ (a := 8), ← mul_pow, ← mul_pow, ← pow_mul', card_univ,
-    hn, hN, pow_mul, ← mul_pow, pow_mul B, (?_ : _ + 1 ≤ 5 * B)] <;> try bound
-  gcongr; field; bound
-  rify at *; grind [Nat.floor_le]
+    hn, hN, pow_mul, ← mul_pow, pow_mul B, (?_ : _ + 1 ≤ 5 * B)]
+  rotate_left 2
+  · norm_num
+  · nlinarith [(one_le_pow₀ hh : 1 ≤ (↑(card n) + ↑(2 * ⌊B⌋₊ + card n) + 1 : ℝ) ^ 6)]
+  · norm_num
+  · positivity
+  · nlinarith [(one_le_pow₀ hh : 1 ≤ (↑(card n) + ↑(2 * ⌊B⌋₊ + card n) + 1 : ℝ) ^ 6)]
+  rotate_right 2
+  gcongr; field; norm_num at hB ⊢; linarith
+  have hc : card n ≤ m := by nlinarith [q]
+  have hcm : (card n : ℝ) ≤ (m : ℝ) := by exact_mod_cast hc
+  have hcr : (card n : ℝ) ≤ B := hcm.trans hm
+  have hflo := Nat.floor_le (show 0 ≤ B by linarith)
+  simp only [Nat.cast_add, Nat.cast_mul, Nat.cast_ofNat]
+  linarith
   grw [H, holMinorsPi, norm_prod, fun τ ↦ (e _ (hu τ) (hw τ) _ ▸ norm_dsCoeff_le_pow (by tauto)
     (c := c + ite (τ = a) N 0) (by rify at *; grind) _ :)]
   simp [pow_add, ← z, div_pow, field, -mul_ite, ← I]
@@ -71,7 +86,7 @@ lemma isolation [IsCMField E]
         (c z).circle_mean_holMinorsPi ho hd h ▸ integral_conj; ?_
   have hf := ((i (K 0) (by fun_prop) (C + ε) _ le_rfl fun h ↦ by
     grw [norm_le_insert' _ (K₀ h), r, ← g]; ring; bound).1.comp_snd volume).mul_bdd (g :=
-    W.uncurry) (by fun_prop) (.of_forall (by simp [W]; tauto))
+    W.uncurry) (by fun_prop) (.of_forall (by simp [W]; exact fun a b ↦ h2 _))
   obtain ⟨j, this⟩ := hf.integral_prod_right, integral_prod_symm _ hf ▸ integral_prod _ hf ▸
     norm_integral_le_of_norm_le_const (hf.prod_right_ae.mono fun θ X ↦ by
       have ⟨d, q⟩ := i (W θ * (K 0 - K θ)) (by fun_prop) (4 * ε * ‖F z‖) _ le_rfl fun h ↦ by

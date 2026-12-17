@@ -79,7 +79,18 @@ lemma Data.abs_mainHeight_add_remainder_le : |D.mainHeight| + D.m * |D.remainder
     ⟨h.1.trans' (by grw [primeSum, abs_sum_le_sum_abs, sum_le_card_nsmul _ _ |2 *
     y|] <;> simp [posPart, abs_of_nonneg]; grw [(lambdaClass_nonneg_and_abs_le ..).2,
     ← nominalWeight_nonneg, le_abs_self y]; simp_all [field])⟩
-  simpa [mainHeight, dirCost, remainder, mainAsk, jetSize] using D.le_of_hasLogBound
+  simp only [mainHeight, dirCost, remainder, mainAsk, jetSize]
+  simp
+  refine D.le_of_hasLogBound (e := ?_)
+  simp only [ite_true, Bool.false_eq_true, ite_false]
+  push_cast
+  simp only [sub_eq_add_neg, ← max_add_add_left, ← max_add_add_right, max_lt_iff]
+  have h1 := D.scale_linear
+  have h2 := D.scale_pos
+  have h3 := (Data.c_ge (P := P))
+  repeat' constructor
+  all_goals linarith [h1.1, h1.2.1, h1.2.2.1, h1.2.2.2.1, h1.2.2.2.2, h2.1, h2.2.1, h2.2.2, h3.1,
+    h3.2.1, h3.2.2.1, h3.2.2.2]
 
 /-- The remainder in terms of prime sums: rem = a·(#thick·(R_{N₀}(x) − R_{N₀}(x₁)) +
 #tops·R₁(x₁)), where R_M = `primeError` and #thick, #tops count the thick places and the tops. -/
@@ -89,8 +100,46 @@ lemma Data.remainder_eq : D.remainder = D.a * (#D.thick *
   have A (ν : ℕ) b : #{τ ∈ D.tops | D.placeOfInt (-ν) * τ ∈ D.thick} * (lambdaClass P.d 1 ν * b) =
       #D.thick * (lambdaClass P.d P.N₀ ν * b) := by
     rw [card_filter, tops, sum_filter, ← (Equiv.divRight (D.placeOfInt (-ν))).sum_comp]
-    simp +contextual [← sum_filter, lambdaClass, filter_inter, Unique.eq_default,
-      placeClass_of_thick, @eq_comm _ˣ (-1), apply_ite card, div_eq_one, Set.indicator]
+    simp +contextual [lambdaClass, Set.indicator, div_eq_one, ← sum_filter]
+    rw [if_pos (Subsingleton.elim _ _)]
+    split_ifs with h
+    · rw [inter_eq_right.2]
+      intro a ha
+      have hc : IsCoprime ((-(ν : ℤ)) : ℤ) P.N₀ := by
+        rw [isCoprime_comm, ← ZMod.isUnit_intCast_iff_isCoprime]
+        simp [h]
+      have : P.placeClass ⟨_, rfl⟩ (D.placeOfInt (-ν)) = -1 := by
+        ext; rw [Parameters.placeClass_placeOfInt hc]; simp [h]
+      simp [placeClass_of_thick D a ha, this]
+    · have hne : ∀ a ∈ D.thick, P.placeClass ⟨_, rfl⟩ a ≠
+          P.placeClass ⟨_, rfl⟩ (D.placeOfInt (-ν)) := by
+        intro a ha heq
+        rw [placeClass_of_thick D a ha] at heq
+        by_cases hc : IsCoprime ((-(ν : ℤ)) : ℤ) P.N₀
+        · have := congrArg Units.val heq
+          rw [Parameters.placeClass_placeOfInt hc] at this
+          apply h
+          simpa using this.symm
+        · have h1 : D.placeOfInt (-ν) = 1 := by
+            show P.placeOfInt D.s (-ν) = 1
+            unfold Parameters.placeOfInt
+            rw [dif_neg]
+            intro hu
+            apply hc
+            rw [ZMod.isUnit_intCast_iff_isCoprime] at hu
+            exact (hu.of_isCoprime_of_dvd_left (Int.natCast_dvd_natCast.2 (Dvd.intro _ rfl))).symm
+          rw [h1, map_one] at heq
+          have h2 : (2 : ℕ) < P.N₀ := by
+            have := Nat.le_of_dvd (Nat.pos_of_ne_zero (NeZero.ne P.N₀)) P.dvd_N₀
+            omega
+          have : Fact (2 < P.N₀) := ⟨h2⟩
+          exact ZMod.neg_one_ne_one (congrArg Units.val heq)
+      have : (univ.filter fun a => P.placeClass ⟨_, rfl⟩ a =
+          P.placeClass ⟨_, rfl⟩ (D.placeOfInt (-(ν : ℤ)))) ∩ D.thick = ∅ := eq_empty_of_forall_notMem fun a ha => by
+        simp only [mem_inter, mem_filter, mem_univ, true_and] at ha
+        exact hne a ha.2 ha.1
+      rw [this]
+      simp
   -- the prime sums are remainders plus main terms (`primeError_eq_sum`; the constant for modulus
   -- `1` is `-1 - chowlaSelbergConst` by `re_logDerivMean_one`, the one for `N₀` drops out of the
   -- difference)
@@ -144,13 +193,16 @@ lemma Data.short_forms : ∃ q > (0 : ℚ), ∃ B, B = (q : ℂ) • D.projected
     (fun l ↦ ⌊D.allowedLoss l - ite (l ∈ D.nonsplitPrimes)
     (D.gain l) 0⌋) (by grind [N_prime]) (by grind [allowedLoss, Int.floor_zero])
   choose Ψ G S using D.seesaw.choose_spec
-  refine ⟨q, q0, _, rfl, ⟨_, fun φ k l _ _ ↦ ⟨φ.1.2, k.1 l⟩, D.span_short_ramifiedColumns,
+  refine ⟨q, q0, _, rfl, ⟨{φ : D.ramifiedColumns | IsShort D.budget.exp φ.1.1}, fun φ k l _ _ ↦ ⟨φ.1.2, k.1 l⟩, D.span_short_ramifiedColumns,
     fun φ k s σ ↦ (map_smul (D.projectedPoincare s) .. ▸ normSqAt_goodProjTranslate_le
     (S .. ▸ weylNormSq_Bmu_le (B := 2 * log q + D.budget)
     (G 1) (by simpa [two_mul, exp_add, exp_log, q0, sq] using k.2 σ ·) ·)).trans (by
     grw [e, heightPerRow_le, Int.floor_le]
     simp [sub_mul, -mem_filter, -union_singleton]
-    grw [sum_allowedLoss_mul_log_le]; ring; simpa using D.le_of_hasLogBound)⟩, fun t n y h ↦
+    grw [sum_allowedLoss_mul_log_le]; rw [inter_eq_right.2 subset_union_left]
+    have h : D.x ^ 99 + D.f * D.a * D.logB ^ 3 * 5 ≤ D.f * D.a * D.logB ^ 4 :=
+      D.le_of_hasLogBound
+    linarith)⟩, fun t n y h ↦
     ⟨fun l ↦ #t * finrank ℂ D.Column * (_ * log l),
     fun U ↦ by grw [← mul_sum, sum_allowedLoss_mul_log_le], fun l _ ι ϑ c ↦
     (exists_indexDvd_Bmu_divisible (Int.ceil_lt_add_one _)).elim fun n a ↦ a.2.elim fun _ b ↦

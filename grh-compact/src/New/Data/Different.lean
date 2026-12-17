@@ -160,8 +160,12 @@ lemma Parameters.expand_pow_cyclotomic {p N} (h : p.Prime) (e : p ∣ N) k R [Co
 variable {P : Parameters} {s} {ν : ℤ}
 
 lemma Parameters.expand_towerDeg_cyclotomic : expand ℂ (towerDeg s) (cyclotomic P.N₀ ℂ) =
-  cyclotomic (P.N₁ s) ℂ := by erw [expand_mul, expand_pow_cyclotomic,
-  expand_pow_cyclotomic] <;> norm_num <;> grind [Parameters, towerDeg]
+  cyclotomic (P.N₁ s) ℂ := by
+  have h₂ : 2 ∣ P.N₀ := dvd_trans (by decide : 2 ∣ 18480) P.dvd_N₀
+  have h₃ : 3 ∣ P.N₀ := dvd_trans (by decide : 3 ∣ 18480) P.dvd_N₀
+  unfold N₁ towerDeg
+  rw [expand_mul, expand_pow_cyclotomic Nat.prime_two h₂,
+    expand_pow_cyclotomic Nat.prime_three (h₃.mul_right _), mul_assoc, mul_comm (2 ^ s)]
 
 /-- The number of infinite places of E is 3^c 2^s φ(N₀), where 3^c 2^s = `towerDeg` s and φ is
 Euler's totient function. -/
@@ -187,7 +191,9 @@ lemma Parameters.phi_mul v v' x : Φ (v * v') x = Φ v (P.galOfPlace s v' x) := 
     ne])
 
 lemma Parameters.galOfPlace_zeta v : P.galOfPlace s v (P.ζ s) =
-  P.ζ s ^ (P.placeClass dvd_rfl v).1.val := by simp [placeClass, placeMulEquiv, ζ]
+  P.ζ s ^ (P.placeClass dvd_rfl v).1.val := by
+  simpa [placeClass, placeMulEquiv, ζ] using
+    autEquivPow_spec (P.E s) (P.irreducible_cyclotomic s) (P.galOfPlace s v)
 
 /-- For every natural number s, the power 2^(s+1) divides N₁ = 3^c 2^s N₀. -/
 lemma Parameters.two_pow_dvd_N₁ : 2 ^ (s + 1) ∣ P.N₁ s := by grind [Parameters, towerDeg,

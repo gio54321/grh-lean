@@ -90,6 +90,10 @@ end
 
 open Matrix MeasureTheory Fintype Std Weil ExistsContDiffBumpBase
 
+/-- A unit of `ℤ` has norm one when viewed in `ℂ`. -/
+lemma nnNorm_units_int_cast_eq_one (ε : ℤˣ) : ‖((ε : ℤ) : ℂ)‖₊ = 1 := by
+  rcases Int.units_eq_one_or ε with rfl | rfl <;> simp
+
 /-- Exchange with implicit constant: let rk W = rk U + rk V be even, W₁ = ℍ ⊕ X be W plus
 adapted planes, signs add, z, y rapid. For some real C and rapid v, each tame ν has c with I
 = cI′ on partners (Ψ locally constant) and C|c|² = Π(rk V − rk W/2)·`equalRankThetaRatio`(W₁, z);
@@ -105,8 +109,9 @@ lemma exchange_of_partners {E} [Field E] [CMType E] [WeilData E] {n m r p b} [Fi
     c * ∫ h, pairTheta U W γ γ (localDatum U W y Ψ 𝔠.readsAt) (h, g) ∂U.quotMeasure := by
   let f := flipCoords (E := E) (s := s) star_normNegOne_mul_self (t := u) rfl
   have : IsRapidDatum
-    (f.realMap y) := by simpa [IsRapidDatum, weightedNorm, enorm, fun x ↦ (eq_of_forall_ge_iff (by
-    simp [f, flipCoords, starCoordEquiv, ↓pi_nnnorm_le_iff, nnnorm]; tauto) : ‖f.realEquiv
+    (f.realMap y) := by simpa [IsRapidDatum, weightedNorm, eNorm, fun x ↦ (eq_of_forall_ge_iff (by
+    simp [f, flipCoords, starCoordEquiv, ↓pi_nnNorm_le_iff, nnNorm, nnNorm_units_int_cast_eq_one,
+      @forall_comm n]) : ‖f.realEquiv
     x‖₊ = ‖x‖₊), ← (Heisenberg.IsVacuum.measurePreserving_equiv (realHeis 1) (realHeis 1)
     f.vac_realEquiv).lintegral_comp_emb f.realEquiv.measurableEmbedding] using! hy
   obtain ⟨_, w, a, e, -⟩ := exists_rapid_with_realSlice A.symm _ _ (u_smooth _) this
@@ -130,7 +135,8 @@ lemma exchange_of_partners {E} [Field E] [CMType E] [WeilData E] {n m r p b} [Fi
       r.isSchwartzBruhat (h.le_schwartzBruhat (R m P).1)), ← map_smul, Space.smul_name]
     congr!; dsimp; rw [← P.right_mul _ ⟨.scalar _ t, rfl⟩, mul_comm]; congr
     all_goals (try unfold f flipCoords starCoordEquiv); simp [vecToMat, funext_iff, mul_left_comm,
-      star_idem, starRingEnd_apply, Set.conjClosure, ← ext_iff, field, t]
+      star_idem, starRingEnd_apply, Set.conjClosure, ← ext_iff, field, t,
+      open scoped Pointwise in star_star (𝔠.S : Set (FinPlace E))]
   convert congr((rankTwist 𝔠.ν⁻¹ n).1 g.det * $(sub_eq_zero.1
     ((R m P).2.symm.trans ((isPrimitiveMatrix_firstCols σ (one_mem _)).rec fun j ⟨s, i, e⟩ ↦
     (partner_mem_of_stdColDatum h.comp_mul_mem_ker (inf_le_left.trans h.le_schwartzBruhat) m P ((R
@@ -167,7 +173,7 @@ lemma exists_equalRankThetaRatio_value k (hk : card n = 2 * k + 2 * negCount s) 
   let Q := P.comp A
   let Z := stdSpace E Empty
   obtain ⟨o, h₀ | ⟨_, v₁, r₁, h⟩⟩ := (J.isAutomorphic_const 1).mem_rapidFunctions,
-    em' (∃ 𝔠 v, IsRapidDatum v ∧ equalRankThetaRatio Y 𝔠 v ≠ 0)
+    em' (∃ 𝔠 : SplitTameChar E μ, ∃ v, IsRapidDatum v ∧ equalRankThetaRatio Y 𝔠 v ≠ 0)
   simp [equalRankThetaRatio, ne_of_gt, -thetaIntegral] at h₀
   refine (exists_stdExchange_removing_planes J.neg _ ((removePlanes _ Y).symm.comp Q) μ k
     (μ · - k |>.toNat) Z (sumEmpty ..) (sumAssoc ..).symm ?_ ?_).rec fun f ⟨K, a⟩ ↦
@@ -178,8 +184,12 @@ lemma exists_equalRankThetaRatio_value k (hk : card n = 2 * k + 2 * negCount s) 
       rw [IsVacuum.map_eq_integral]
       convert! (θ _ ∘L (pairWeil ..) _ ∘L (integrated _).flip _).integral_comp_comm i
       rw [map_smul, map_smul]
-      convert! congrArg _ (thetaOnRealData_boxProd_eq_mul ..)
-      erw [← heisOp_tmul, tmul_vacElem]) ((thetaLarge_eq_apply_one_of_even_rank P _ ?q R _).trans
+      refine congrArg₂ (fun a b ↦ a • b) ?_ ?_
+      · rfl
+      · refine' Eq.trans (congrArg (thetaOnRealData _ _ _ _ _ _ _) (?e : _ = realBoxProd _ _ _))
+          ((thetaOnRealData_boxProd_eq_mul ..).trans ?r)
+        case e => erw [← heisOp_tmul, tmul_vacElem]
+        case r => rfl) ((thetaLarge_eq_apply_one_of_even_rank P _ ?q R _).trans
       (h₀ _ _ R))) (isRapidDatum_integral (by fun_prop) fun _ ↦ (eq_top_mono
       (lintegral_weightedNorm_smul_le fun y ↦ by grw [weightedNorm_smul, weightedNorm_realHeisOp_le,
       ← ofReal_norm, (thetaOnRealData ..).le_opNorm, Heisenberg.Rep.norm_map,

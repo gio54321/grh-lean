@@ -23,19 +23,75 @@ lemma Space.taylor_line_eq_subst_jetSeries {E n} [Field E] [CMType E] [WeilData 
   Space E n 1} {f} (hf : f ∈ V.finitePart) a v : taylorAtZero (entireTheta f <| a • · • v) =
   (V.jetSeries a f).subst (linearSeries fun _ ↦ v ·) := by
   ext k
-  let L := a • ∑ p, innerSLFlip ℂ (v p) ∘SL .proj p
-  rcases (hasFPowerSeriesAt_iff (p := .ofScalars ℂ _) (z₀ := 0).2
-    (.of_forall fun t ↦ by simpa [mul_pow, mul_assoc, div_eq_inv_mul, mul_left_comm] using
-    hasSum_integral_of_dominated_convergence (μ := realMeasure _) _ (by fun_prop [realVac]) (fun _ ↦
-    .of_forall (by simp; grw [L.le_opNorm ·, norm_apply_le])) (by simp [Summable.mul_right,
-    expSeries_div_summable]) (by simpa [tsum_mul_right, exp_eq_tsum_div, Real.exp_eq_exp_ℝ,
-    mul_assoc] using (integrable_exp_mul_realVac (_ * _)).mul_const _) (.of_forall fun w ↦
-    .mul_right
-    (realVac w * f (realVec w)) (expSeries_div_hasSum_exp (t * L w))))).choose_spec.factorial_smul 1
-    k, (jet_subst_linearSeries (.replicateCol _ v) (.X () ^ k) (V.jetSeries a f)).symm
-  simp_all [entireTheta_eq_integral, L, mul_sum, linSubst, MvPolynomial.X_pow_eq_monomial, ↓map_pow,
+  obtain ⟨L, hL⟩ : ∃ L : (InfinitePlace E × n → ℂ) →L⋆[ℂ] ℂ,
+      L = a • ∑ p, innerSLFlip ℂ (v p) ∘SL .proj p := ⟨_, rfl⟩
+  have key (t : ℂ) : HasSum (fun m : ℕ ↦ t ^ m • ∫ w, realVac w * f (realVec w) *
+      (L w ^ m / (m.factorial : ℂ)) ∂realMeasure (InfinitePlace E × n))
+      (entireTheta f (a • t • v)) := by
+    have hm (m : ℕ) : AEStronglyMeasurable (fun w ↦ realVac w * f (realVec w) *
+        ((t * L w) ^ m / (m.factorial : ℂ))) (realMeasure (InfinitePlace E × n)) := by
+      fun_prop [realVac]
+    have hb (m : ℕ) : ∀ᵐ w ∂realMeasure (InfinitePlace E × n), ‖realVac w * f (realVec w) *
+        ((t * L w) ^ m / (m.factorial : ℂ))‖ ≤ ‖realVac w‖ * (‖V.θ‖ * ‖f‖) *
+        ((‖t‖ * (‖L‖ * ‖w‖)) ^ m / m.factorial) := by
+      refine .of_forall fun w ↦ ?_
+      have h1 : ‖L w‖ ≤ ‖L‖ * ‖w‖ := L.le_opNorm w
+      have h2 : ‖f (realVec w)‖ ≤ ‖V.θ‖ * ‖f‖ := norm_apply_le _ _ _
+      simp only [norm_mul, norm_div, norm_pow, Complex.norm_natCast]
+      gcongr
+    have hs : ∀ᵐ w ∂realMeasure (InfinitePlace E × n), Summable fun m : ℕ ↦
+        ‖realVac w‖ * (‖V.θ‖ * ‖f‖) * ((‖t‖ * (‖L‖ * ‖w‖)) ^ m / m.factorial) :=
+      .of_forall fun w ↦ by simp [Summable.mul_left, expSeries_div_summable]
+    have hi : Integrable (fun w ↦ ∑' m : ℕ, ‖realVac w‖ * (‖V.θ‖ * ‖f‖) *
+        ((‖t‖ * (‖L‖ * ‖w‖)) ^ m / m.factorial)) (realMeasure (InfinitePlace E × n)) := by
+      refine ((integrable_exp_mul_realVac (‖t‖ * ‖L‖)).mul_const (‖V.θ‖ * ‖f‖)).congr
+        (.of_forall fun w ↦ ?_)
+      simp [tsum_mul_left, NormedSpace.exp_eq_tsum_div, Real.exp_eq_exp_ℝ, mul_assoc]
+      ring
+    have hl : ∀ᵐ w ∂realMeasure (InfinitePlace E × n), HasSum (fun m : ℕ ↦ realVac w *
+        f (realVec w) * ((t * L w) ^ m / (m.factorial : ℂ))) (realVac w * f (realVec w) *
+        Complex.exp (t * L w)) :=
+      .of_forall fun w ↦ by
+        simpa [Complex.exp_eq_exp_ℂ] using
+          (NormedSpace.expSeries_div_hasSum_exp (t * L w)).mul_left (realVac w * f (realVec w))
+    have H := hasSum_integral_of_dominated_convergence (μ := realMeasure (InfinitePlace E × n))
+      _ hm hb hs hi hl
+    convert H using 1
+    · funext m
+      rw [smul_eq_mul, ← integral_const_mul]
+      congr 1
+      funext w
+      ring
+    · rw [Space.entireTheta_eq_integral rfl (projReal_of_mem_finitePart hf)]
+      refine integral_congr_ae (.of_forall fun w ↦ ?_)
+      have hLw : t * L w = ∑ p, (a • t • v) p * conj (w p) := by
+        rw [hL]
+        simp [innerSLFlip, Finset.mul_sum]
+        refine Finset.sum_congr rfl fun p _ ↦ ?_
+        ring
+      dsimp only
+      rw [hLw, mul_comm]
+  have H2 : HasFPowerSeriesAt (fun u : ℂ ↦ entireTheta f (a • u • v))
+      (.ofScalars ℂ fun m : ℕ ↦ ∫ w, realVac w * f (realVec w) *
+        (L w ^ m / (m.factorial : ℂ)) ∂realMeasure (InfinitePlace E × n)) 0 :=
+    (hasFPowerSeriesAt_iff).2 (.of_forall fun t ↦ by simpa using key t)
+  have H3 := H2.choose_spec.factorial_smul 1 k
+  have H4 := (jet_subst_linearSeries (.replicateCol _ v) (.X () ^ k) (V.jetSeries a f)).symm
+  clear key H2
+  simp_all [entireTheta_eq_integral, mul_sum, linSubst, MvPolynomial.X_pow_eq_monomial, ↓map_pow,
     mul_assoc, ↓theta_integrated,
     holCoord_eq, iteratedDeriv, mul_left_comm, exp_eq_exp_ℂ, linearSeries]
+  have hk : (k.factorial : ℂ) ≠ 0 := by exact_mod_cast k.factorial_ne_zero
+  have hJ : (∫ w, realVac w * (f (realVec w) * ((∑ i, a * (v i * (starRingEnd ℂ) (w i))) ^ k /
+      (k.factorial : ℂ))) ∂realMeasure (InfinitePlace E × n)) * k.factorial =
+      ∫ w, realVac w * (((∑ i, a * (v i * (starRingEnd ℂ) (w i))) ^ k) * f (realVec w))
+        ∂realMeasure (InfinitePlace E × n) := by
+    rw [← integral_mul_const]
+    congr 1
+    funext w
+    field_simp
+  rw [← H3, mul_div_cancel_left₀ _ hk]
+  exact mul_right_cancel₀ hk ((hJ.trans H4).trans (mul_comm _ _))
 
 variable {P s} {E : Type} {n} [Fintype n] {ε} (V : Space (Parameters.E P s) n ε) [i : V.IsStd]
 

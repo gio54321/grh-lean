@@ -105,3 +105,10 @@ lemma Filling.lintegral_classCutoff_eq_unipCovolume {E} [Field E] [CMType E] [St
     pow_right_comm _ _ 2, pow_succ _ (_ + _), prod_pow_eq_pow_sum, ↓p.measure_preimage, prod_ite,
     (by simp; omega : ∀ k (a : Fin 𝔰.ϱ), k + 2 * (𝔰.ϱ - a) = a.rev + (k + 1 + a.rev) + 1)]
   field
+  rw [measureReal_def, Set.univ_inter, Measure.measure_inv, p.measure_preimage hB.nullMeasurableSet, ← measureReal_def]
+  simp [measureReal_def, Measure.prod_prod, volume_pi_pi, ENNReal.toReal_mul, ENNReal.toReal_prod, hF, hF']
+  simp_rw [← measureReal_def]
+  simp [volume_pi_pi, vF, vF', *, Fintype.card_subtype, card_filter, basisScale, ↓prod_sum_type, ← prod_subtype _ mem_filter_univ,
+    ↓sum_sum_type, prod_filter, filter_lt_eq_Ioi, mul_pow, abs_div, pow_right_comm _ _ 2,
+    pow_succ _ (_ + _), prod_pow_eq_pow_sum, prod_ite]
+  field

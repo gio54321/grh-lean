@@ -63,7 +63,9 @@ lemma Level.floorValues_mul (h : ξ ∈ unitriGroup (a + 1)) : F.floorValues a (
 @[simp] lemma Level.volume_floorValues_ne_zero_ne_top : volume (F.floorValues a x y) ≠ 0 ∧
   volume (F.floorValues a x y) ≠ ∞ := ⟨(isOpen_floorValues.preimage (.prodMk_right (x,
   y))).measure_ne_zero _ ⟨0, 0, by simp [ball_spec]⟩, (((F.ball_spec.2.2.preimage_smul x⁻¹).image
-  (by fun_prop)).measure_ne_top <| measure_mono_top (image_mono fun _ ↦ (subset_closure ·.1.1)) ·)⟩
+  (f := (· (eStar a))) (by fun_prop)).measure_ne_top <| measure_mono_top (by
+    apply Set.image_mono
+    exact fun _ h ↦ subset_closure h.1.1) ·)⟩
 
 lemma Level.floorWeight_succ : F.floorWeight (a + 1) x y =
   F.floorWeight a x y * volume (F.floorValues a x y) ^ F.volumeExponent := by
@@ -94,7 +96,7 @@ lemma measurableSet_vecsOfSize {n} [Fintype n] :
 
 lemma mem_vecsOfSize_of_floorBasis_mulVec {x} (h : F.floorBasis b *ᵥ x ∈ Γ.vecsOfSize j) :
   x ∈ Γ.vecsOfSize (j + 4) := by
-  have := ((by simp [HasMatSize, floorBasis, mul_apply, -ite_mul, sum_boole_mul, -star_sum,
+  have := ((by simp [HasMatSize, floorBasis, Matrix.mul_apply, -ite_mul, sum_boole_mul, -star_sum,
     Γ.data_mem_ofSize.2.1 _] : Γ.HasMatSize 1 (F.floorBasis b)ᴴ).mul Γ.gram_mem_ofSize.1).mulVec h
   simp_all +arith [gram_floorBasis, dotProduct]
 

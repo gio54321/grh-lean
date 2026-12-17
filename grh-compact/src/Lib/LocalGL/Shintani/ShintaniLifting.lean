@@ -186,7 +186,7 @@ lemma shintani_lift_labelChar (hp : (finrank k k').Prime) T [IsFaithfulMulChar K
     simpa [aeval_def]), rankInner_labelChar_mul_constOne T hL h1
   refine rankPart_labelChar T M ▸ rankPart_labelChar T hL ▸ .rankPart_of_descendsTo ⟨_,
     ((IsLabel.isIrrChar_labelChar T (by simpa)).extend_semidirect (fun σ g
-    ↦ by erw [labelChar_gal_map T σ M]; congr with; simp) l
+    ↦ by erw [labelChar_gal_map T σ M]; congr 1; rw [Polynomial.map_map]; congr 1; ext; simp) l
     (by grind [isClassFunction_of_mem_virtualChars l, Nat.card_fin,
     o.card_mul_classInner hp]) (N - 1) ?_).1.mem_virtualChars, by simpa +contextual [DescendsTo,
     DescendsOnCoset, fixed_eq_range_iff_ne_one, *] using o, by simp⟩

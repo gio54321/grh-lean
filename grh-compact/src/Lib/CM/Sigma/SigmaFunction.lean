@@ -24,12 +24,16 @@ type (nB, χⁿ) have no common zero. -/
 lemma IsAppellHumbert.exists_apply_ne_zero {L : Submodule ℤ V} [IsFullRankLattice L] {B :
   LatticeForm L} {χ : V → ℂ} (hB : IsAppellHumbert B χ)
   [IsPosRiemann B] z : ∀ n > 1, ∃ f ∈ (n • B).thetaSpace (χ ^ n), f z ≠ 0
-  | n + 2, _ => hB.exists_theta_ne_zero.rec fun _ ⟨k@⟨_, _⟩, hs⟩ ↦ not_subset.1 fun h ↦ hs (((
-add_left_surjective z).comp ((MulAction.surjective₀ (by norm_cast : -(n + 1 : ℝ) ≠ 0)).comp
-(add_left_surjective (-z)))).injective_comp_right (eq_zero_of_entire_mul_eq_zero k.1 (by fun_prop)
-    (funext fun a ↦ by simpa [thetaShift_apply] using
-    (h ((mul (thetaShift_mem (pow k n.succ) (-z + a)) (thetaShift_mem k _)).imp_right (by
-    simp [exp_neg, field, succ_nsmul, mul_add, add_mul, exp_add, pow_succ]))).symm) hs))
+  | n + 2, _ => by
+    letI : IsAppellHumbert B χ := hB
+    exact (IsAppellHumbert.exists_theta_ne_zero (B := B) (χ := χ)).rec fun _ ⟨k@⟨_, _⟩, hs⟩ ↦
+      not_subset.1 (show ¬ ((↑(((n + 2) • B).thetaSpace (χ ^ (n + 2))) : Set (V → ℂ)) ⊆
+        {f | f z = 0}) from fun h ↦ hs (((add_left_surjective z).comp
+        ((MulAction.surjective₀ (by norm_cast : -(n + 1 : ℝ) ≠ 0)).comp
+        (add_left_surjective (-z)))).injective_comp_right (eq_zero_of_entire_mul_eq_zero k.1
+        (by fun_prop) (funext fun a ↦ by simpa [thetaShift_apply] using
+        (h ((mul (thetaShift_mem (pow k n.succ) (-z + a)) (thetaShift_mem k _)).imp_right (by
+        simp [exp_neg, field, succ_nsmul, mul_add, add_mul, exp_add, pow_succ]))).symm) hs)))
 
 lemma PeriodPair.eq_of_eq_off_lattice t (h : ∀ z, z + t ∉ L.lattice → f z = g z) (k : Differentiable
   ℂ fun z ↦ (f z, g z) := by fun_prop) : ∀ z, f z = g z := ((countable_range (L.lattice.subtype · -

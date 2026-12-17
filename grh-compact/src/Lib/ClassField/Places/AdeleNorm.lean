@@ -30,7 +30,7 @@ attribute [local simp] WithZero.exp_neg
 lemma exists_idele_divisor_hom : ∃ d : _ →* _ˣ, (∀ a w, v (a.1 w) ≤ 1 ↔ 0 ≤ count K w (d a)) ∧
   d.ker = idelesUnitOff ∅ ∧ (∀ v, d (locIdele v (uniformizer v)) = mk0 K ⟨v.1, by simp [ne_bot]⟩) ∧
   ∀ x, d (principalIdele x) = toPrincipalIdeal _ K x := by
-  choose d hd using fun a : (𝔸f K)ˣ ↦ (⟨.mk0 _ (by simp [finprod_ne_zero, zpow_ne_zero, ne_bot]),
+  choose d hd using fun a : (𝔸f K)ˣ ↦ (⟨.mk0 _ (by apply finprod_ne_zero; intro i; apply zpow_ne_zero; simp [ne_bot]),
     (count_finprod K · _ (.mono (finite_idele_val_ne_one a) (by aesop)))⟩ :
     ∃ I, ∀ w, count K w (Units.val I) = -log (v (a.1 w)))
   refine ⟨.mk' d ?_, ?_, Subgroup.ext ?_, .symm ⟨?_, ?_⟩⟩ <;> simp_all [count_mul, count_one,

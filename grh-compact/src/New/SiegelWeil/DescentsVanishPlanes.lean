@@ -23,7 +23,8 @@ lemma eq_zero_of_heckePolyOp_eq_zero {F w X} (hw : w.IsSplit) (hK : F ∈ spheri
     ↦ _) ·) <;> simp [funext_iff, heckePolyCoeff, heckePolyOp_eq_sum hw hK, -Prod.forall] at *
   norm_cast at *; grw [P, card_ResField, prod_one_add_le_exp_sum _ (by bound), ← lt_log_iff_exp_lt
     two_pos, ← sum_mul, ← log_two_gt_d9, ← Nat.cast_sum, Nat.geomSum_lt w.one_lt_q fun _ ↦
-    mem_range.1, pow_succ, ← Nat.mul_le_mul_left _ w.one_lt_q] at *; grind
+    mem_range.1, pow_succ, ← Nat.mul_le_mul_left _ w.one_lt_q] at *
+  · norm_num [Nat.succ_eq_add_one] at hX ⊢; linarith
   simpa [h, r, two_mul, le_sub_iff_add_le] using norm_sum_le (univ.erase ⊥) fun U ↦
     heckePolyCoeff X U * F (g / r ⊥ * r U)
 

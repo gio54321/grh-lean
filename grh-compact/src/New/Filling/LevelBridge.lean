@@ -27,7 +27,7 @@ attribute [local aesop simp] selfDualChar gIdele splitGram middleGram latMiddleG
   besselLatticeBasis FI.level
 
 lemma map_splitGram_latMiddle : (S.latMiddle R).splitGram.map f =
-  (S.latMiddle _).splitGram := by aesop
+  (S.latMiddle _).splitGram := by aesop <;> ext <;> simp +contextual [Function.swap, apply_ite]
 
 lemma _root_.Membership.mem.map_mem_unitriangularOn {r h} {H : Subgroup (GL 𝔰.BesselIndex _)} {γ} :
     γ ∈ (agreeWithOneOn r _ h).subgroupOf H → .map f γ.1 ∈ agreeWithOneOn r _ h := by aesop
@@ -70,7 +70,7 @@ lemma termsOver.inv : γ ∈ S.termsOver c s c' → γ⁻¹ ∈ S.termsOver c' s
 
 @[local simp] lemma simpleRootSum_adelicToFin : simpleRootSum (S.adelicToFin u) =
   (simpleRootSum u).2 := by
-  simp [-sum_add_distrib, simpleRootSum, snd_sum, adelicToFin, besselLatticeBasis, mul_apply,
+  simp [-sum_add_distrib, simpleRootSum, snd_sum, adelicToFin, besselLatticeBasis, Matrix.mul_apply,
     U.map]; congr with a
   refine a.succ.lastCases ?_ ?_ <;> simp
 

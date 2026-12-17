@@ -23,8 +23,8 @@ lemma eventually_mem_formSpan_of_mul_pow [CommRing F] [Algebra k F] (x : ι → 
     n ∈ T n.pred)}, by simp_all [add_mul, add_mem]⟩, by simp⟩, fun q p h ↦ by
     apply q.induction_on <;> (try rintro _ _ _ ⟨⟩) <;>
     simp_all [φ, mul_right_comm _ _ p, ← mul_assoc, add_mul, add_mem, smul_mem, C_mul']⟩
-  mem_atTop_sets.2 ((WellFoundedGT.monotone_chain_condition ⟨I, fun _ _ _ _ ↦
-    forall_imp (by lia)⟩).imp fun c hc D e f ↦ by
+  mem_atTop_sets.2 ((WellFoundedGT.monotone_chain_condition ⟨I, fun _ _ h _ hp n ↦
+    ⟨(hp n).1, fun hn ↦ (hp n).2 (lt_of_le_of_lt h hn)⟩⟩).imp fun c hc D e f ↦ by
   choose N h
   induction' N using WellFoundedLT.fix with N ih generalizing D f
   have H j : f * x j ∈ T D.succ := by

@@ -32,7 +32,10 @@ lemma exists_eventually_no_eigenvalue_one {T : AbsGal D → Matrix n n (PadicAlg
   (4 * card n + 2), ‖y ^ j - 1‖ = 1) : ∃ i, ∀ᶠ φ in nhds (δ i), 1 ≤ ‖(T φ).charpoly.eval 1‖ := by
   by_contra! a
   simp_rw [eval_charpoly, ← mem_ball_zero_iff] at a
-  have (i : Fin (card n + 1)) H := a i ((isClosed_ball ..).preimage_of_continuous.compl_mem_nhds
+  have hc : Continuous fun x ↦ ((scalar n 1 : Matrix n n (PadicAlgCl ℓ)) - T x).det :=
+    (continuous_const.sub c).matrix_det
+  have hcl := (isClosed_ball (0:PadicAlgCl ℓ) 1).preimage hc
+  have (i : Fin (card n + 1)) H := a i (hcl.compl_mem_nhds
     (by simpa [h] using! ((congrArg valuation (det_aeval_neg_eq_prod_roots (-A)
     (1 - y ^ i.1 • .X))).trans (map_multiset_prod ..)).trans_ge (Multiset.one_le_prod H)))
   choose z μ m H using by simpa using this
@@ -67,8 +70,8 @@ u(σ) ≡ S·∏_{i<n−r}(X − cyc(σ)^{−i}) with ‖S(1)‖ ≥ 1, the resc
 ∏_{i<n−r}(X − q^i)·T, and ιT divides an integral e with e(1) = 1. -/
 lemma eventually_heckePoly_eq_string_mul (z : ∀ g i, ‖(normalisedRep O x.galRep g).1.charpoly.coeff
   i‖ ≤ 1) : ∀ᶠ y in mostFrobenii _, ∀ S, 1 ≤ ‖eval 1 S‖ → (∀ i, ‖(normalisedRep O x.galRep
-  y.frob).1.charpoly.coeff i - coeff (S * ∏ i ∈ .range O.rankDiff, (X
-  - C (cycInv ℓ _ _ y.frob ^ i))) i‖ < 1) → ∃ e, HasRootString (x.heckePolyAt y.w) (.map (algebraMap
+  y.frob).1.charpoly.coeff i - (S * ∏ i ∈ .range O.rankDiff, (X
+  - C (cycInv ℓ _ _ y.frob ^ i))).coeff i‖ < 1) → ∃ e, HasRootString (x.heckePolyAt y.w) (.map (algebraMap
   EllAdicIntegers _) e) y.w.q (ιℓ.symm (chiOneInv O y.frob).1)⁻¹ O.rankDiff ∧ e.eval 1 = 1 := by
   filter_upwards [(x.attached_galRep hf h₀).2.2.2 _ one_half_pos, eventually_mostFrobenii
     ((x.isEigenform hf h₀).2.and (eventually_notMem_star_notMem ℓ ∅))] with w a ⟨k, _, _, l⟩ _ b e

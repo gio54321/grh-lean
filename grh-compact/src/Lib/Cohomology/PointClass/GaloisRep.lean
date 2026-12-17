@@ -102,8 +102,9 @@ lemma linearIndepOn_hodgeTateMap_pointClass {p k} [Field k] [EmbeddedInQpBar p k
     U.nonempty_basis_kaehler.some⟩,
     not_forall.1 (funext.mt q), exists_homogenization (Λ 0).2 (F.eval₂ (bind₁ (Λ ·.succ)).1 b) .refl
   let Q := projSpace.affinePoint (A := of k k) 0 q
-  let Γ : Subfunctor (_ ⊗ projSpace k d) := ⟨fun _ x ↦ ∃ v h, IsUnimodCoords L x.1 v ∧ x.2 =
-    projSpace.mk (evalForms Λ v) h,
+  let Γ : Subfunctor (_ ⊗ projSpace k d) := ⟨fun (A : CommAlg k) ↦ {x :
+    (algPointsOf k R Y).obj A × (projSpace k d).obj A | ∃ v h, IsUnimodCoords L x.1 v ∧ x.2 =
+    projSpace.mk (evalForms Λ v) h},
     fun φ _ ⟨v, _, a, e⟩ ↦ ⟨φ ∘ v, evalForms_map Λ φ.1 _ ▸ ⟨_, a.comp φ, congrArg _ e⟩⟩⟩
   let π := Γ.ι ≫ fst ..
   have : Mono π := mono_of_app_injective (by
@@ -215,6 +216,7 @@ open Matrix Module ellAdicCohom LinearMap Flat Filter IsEigenQuotient ModuleCat.
 attribute [local simp] Model.cosetSum cosetFn smul_sum baseChange_comp
   ValuationSubring.valuation_eq_one_iff
 
+set_option synthInstance.maxHeartbeats 100000
 /-- For a model of neat level over a localisation of O_E where safe primes survive, σ : ℂ ≅
 ℚ̄_ℓ, and J supported at σ|E, in weights where θ occurs, some continuous ρ : Gal(Ω/E) →
 GL_N(ℚ̄_ℓ) satisfies `SphericalClause` at each safe w, with jumps including J and the
@@ -283,3 +285,5 @@ lemma Model.exists_galois_rep {E} [Field E] [CMBase E] {a d₀} [HasQuadSubfield
     simpa [← baseChange_eq_lTensor, e, sum_filter, sum_comm, (finrank_le _).trans_eq,
       ↓LinearMap.sum_apply] using! congr($((isCrystalline_and_linearFrob_rel E hR _ _ _ _ _ (C
       (o.eq_pow_of_isFrob (_root_.map_inv he.toGp _ ▸ he.isFrob_iff.2 hs))) fun _ ↦ o.pow _).2) y))
+
+set_option synthInstance.maxHeartbeats 20000

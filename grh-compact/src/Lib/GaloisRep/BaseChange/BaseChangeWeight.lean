@@ -27,7 +27,7 @@ lemma IsStep.isNormRoot_of_one_side {μ} (hμ : IsStep E' μ) {B T} (e : B = pla
   IsNormRoot n (adeleMap σ) p (idem B) (normKer _ μ) P z ∧ ∀ γ a : Gf E' n, IsRootQuotient γ
   (idem B • z) a → ∀ u, .below E u ∈ T → a.atPlace u = aeval (γ.atPlace u).1 (z.map (evalAt u)) :=
   have I (u : FinPlace E') S := (evalAt_apply ..).trans (idem_apply S u)
-  ⟨⟨by ext : 2; simp_all [← evalAt_apply, ← coeff_map]; grind, by
+  ⟨⟨by ext : 3; simp_all [← evalAt_apply, ← coeff_map]; grind, by
   rintro g rfl
   have N : (twistedNorm (.map (adeleMap σ)) p z).aeval g.1.1 = cutGL (idem_mul_self (.below E ⁻¹'
     T)) g.1 := matrix_ext_evalAt fun u ↦ if a : _ then (N u a).elim (by simp_all [sub_eq_iff_eq_add,
@@ -157,5 +157,8 @@ lemma exists_twisted_weightRep_trace (hσ : σ ≠ 1) [hp : Fact (finrank E E').
   simp [LinearMap.ext (g := toLin' _) (stdSpace_weightRep_apply γ), G, j, U.map, weylRep,
     Units.smul_def, comp_def]
   simp [*, twistedNorm, ← h]
-  refine k.rec ?_ ?_ δ (G 0 δ) <;> intros <;> simp [reindex_equiv (consEquiv _), ← mul_assoc,
-    mul_apply, sum_mul, Fintype.sum_prod_type_right, prod_univ_succ, *, univ_eq_empty] <;> rfl)
+  generalize hM : G 0 δ = M
+  clear hM
+  clear * - G ω k δ M
+  induction k generalizing δ M <;> intros <;> simp [reindex_equiv (consEquiv _), ← mul_assoc,
+    Matrix.mul_apply, sum_mul, Fintype.sum_prod_type_right, prod_univ_succ, *, univ_eq_empty] <;> rfl)

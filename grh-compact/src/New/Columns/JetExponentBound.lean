@@ -172,7 +172,7 @@ lemma Data.le_jetExponent (hj : j < D.m) (H : D.IsSmallNonsplit p) ev :
   rw [gain, mul_div_cancel_left₀ _ (mod_cast by lia), jetExponent, mul_div_assoc]; set N :=
     boxes D.κ _
   generalize v : (D.a / p / _ : ℝ) = u; have z : N = #D.tops * D.a + ∑ σ, (D.lowBoxes j σ : ℝ) := by
-    simp [N, lowBoxes, sum_ite, filter_ne', (by grind [n] : 1 < D.n (j + 1))]; simp [κ]
+    simp [N, lowBoxes, sum_ite, filter_ne', (by grind [n] : 1 < D.n (j + 1))]; simp [κ, Finset.univ_inter]
   have ⟨h3, _⟩ : D.x ^ 60 ≤ u ∧ 0 ≤ u := by grw [← v, H.1]; use D.le_of_hasLogBound; bound
   grw [h3.trans' (D.le_of_hasLogBound (F := D.n _ ^ 3)), ← show 5 * p.log N + 5 ≤ D.logB ^ 2 by
     grw [N.le_succ, natLog_le_logb, logb, ← o, ← one_sub_inv_le_log_of_pos, cast_succ, z, (hs
@@ -186,7 +186,7 @@ lemma Data.le_jetExponent (hj : j < D.m) (H : D.IsSmallNonsplit p) ev :
     (ite (σ ∈ D.tops ∩ ev) (D.a / D.x₁) 0))) ((hasSum_live_inv_pow H.2 (D.κ σ 1 + D.lowBoxes j
     σ)).add ((hasSum_live_inv_pow H.2 D.a).summable.indicator {e | D.IsCollision p ev σ e}).hasSum)
   have : 0 ≤ 4 * D.f * u * (p.log N + 1) + D.collisionSum p ev := by rw [collisionSum]; positivity
-  obtain ⟨_, h⟩ | ⟨_, h | h⟩ := chiK_cases P.d p <;> simp +contextual [sum_filter, ← mul_sum,
+  obtain ⟨_, h⟩ | ⟨_, h | h⟩ := chiK_cases P.d p <;> simp +contextual [Finset.univ_inter, sum_filter, ← mul_sum,
     IsCollision, collisionSum, h, forcedPart, κ, z, @sum_comm ℕ, localAsk, ← sum_mul, -mem_inter,
     Set.indicator, IsSmallNonsplit] at * <;> linarith
   simp [couplingCount, ↓← lowColumns.eq_1, ↓← lowBoxes.eq_1, add_div, ite_div, ite_and,
@@ -196,12 +196,44 @@ lemma Data.le_jetExponent (hj : j < D.m) (H : D.IsSmallNonsplit p) ev :
   have (τ) (_ : τ ∉ D.thick) :=
     (hs τ).2.2.trans (.trans (by simpa [nominalWeight, *] using D.le_of_hasLogBound) v.le)
   grind +splitImp [tops, placeClass_of_thick, @ne_d_of_placeClass_eq _ D p 0 σ]
-  have : e = 0 → D.a / D.x₁ ≤ D.a / p ^ e.succ := by bound
+  have : e = 0 → D.a / D.x₁ ≤ D.a / p ^ e.succ := by
+    intro he; subst e; simp
+    exact div_le_div_of_nonneg_left (Nat.cast_nonneg _) (by exact_mod_cast q.1.pos) H.1.le
+  have hu0 : 0 ≤ u := (pow_nonneg (Real.exp_pos D.logX).le 60).trans h3
+  have hp0 : (p : ℝ) ≠ 0 := by exact_mod_cast q.1.ne_zero
+  have hpowpos : 0 < (p : ℝ) ^ e.succ := pow_pos (by exact_mod_cast q.1.pos) _
+  have hpow : (p : ℝ) ^ e.succ ≠ 0 := hpowpos.ne'
+  have hm0 : (D.m : ℝ) ≠ 0 := by exact_mod_cast (by omega : D.m ≠ 0)
+  have hx0 : Real.exp D.logX ≠ 0 := Real.exp_ne_zero _
+  have hk : (1 : ℝ) ≤ D.k := by exact_mod_cast D.k_pos
+  have hn : D.nominalWeight σ' ≤ D.k * D.nominalWeight σ' :=
+    le_mul_of_one_le_left (nominalWeight_nonneg D σ') hk
+  have hσ0 := nominalWeight_nonneg D σ
+  have hσ'0 := nominalWeight_nonneg D σ'
   have d := monotone_div_right_of_nonneg (α := ℝ) (p ^ e.succ).cast_nonneg
-  grind [d D.a.cast_nonneg, min_le_left, min_le_right, nominalWeight_nonneg, d (hs σ).1,
-    D.nominalWeight_mem_Icc σ', d (D.lowBoxes j σ).cast_nonneg,
-    (by bound : 0 ≤ D.k * D.nominalWeight σ'), show D.lowColumns _ σ /
-    p ^ e.succ ≤ u by grw [← v, (hs σ).2.1, div_right_comm]; gcongr; use D.le_of_hasLogBound; bound]
+  have hlo0 : D.a / D.x₁ ≤ D.nominalWeight σ' := (D.nominalWeight_mem_Icc σ').1
+  have hlo : D.a / D.x₁ ≤ D.k * D.nominalWeight σ' :=
+    hlo0.trans hn
+  have hdiv : D.k * (D.nominalWeight σ / (p : ℝ) ^ e.succ) ≤
+      (D.lowBoxes j σ : ℝ) / (p : ℝ) ^ e.succ := by
+    simpa [div_eq_mul_inv, mul_assoc] using d (hs σ).1
+  generalize hσ : σ' = τ at *
+  have hbσ' : (D.lowBoxes j τ : ℝ) ≤ D.k * D.nominalWeight τ + u :=
+    by linarith only [(hs τ).2.2, h3]
+  have hcσ' : (D.lowColumns j τ : ℝ) ≤ D.nominalWeight τ + u :=
+    by linarith only [(hs τ).2.1, h3]
+  have hcol : D.lowColumns j σ / (p : ℝ) ^ e.succ ≤ u := by
+    grw [← v, (hs σ).2.1, div_right_comm]
+    gcongr
+    · exact D.le_of_hasLogBound
+    · exact le_self_pow₀ (by exact_mod_cast q.1.one_le) (by simp)
+  have ha0 : (0 : ℝ) ≤ D.a / (p : ℝ) ^ e.succ := div_nonneg (Nat.cast_nonneg _) hpowpos.le
+  have hb0 : (0 : ℝ) ≤ (D.lowBoxes j σ : ℝ) / (p : ℝ) ^ e.succ :=
+    div_nonneg (Nat.cast_nonneg _) hpowpos.le
+  simp only [h, if_true, mul_sub, ← mul_assoc]
+  clear * - h this hdiv h3 hu0 hlo0 hlo hσ0 hσ'0 hn hk hbσ' hcσ' hcol ha0 hb0 hp0 hpowpos hpow hm0 hx0
+  simp only [div_eq_mul_inv, Data.x₁, Data.placeOfInt, Nat.succ_eq_add_one] at *
+  grind only [min_le_left, min_le_right]
 
 /-- For marked Λ and j < m: #Λ·δ_p + 𝔯·∑_σ `Data.lowColumns` j σ ≤ loss(p)/m + #(even tops)·a/x₁,
 the sum over the even places σ (those inducing a prime in Λ), with δ_p = `Data.deltaP` p. -/

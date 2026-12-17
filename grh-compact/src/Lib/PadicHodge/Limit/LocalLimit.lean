@@ -39,8 +39,11 @@ lemma local_clauses_of_trace_limit {ℓ} [ThePrime ℓ] [PadicIso ℓ] {E m I : 
   have B {b c} (H : W b c) η hη := (tendstoUniformly_iff.1 H η hη).mono fun n h y ↦ show
     b * (groupRingHom ⟨r⟩ y).trace - ∑ x, (a * c) n x * (groupRingHom _ y).trace ∈ ball 0 η by
     simpa [lift_apply, Finsupp.sum, mul_sum, univ.sum_comm, smul_sub, smul_sum, -mem_ball] using!
-      sum_mem (S := ball_openAddSubgroup _ hη) fun g _ ↦ balanced_ball_zero.smul_mem
-      (y.coeff g).2 (mem_ball_zero_iff.2 (mem_ball_iff_norm.1 (h g)))
+      sum_mem (S := ball_openAddSubgroup _ hη) (t := y.coeff.support)
+      (f := fun g ↦ y.coeff g • (b * (r g).1.trace - ∑ x, (a * c) n x * ((ρ n x).rep g).1.trace)) fun g _ ↦ by
+        change _ ∈ ball 0 η
+        exact balanced_ball_zero.smul_mem
+          (y.coeff g).2 (mem_ball_zero_iff.2 (mem_ball_iff_norm.1 (h g)))
   -- a linear relation that holds in all `ρ θ x` holds in `r`
   have Z S {b c : ℕ → _} (H : ∀ {l}, W (b l) (c l)) (y : ∀ _ _, _) (h : ∀ θ x, ∑ l ∈ S, c l θ x •
       groupRingHom (ρ θ x) _ = 0) {M} (e : ∀ θ, M = ∑ l ∈ S, b l • groupRingHom ⟨r⟩ (y θ l)) :

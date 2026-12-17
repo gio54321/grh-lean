@@ -63,8 +63,9 @@ under right translation. -/
 @[simp] lemma Kernel.integrand_mem_smoothInvariants Φ (φ : AlgForm n κ e) h : (fun g ↦
   k.jetMatrix (k.ω (g, h) Φ) (φ.1 g)) ∈ smoothInvariants stdRatPoints :=
   ⟨fun _ ⟨γ, e⟩ g ↦ by simpa [← e, φ.2.2 _] using k.3 γ 1 (k.ω (g, h) Φ) _,
-  (_ ⊓ comap (.inl ..) (rightStab (k.ω · Φ))).isOpen_mono (fun _ ↦ by
-  simp_all [-map_mul]) (.and φ.2.1 ((k.4 Φ).preimage (.prodMk_left 1)))⟩
+  have hφ : IsOpen ((rightStab φ.1 : Subgroup (Gf E n)) : Set (Gf E n)) := φ.2.1
+  (rightStab φ.1 ⊓ comap (.inl ..) (rightStab (k.ω · Φ))).isOpen_mono (fun _ ↦ by
+  simp_all [-map_mul]) (hφ.inter ((k.4 Φ).preimage (.prodMk_left 1)))⟩
 
 variable [IsLevel K]
 
@@ -115,7 +116,14 @@ lemma realPairWeil_schurCoeffPoly {ea} x y (A : WeylIndex n' κ → ℂ) (ξ : W
     conjWeylRep, weylRep, -map_inv, mul_smul, coe_map_conj_inv_eq_transpose,
     Units.smul_def, -val_map_apply, _root_.zpow_add, -det_transpose,
     -map_smul, h, dotProduct_mulVec, ← by simpa [schurDetExp, l] using schur_mul_right h (R := ℂ)]
-  simp [vecMul_smul, field, ← submatrix_id_id (_ * _), submatrix, mul_apply, mul_sum, mul_comm]
+  simp [vecMul_smul, field, mul_comm]
+  left; congr! 4 with τ
+  ext x1 x2
+  rw [of_apply, Matrix.mul_apply]
+  refine sum_congr rfl fun j _ => ?_
+  rw [Matrix.mul_apply, mul_sum]
+  refine sum_congr rfl fun k _ => ?_
+  simp only [of_apply, transpose_apply]; ring
 
 seal Finset.univ Finset.sum Finset.prod in
 /-- Let κ satisfy `IsLiftWeight`. For f in 𝒮(Hom(I_n, I_n′)), the matrix of jets of the scaled

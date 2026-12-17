@@ -50,7 +50,7 @@ lemma cycPowDirichlet_smul (H : (cycCharMod Ω (N * m) g).1 = a) {M} [AddCommGro
   {x : M} (hx : m • x = 0) : (cycPowDirichlet l e ψ g).1 • x = (a ^ e * ψ a) • x :=
   (_root_.map_dvd (algebraMap _ O) (((PadicInt.unitCoeff_spec (ne (m : ℤ_[l]))).dvd.trans (by
   simpa [PadicInt.valuation] using (pow_dvd_cycChar_sub_iff _).2 (cycCharMod_eq_of_dvd
-    (.mul_left pow_padicValNat_dvd N) H))).trans (sub_dvd_pow_sub_pow ..))).rec fun b h ↦ by
+    (.mul_left (pow_padicValNat_dvd _ _) N) H))).trans (sub_dvd_pow_sub_pow ..))).rec fun b h ↦ by
   linear_combination (norm := (simp [cycPowDirichlet,
     cycCharMod_eq_of_dvd _ H]; module)) ψ a • (h • x + b • hx)
 

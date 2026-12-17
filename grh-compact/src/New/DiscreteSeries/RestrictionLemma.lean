@@ -140,8 +140,9 @@ lemma IsTwoFactor.laplace_method {n m X S} [Fintype n] [Fintype m] [Fintype X] [
   m) ^ 2 * β.log) ^ 3 ≤ h) (hj : IsProperMap (j · |>.1)) (hj' : Continuous (j · |>.2)) (lip :
   ∀ s, ‖(subOnePair j s).1‖ ≤ 1 → ‖(j s).2.1.1‖ ≤ β + 1) : ν.real {s | ‖(subOnePair j s).1‖ ≤ 1} ≤
   β ^ (20 * (card n + card m) ^ 2) * ‖∫ s, l.laplaceIntegrand k j φ s ∂ν‖ := by
-  obtain ⟨b : 16 ≤ β, a : 1 ≤ β.log⟩ := by bound,
-    by grind [le_log_iff_exp_le, exp_one_lt_d9], hj.1, one_le_cast_card n, one_le_cast_card m
+  have b : 16 ≤ β := by bound
+  have a : 1 ≤ β.log := (Real.le_log_iff_exp_le (by linarith)).2 (by linarith [Real.exp_one_lt_d9])
+  have := hj.1; have := one_le_cast_card n; have := one_le_cast_card m
   have hb := measure_ball_le_covering ν ((U.sum (signMatrix_sum ..)).comp j) 1 (by bound :
     _ ≤ 200 * β ^ 5) (by bound : _ ≤ β + 1) (by field; nlinarith : _ ≤ β ^ 8)
   simp [U.sum, ← fromBlocks_one', sub_eq_add_neg, fromBlocks_neg, fromBlocks_add,
@@ -186,7 +187,12 @@ lemma IsTwoFactor.laplace_method {n m X S} [Fintype n] [Fintype m] [Fintype X] [
     integral_const_mul, integral_re T, hw, ← ENNReal.ofReal_mul, RCLike.re_le_norm, (?_ : _ ^ _ ≤
     β ^ (20 * N) / 16), ← mul_assoc (16 * _), (?_ : _ * 16 ^ _ ≤ (β ^ (20 * N))⁻¹)] at hb
   have := ENNReal.toReal_le_of_le_ofReal (by bound)
-    (hb.trans' (ν.mono (⟨by grw [norm_le_insert' _ 1]; simp; bound, lip · ·⟩)))
+    (hb.trans' (ν.mono (show {s : S | ‖(subOnePair j s).1‖ ≤ 1} ⊆ _ from by
+      intro s hs
+      have h1 := hs
+      simp only [Set.mem_ofPred_eq] at h1
+      show _ ∧ _
+      exact ⟨by grw [norm_le_insert' _ 1, h1]; simp; linarith, lip s hs⟩)))
   field_simp at this; linarith!
   all_goals (repeat grw [b]); simp [field, ← pow_add, ← pow_mul, ← pow_succ, ← pow_succ']
     <;> bound [N.pos_of_neZero]
@@ -220,7 +226,7 @@ lemma IsSteep.exists_isTwoFactor_restriction {n X} [Fintype n] [Fintype X] {ε B
       (.trans (by simp [mul_sum, eval_nodal]; grind) congr(d a * d b * $((hc (nodal (disjSum
       (Finset.univ.erase a) (Finset.univ.erase b)) (x <| .castAdd _ <| ·.elim id id))
       (by simp [-Nat.cast_add])).symm.trans (.trans (congrArg _ (by simp)) nodal_monic))))))
-    simp [↓(reindex_equiv e').1, mul_apply, reindex_equiv e, signMatrix, H'.sign_inl, H'.sign_inr,
+    simp [↓(reindex_equiv e').1, Matrix.mul_apply, reindex_equiv e, signMatrix, H'.sign_inl, H'.sign_inr,
       Matrix.diagonal, f,
       H.sign_inl, H.sign_inr, pow_add, apply_ite, *] at k ⊢; grind [neg_one_pow_eq_ite]))
   ⟨ω, by
@@ -237,7 +243,7 @@ lemma IsSteep.exists_isTwoFactor_restriction {n X} [Fintype n] [Fintype X] {ε B
   · rw [HCParam.phase, A, trace_mul_cycle', ← mul_assoc, ← fromRows_toRows (ω.1.1 * _),
       ((Matrix.reindex e e').symm.injective (Matrix.ext ?_) : toRows₁ _ = fromCols (intDiagonal
       l.lowestKType) (replicateCol Unit (ofReal ∘ (0 ⊕ᵥ -r (.castAdd _) Finset.univ ∘ .natAdd _) ∘
-      e.symm)) * ω.1.1)] <;> simp [Matrix.mul_assoc, trace, mul_apply, Matrix.diagonal]
+      e.symm)) * ω.1.1)] <;> simp [Matrix.mul_assoc, trace, Matrix.mul_apply, Matrix.diagonal]
     simp +zetaDelta [H.weight_eq_zero, H'.weight_eq_zero]; grind [mul_prod_erase]
   erw [A, hs, mul_assoc, Units.inv_mul_eq_iff_eq_mul, ← (Matrix.reindex f e').symm.apply_eq_iff_eq]
   simp [← Matrix.mul_assoc, entrywise, ω, f, inclMatrix, reindex_equiv e]⟩

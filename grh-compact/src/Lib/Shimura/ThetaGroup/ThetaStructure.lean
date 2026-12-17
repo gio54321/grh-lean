@@ -17,7 +17,9 @@ lemma IsTranslationLift.mul {w Ψ} (h : IsTranslationLift L z Φ) (h' : IsTransl
   IsTranslationLift L (z + w) (Φ * Ψ) := by simpa [← comp_left, add_assoc] using! h.comp h'
 
 lemma IsTranslationLift.pow (h : IsTranslationLift L z Φ) k : IsTranslationLift L (k • z) (Φ ^ k) :=
-  k.rec (by simp; apply isSectionLift_pullSections <;> simp) (succ_nsmul z · ▸ ·.mul h)
+  k.rec (by
+    simp [IsTranslationLift]
+    apply isSectionLift_pullSections (RingHom.id R) <;> simp) (succ_nsmul z · ▸ ·.mul h)
 
 lemma exists_isTranslationLift_iff [IsLocalRing R] :
     (∃ Φ, IsTranslationLift L z Φ) ↔ L.picClass.pairing

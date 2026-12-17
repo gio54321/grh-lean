@@ -55,10 +55,32 @@ instance : D.filling.IsAdmissible := by
     fun i _ ↦ abs_log_mass_ratio_sub_le D.E i D.ϱ D.nat_le_of_hasLogBound (by grind))).trans (by
     grw [le_sub_iff_add_le, ← le_log_one_add_of_nonneg (by positivity)]; simp [*]; use
       D.le_of_hasLogBound : _ ≤ log (1 + D.b⁻¹ ^ 9) - D.f * (2 / D.N)),
-    le_sub_iff_add_le.2 (D.le_of_hasLogBound : |D.f * (D.m - 1) * (D.ϱ *
+    le_sub_iff_add_le.2 (D.le_of_hasLogBound (by
+      clear_aux_decl; clear * - D; simp only [ite_true, Bool.false_eq_true, ite_false]; push_cast
+      have hB := D.scale_pos.1
+      have e0 : max 0 (9 * -D.logB) = 0 := max_eq_left (by linarith)
+      have m7 : ∀ a b : ℝ, 7 * max a b = max (7 * a) (7 * b) := fun a b =>
+        mul_max_of_nonneg _ _ (by norm_num)
+      try simp only [e0, neg_zero, add_zero, zero_add]
+      simp only [m7, ← max_add_add_right, ← max_add_add_left, ← max_sub_sub_right, max_lt_iff]
+      and_intros <;> linarith [D.scale_linear.1, D.scale_linear.2.1, D.scale_linear.2.2.1,
+        D.scale_linear.2.2.2.1, D.scale_linear.2.2.2.2, D.scale_pos.2.1, D.scale_pos.2.2,
+        D.scale_pos.1, (Data.c_ge (P := P)).1, (Data.c_ge (P := P)).2.1,
+        (Data.c_ge (P := P)).2.2.1, (Data.c_ge (P := P)).2.2.2]) : |D.f * (D.m - 1) * (D.ϱ *
     log (D.gProd * D.rootDisc / 2 / π) + log (√D.rootDisc / 2 / π)) - D.m * ∑ v,
     log (D.nominalWeight v)| + (log 2 + log (1 + D.b⁻¹ ^ 9) + D.m * (D.m * ∑ v, log (D.nominalWeight
-    v) + D.f * D.r * D.x⁻¹) + D.f * D.k * √D.logB) ≤ D.f * D.k * D.logB / 4), (D.le_of_hasLogBound :
+    v) + D.f * D.r * D.x⁻¹) + D.f * D.k * √D.logB) ≤ D.f * D.k * D.logB / 4), (D.le_of_hasLogBound (by
+      clear_aux_decl; clear * - D; simp only [ite_true, Bool.false_eq_true, ite_false]; push_cast
+      have hB := D.scale_pos.1
+      have e0 : max 0 (9 * -D.logB) = 0 := max_eq_left (by linarith)
+      have m7 : ∀ a b : ℝ, 7 * max a b = max (7 * a) (7 * b) := fun a b =>
+        mul_max_of_nonneg _ _ (by norm_num)
+      try simp only [e0, neg_zero, add_zero, zero_add]
+      simp only [m7, ← max_add_add_right, ← max_add_add_left, ← max_sub_sub_right, max_lt_iff]
+      and_intros <;> linarith [D.scale_linear.1, D.scale_linear.2.1, D.scale_linear.2.2.1,
+        D.scale_linear.2.2.2.1, D.scale_linear.2.2.2.2, D.scale_pos.2.1, D.scale_pos.2.2,
+        D.scale_pos.1, (Data.c_ge (P := P)).1, (Data.c_ge (P := P)).2.1,
+        (Data.c_ge (P := P)).2.2.1, (Data.c_ge (P := P)).2.2.2]) :
     D.f * ((D.m - 1) * (D.ϱ * log (2 / D.rootDisc / D.gProd) - log √D.rootDisc) - (D.ϱ + 1) ^ 7 *
     ((D.m - 1) * log (D.gProd * D.rootDisc / 2 / π) - log (D.gProd * D.N))) ≤ D.f * D.k * D.logB)
   apply (by simpa only [← and_imp] using IsAdmissible.mk D.columnLevel_zero_eq_comap (⟨_,
@@ -76,6 +98,8 @@ instance : D.filling.IsAdmissible := by
     card_range, nsmul_eq_mul, sum_range_id, ← Nat.choose_two_right, card_univ, logLevelTarget,
     abs_le, ↓sum_Ico_eq_sub, Set.mem_Icc, sum_sub_distrib, ← mul_sum, sum_singleton, ← sum_mul, ←
     Nat.cast_sum _ (·), ↓sum_range_sub (log <| mass D.E ·)] at *
-  push_cast (disch := apply D.nat_le_of_hasLogBound) [Nat.cast_choose_two, ← add_assoc,
+  have hk1 : 1 ≤ D.k := D.k_pos
+  have hn7 : D.shape.n ^ 7 ≤ D.k := D.nat_le_of_hasLogBound
+  push_cast (disch := assumption) [Nat.cast_choose_two, ← add_assoc,
     m_eq_two_mul_varrho_add_two] at *
   and_intros <;> linarith [log_two_gt_d9]

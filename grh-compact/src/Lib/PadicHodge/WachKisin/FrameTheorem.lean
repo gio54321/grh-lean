@@ -62,7 +62,11 @@ lemma frame_theorem : ((∀ (f : _ →ₗ[k.S] k.S) {ι : Type} [Fintype ι] (v 
   set a := L.jumpBound
   let e := finBasis ℤ_[p] L.Carrier
   obtain ⟨M, U, v, hM, hv, hU, eU⟩ := isChartOf.exists_isPeriodMatrix a a (ρ := .comp (overZp _) _)
-    (L.inClass.1.mono le_sup_right :) e (Nat.sInf_mem exists_jump_bound)
+    (L.inClass.1.mono le_sup_right :) e (by
+      change sInf {a : ℕ | ∀ u, jump ((overZp L.ρ).comp k.Γ'.subtype) (ofId ..) u ≠ 0 →
+        -a ≤ u ∧ u ≤ a} ∈ {a : ℕ | ∀ u, jump ((overZp L.ρ).comp k.Γ'.subtype) (ofId ..) u ≠ 0 →
+        -a ≤ u ∧ u ≤ a}
+      exact Nat.sInf_mem ⟨_, exists_jump_bound.choose_spec⟩)
   obtain ⟨Q, Q', Z, Y, B, hQ, hZ, eZ, X, hB, hG⟩ := hU.exists_frame
   let s := Fintype.linearCombination Ainf (M := L.Ambient) (DiagTensor.mk 1 ∘ e)
   have hs : ainfLattice = s.range := by simp [ainfLattice_eq_span_basis, s, e]
@@ -147,14 +151,21 @@ lemma frame_theorem : ((∀ (f : _ →ₗ[k.S] k.S) {ι : Type} [Fintype ι] (v 
       ν] using (hν 1 (FrobGroup.φ • c ·)).symm⟩⟩
   obtain ⟨V, D, hD, eV, R⟩ := radius_lemma (fixes _) (by simpa using
     (exists_smul_z 1).choose_spec) hZ X (hG _ (fixes _)).choose_spec b a
-  refine (map_nsmul (Fintype.linearCombination ..) ..).subst (mapsTo_span (fun y ↦ Exists.rec
+  refine (map_nsmul (Fintype.linearCombination ..) ..).subst (mapsTo_span (s := {y : Fin (finrank ℤ_[p] L.Carrier) → k.S | ∃ r : Fin (finrank ℤ_[p] L.Carrier) → ℕ, ∀ i, ainfToBPlus k.E.1 ^ A ∣
+    ((V.1.map (algebraMap Amax BPlus)) *ᵥ fun i ↦ ainfToBPlus (y i)) i - (r i : BPlus)})
+    (t := {y : L.Ambient | (∃ c : Fin (finrank ℤ_[p] L.Carrier) → k.S,
+      ∑ i, c i • FrobGroup.φ ^ l • n i = y) ∧ ∀ μ ∈ forms, ∀ g : Γ',
+        toGp g.1 • μ y - μ y ∈ hodgeFil A})
+    (fun y hy ↦ hy.elim
     fun r h ↦ ⟨⟨y, rfl⟩, fun μ hμ g ↦ ?_⟩) (R A δ d c))
   choose w f using h
-  simpa [by simpa [-mulVec, -mulVec_add, ν, eV, ← mulVec_mulVec, eq_add_of_sub_eq' (funext f : _ =
-    (_ : BPlus) • w), algebraMap.smul, ← smul_sum] using G' μ l (y ·), ↓mulVec_add, mul_add, frobE,
+  have hh := by simpa [-mulVec, -mulVec_add, ν, eV, algebraMap.smul, ← smul_sum] using G' μ l (y ·)
+  erw [← mulVec_mulVec (fun i ↦ ainfToBPlus (y i)) D (V.1.map (algebraMap Amax BPlus)),
+    eq_add_of_sub_eq' (funext f : _ = (_ : BPlus) • w)] at hh
+  simpa [hh, ↓mulVec_add, mul_add, frobE,
     smul_sum, ← by simpa using (I l).1 hμ g, by simpa [← ext_iff] using hD _ (fixes g).1] using
-    (fun F ↦ sub_mem (smul_mem_hodgeFil (toGp g) F) F) (sum_mem
-    fun ν _ ↦ mul_mem_hodgeFil (K l hμ).1 (mul_mem_hodgeFil (frobE_zpow_mem_hodgeFil 0 A)
+    (fun F ↦ sub_mem (smul_mem_hodgeFil (toGp g) F) F) (sum_mem (t := Finset.univ)
+    fun (ν : Fin (finrank ℤ_[p] L.Carrier)) _ ↦ mul_mem_hodgeFil (K l (ν := ν) hμ).1 (mul_mem_hodgeFil (frobE_zpow_mem_hodgeFil 0 A)
     (@algebraMap_mem_hodgeFil_zero _ _ ↑(D ν ⬝ᵥ w))))
   choose s f S using (isChartOf.exists_mem_bicommutant_of_fixed (b := ∑ i,
     l (e i) * M i ·) fun g ↦ by simpa [E, ψ, ← map_mul, ← map_sum] using ((I 0).1 hμ g _).symm)

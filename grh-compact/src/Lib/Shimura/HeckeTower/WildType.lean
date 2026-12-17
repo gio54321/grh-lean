@@ -234,8 +234,16 @@ lemma exists_isCuspidalType N [NeZero N] : ∃ θ, IsCuspidalType (localCongruen
     (mem_localCongruence_zero.1 ⟨transvectionGL_mem_intGL (a := d i * t) (by
     lia : i ≠ j) (by simp_all +decide [v.mem_integer_iff]), by aesop⟩).2 ⟨_, k, hk⟩⟩⟩, q⁻¹ * s * K⁻¹
   simp [mul_add, add_mul, mul_sub, mul_assoc, ← s.mul_assoc, -coe_units_inv, *]
-  simpa [s, ← hk, ← mul_assoc, trace_mul_cycle _ s, trace_mul_single, mul_apply, ← map_inv,
-    Matrix.diagonal] using! hu
+  have hmap : ∀ i j : Fin N, (((((k : Matrix (Fin N) (Fin N) (LocInt w).toSubring))⁻¹).map
+      Subtype.val * b.map fun x ↦ (x : LocField w)) *
+      ((k : Matrix (Fin N) (Fin N) (LocInt w).toSubring)).map Subtype.val) j i =
+      ((((k : Matrix (Fin N) (Fin N) (LocInt w).toSubring))⁻¹ * b *
+      (k : Matrix (Fin N) (Fin N) (LocInt w).toSubring)) j i : LocInt w) := by
+    intro i j; simp [Matrix.mul_apply, Matrix.map_apply]
+  simp [s, ← hk, ← mul_assoc, trace_mul_cycle _ s, trace_mul_single, ← map_inv,
+    Matrix.mul_diagonal]
+  rw [hmap]
+  simpa using! hu
 
 /-- Let the open H contain the integral points trivial at S, each w in S having w or w̄ in B.
 Then some multiple 𝔑 of N in O_E lies exactly in the primes of B and those containing N, and

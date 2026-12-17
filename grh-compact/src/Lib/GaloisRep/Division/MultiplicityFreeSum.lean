@@ -50,12 +50,12 @@ lemma FreeInts.inv_scalar_on_blocks {c} (he : FreeInts e) (hc : Surjective c) {x
   ∀ {a b}, c a = c b → a ≠ b → x⁻¹ a b = 0 ∧ x⁻¹ a a = x⁻¹ b b := by
   let y := diagonal (X ∘ c) * x.1.map .C
   have hy j : ∀ a b, ((y ^ j) a b).IsHomogeneous j := by induction j <;>
-    simp_all [← totalDegree_zero_iff_isHomogeneous, y, pow_add, mul_apply, diagonal, mul_comm (X _),
+    simp_all [← totalDegree_zero_iff_isHomogeneous, y, pow_add, Matrix.mul_apply, diagonal, mul_comm (X _),
       apply_ite]
   let z := (ofId _ (FractionRing (MvPolynomial (Fin n) k))).mapMatrix y
   have (o : m ≤ _) := minors_eq_zero_iff.1 (fun a ↦ (map_powMinor ..).symm.trans (by
     simpa [-map_powMinor] using congr($((map_powMinor y a (AddMonoidAlgebra.mapDomainAlgHom k k
-      _)).trans (.trans (by simp [y, MvPolynomial.X, ← single_eq_monomial, T, ↓algHom_C]) (h
+      _)).trans (.trans (by simp [y, MvPolynomial.X, ← MvPolynomial.single_eq_monomial, T, ↓algHom_C]) (h
       a))).coeff.support).symm.trans (Finsupp.mapDomain_support_of_injOn _ (.mono
       ((homogeneousSubmodule_eq_finsupp_supported ..).le (by simpa [det_apply'] using (.sum _ _ _
       fun _ _ ↦ .C_mul (.prod _ _ _ (by tauto)) _))) (he _ (by grw [isLt, ← hm]; simp))))))
@@ -116,7 +116,7 @@ lemma rank_eq_and_charpoly_eq [NeZero n] {E} [Field E] [NumberField E] [Algebra 
     a).symm.trans (sum_eq_zero fun t _ ↦ by apply ((span_induction (p := fun x _ ↦ φ x a b = 0 ∧
     φ x a a = φ x b b) (by simpa using (H ·⁻¹ |> he.inv_scalar_on_blocks hs .refl |>.2 h o)) _ _ _
     (d (Pi.single t 1))).elim
-    (by simp [φ, mul_apply, diagonal, apply_ite]; grind)) <;> simp +contextual)), hs⟩
+    (by simp [φ, Matrix.mul_apply, diagonal, apply_ite]; grind)) <;> simp +contextual)), hs⟩
   use by simp [*], h₁.mp fun V a ⟨x, b⟩ ↦ ⟨_, sdiff_le, a.sdiff (by simp), Set.not_subset.1
     (mem_nhds_iff.2 ⟨V, ·, a, b⟩ |> Z x |> he.inv_scalar_on_blocks hs (by simp) |>.1.false),
     .of_forall fun _ _ _
@@ -169,7 +169,7 @@ lemma exists_twist_algHeckeChar [PadicIso ℓ] [CMType E] (ω : AlgHeckeChar E) 
     obtain := congr(algebraMap _ (PadicAlgCl ℓ) $(hs.cycChar_eq ℓ l)).symm, (p s hs).1
     simp_all [Matrix.algebraMap_eq_diagonal, ν, Matrix.diagonal_pow, funext_iff],
     @fun l h k hk ↦ ((p s hs).2 hk).elim fun o q ↦ (And.intro · ?_) (o.tate_twist d ?_)⟩
-    ((C_mul_dvd (a := ↑w.q ^ d) (by simp)).2 dvd_rfl)))
+    ((C_mul_dvd (a := ↑w.q ^ d) (by simp [w.ne_bot])).2 dvd_rfl)))
   rotate_right 2
   rw [C_mul', eval₂_smul, ← q, eq_comm, linearFrob_twist_cyclotomicGp ‹_› hk d]
   simp [hk.eq_pow_of_isFrob (by rwa [← map_inv, l.isFrob_iff]), ↓eval₂_sub, ↓eval₂_C, pow_mul,

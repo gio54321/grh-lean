@@ -22,12 +22,29 @@ is C times the index `Data.levelIndex` of the level, with C independent of ϑ. -
 lemma triangleOrder_eq_mul_levelIndex j : ∃ C, ∀ ϑ, D.triangleOrder false ϑ j =
   C * levelIndex ϑ false 0 j := ⟨(card (D.triangleModulus false 1).ResRing / card
   (D.gridModulus 1).ResRing) ^ card (D.Y j) ^ 2, fun ϑ ↦ by
-  simpa [finMean, nodeLevel, levelIndex, card_congr of.symm, card_𝔪, mul_pow, div_pow, field, sq,
-    pow_mul, prod_eq_zero_iff, (card_congr (.ofInjective _ Units.val_injective)).trans (card_subtype
-    IsUnit), isUnit_iff_isUnit_det, ← RingHom.map_det, -RingHom.mapMatrix_apply] using!
+  have :=
     (finMean_comp_surjective
     ((reduceToTriangle ϑ false).mapMatrix (m := D.Y j)).toAddMonoidHom (factor_surjective _ :
-    Surjective (reduceToTriangle ..)).comp_left.comp_left (if IsUnit · then 1 else 0)).symm⟩
+    Surjective (reduceToTriangle ..)).comp_left.comp_left (if IsUnit · then 1 else 0)).symm
+  simp [finMean, nodeLevel, levelIndex, card_congr of.symm, card_𝔪, mul_pow, div_pow, field, sq,
+    pow_mul, (card_congr (.ofInjective _ Units.val_injective)).trans (card_subtype
+    IsUnit), isUnit_iff_isUnit_det, ← RingHom.map_det, -RingHom.mapMatrix_apply] at this ⊢
+  have key : ∀ {K : Type} [Field K] (c1 c2 c3 c4 a b q q1 : K), c3 = c1 → c4 = c2 →
+      a ≠ 0 → q ≠ 0 → q1 ≠ 0 → b ≠ 0 →
+      c1 / (a * q) = c2 / (q * b) → c3 = a * q1 * c4 / (q1 * b) := by
+    intro K _ c1 c2 c3 c4 a b q q1 h3 h4 ha hq hq1 hb h
+    subst h3 h4
+    field_simp at h ⊢
+    linear_combination h
+  have hq : ∀ w : FinPlace D.E, ((w.q : ℕ) : ℂ) ≠ 0 := fun w ↦ by
+    exact_mod_cast (FinPlace.q_bounds w).2.1
+  refine key (K := ℂ) _ _ _ _ _ _ _ _ ?_ ?_ ?_ ?_ ?_ ?_ this
+  · rfl
+  · rfl
+  · exact pow_ne_zero _ (prod_ne_zero_iff.2 fun i _ ↦ hq _) |> pow_ne_zero _
+  · exact pow_ne_zero _ (pow_ne_zero _ (prod_ne_zero_iff.2 fun i _ ↦ hq _))
+  · exact pow_ne_zero _ (pow_ne_zero _ (prod_ne_zero_iff.2 fun i _ ↦ hq _))
+  · exact pow_ne_zero _ (pow_ne_zero _ (pow_ne_zero _ (prod_ne_zero_iff.2 fun i _ ↦ hq _)))⟩
 
 /-- For j ≤ m, the period `Data.diagonalPeriodForm` of forms y on V_{j,j} and φ on Z_{j,j} = V_{j,j}
 ⊕ ⟨(−1)^j⟩, at a real point g, is unchanged when y is translated by a finite point u and φ by
@@ -183,9 +200,13 @@ lemma endPeriod_mem {n} {Λ : GridDatum ϑ} (hΛ : IsTidy n (D.path D.m) Λ) {y}
       simpa [mul_left_comm ‖σ M‖] using (mul_le_of_le_one_left (by bound) (by_cases (by
         simp [·]) (hc x · |>.1 |> σ.isOfFinOrder |>.norm_eq_one.le))).trans (hA (h x a) (h' x a)))⟩
   intro x; have η z := (endChain (s x) z D.m (y z)).2
-  refine ⟨?_, (_ ⊓ Subgroup.comap ((U.block (gridDiagEquiv ..)).comp (.inl ..)) _).isOpen_mono
-    (fun a x g ↦ ?_) (.and (η _).1 (.preimage_of_continuous (f :=
-    (G.blockEmb (s := 1) Sum.elim_one_one.symm ⟨⟨1, ·⟩, 1⟩ |>.2)) (η _).1))⟩
+  have o1 := (η false).1
+  change IsOpen (SetLike.coe (rightStab (endChain (s x) false D.m (y false)).1)) at o1
+  have o2 := (η true).1
+  change IsOpen (SetLike.coe (rightStab (endChain (s x) true D.m (y true)).1)) at o2
+  refine ⟨?_, Subgroup.isOpen_mono (H₁ := rightStab (endChain (s x) false D.m (y false)).1 ⊓ Subgroup.comap ((U.block (gridDiagEquiv ..)).comp
+    (.inl ..)) (rightStab (endChain (s x) true D.m (y true)).1)) (fun a x g ↦ ?_) (.and o1 (.preimage_of_continuous (f :=
+    (G.blockEmb (s := 1) Sum.elim_one_one.symm ⟨⟨1, ·⟩, 1⟩ |>.2)) o2))⟩
   rintro _ ⟨γ, rfl⟩ _
   simpa [endBlockPoint, ← map_mul, ← block_embFin] using! congr($(((η _).2 ..).trans
     (stdSpace_weightRep_apply ..)) ⬝ᵥ _ *ᵥ $(((η _).2 (U.block _ (γ, 1)) (endBlockPoint ..)).trans

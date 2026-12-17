@@ -80,10 +80,13 @@ lemma line_mayer_vietoris [IsDomain A] [IsDomain D] {ℓ} [ThePrime ℓ] (u : Is
     obtain ⟨⟨ζ, h⟩, φ, hφ⟩ := exists_root _ (cyclotomic.monic ℓ A)
       (by simp [NeZero.pos, natDegree_cyclotomic]), exists_ringHom_of_locallyConstant A (D ⧸ K)
     have P {S} [CommRing S] [IsDomain S] [Algebra A S] := (@isRoot_cyclotomic_iff S _ ℓ _
-      ⟨mod_cast (u.map (algebraMap A S)).ne_zero⟩ _).1 (map_cyclotomic ℓ (algebraMap A S) ▸ h.map)
+      ⟨mod_cast (u.map (algebraMap A S)).ne_zero⟩ _).1 (by
+        rw [← map_cyclotomic ℓ (algebraMap A S)]
+        exact h.map (algebraMap A S))
     have a {S} [CommRing S] [Algebra A S] {y : S} (k : y ^ ℓ = 1) :
       ∃ a : LocallyConstant .., ∀ p, y - ζ ^ a p ∈ asIdeal p
-    · choose a l ha using fun p ↦ P.eq_pow_of_pow_eq_one (ξ := mk (asIdeal p) y) congr($k)
+    · choose a l ha using fun p ↦ P.eq_pow_of_pow_eq_one
+        (ξ := Ideal.Quotient.mk (asIdeal p) y) congr($k)
       use ⟨a, fun s ↦ ?_⟩, (Ideal.Quotient.eq.1 <| ha · |>.symm)
       convert (Iio ℓ \ s).toFinite.isOpen_biInter fun i _ ↦ (basicOpen (y - ζ ^ i)).2
       ext; simp [← mk_eq_mk_iff_sub_mem]; grind [IsPrimitiveRoot.pow_inj]
@@ -96,7 +99,8 @@ lemma line_mayer_vietoris [IsDomain A] [IsDomain D] {ℓ} [ThePrime ℓ] (u : Is
     use a.map (i + ↑·), -b.map (↑), LocallyConstant.ext fun p ↦ ?_
     obtain _ := ha (p.comap r), hb (p.comap q)
     apply_fun algebraMap _ p.1.ResidueField at k₃
-    simp_all +zetaDelta [← p.1.algebraMap_residueField_eq_zero, ← pow_add, ← algebraMap_apply]
+    simp_all +zetaDelta [← p.1.algebraMap_residueField_eq_zero, ← pow_add,
+      ← IsScalarTower.algebraMap_apply]
     erw [congr(residue _ $(hφ ..)), map_pow, (P.isOfFinOrder NeZero.out).pow_inj_mod] at k₃
     simpa [← add_assoc, ← ZMod.natCast_eq_natCast_iff', ← sub_neg_eq_add, ← P.eq_orderOf] using! k₃
     cases e
@@ -152,7 +156,9 @@ lemma line_mayer_vietoris [IsDomain A] [IsDomain D] {ℓ} [ThePrime ℓ] (u : Is
   obtain ⟨⟨_, w, rfl⟩, z, o⟩ := mem_sup'.1 (hN (j * ⟨_, c⟩ ^ n - l * ⟨_, d⟩ ^ n).2)
   have r : φ (1 - (1 - (x, y) ^ n) ^ n - ϖ ^ n • w) = ϖ ^ n • z
   · have := congr($p ^ n)
-    simp [φ, mul_pow, Prod.ext_iff, Subtype.ext_iff, smul_def'] at e o this ⊢; grind
+    simp [φ, mul_pow, Prod.ext_iff, Subtype.ext_iff, smul_def'] at e o this ⊢
+    rw [this.1, this.2] at e
+    linear_combination (norm := ring!) e.1 - e.2 - (algebraMap A D ϖ) ^ n * o
   exact (not_lt_iff_le_imp_ge.1 h (fun _ ↦ .imp' (ϖ • ·) (by simp_all [pow_succ', mul_smul]))
     ⟨_, r⟩).elim fun v j ↦ (hA _ _ (eq_of_add_neg_eq_zero (φ.sub_mem_ker_iff (y := ϖ • v).2
     (r.trans (by simp [n, pow_succ', mul_smul, j]))))).imp (by simp +contextual [← mk_algebraMap,

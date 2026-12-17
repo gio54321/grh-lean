@@ -234,7 +234,7 @@ lemma centreCoeff_mul_radicalCentre {T X g c} (hX : closurePart S X = closurePar
   D.ActsOnFrame g c) M : psi₀ E (idemAdele S.conjClosure * (M * siegelBracket T c).trace).2 *
   D.centreCoeff T f (X * closurePart S (D.radicalCentre M)) = D.centreCoeff T f X := by
   erw [psi₀_apply, ← snd_mul (invDifferentIdele E).1, mul_left_comm,
-    ← D.centreCoeff_radicalCentre_mul hf (idemAdele S.conjClosure • (c * M * cᴴ)) X]
+    ← D.centreCoeff_radicalCentre_mul (T := T) (D := f) hf (idemAdele S.conjClosure • (c * M * cᴴ)) X]
   congr! 2 <;> simp [M.trace_mul_cycle', ← closurePart_radicalCentre]
   exact ext_mat (by simpa [← hX,
     smul_sub] using congr((closurePart S $(D.mul_radicalCentre h M)).mat))
@@ -302,12 +302,19 @@ lemma freitag {T U s₂ W₀} {W₂ : Space E n₂ s₂} (A : W.Splitting W₀ U
       (.mul (M := mat _) (mem_Kf.1 (inv_mem (hκ A g)).2) (isIntMatrix_kAdelic_and_lCoord
       (A.comp B)).1) · ·), by simpa using (a.fromBlocks_toBlocks ▸ k :)
     simp [by simpa using hγ] at h
+    have det_snd (M : Matrix p p (𝔸 E)) : (M.map Prod.snd).det = M.det.2 := by
+      exact ((RingHom.snd _ _).map_det M).symm
+    have det_snd' (M : Matrix p p E) :
+        (M.map (Prod.snd ∘ toAdele)).det = (M.map toAdele).det.2 := by
+      change ((M.map toAdele).map Prod.snd).det = _
+      exact det_snd _
     refine @index_strictAnti _ _ _ _ ⟨fun x c ↦ cast ?_ ((Ô E).mul_mem (r.isInt_conjTranspose.mul
       r).det_mem c), fun c ↦ h (.mul (.smul (cast ?_ (@c ⟨_,
       (r.isInt_conjTranspose.mul q).det_mem⟩ (cast ?_ r.isInt_conjTranspose.det_mem)))
       r.adjugate) i)⟩ ⟨isCompact_Ô.relIndex_ne_zero_add (isOpen_Ô.preimage_of_continuous (by
-      simp; fun_prop))⟩ <;> clear * - hC <;> simp [-pow_snd, closureIntegers, mem_addSubgroupOf,
-      -det_conjTranspose] at hC ⊢ <;> grind [snd_mul, snd_one, idemAdele_cj_mul_self]
+      simp; fun_prop))⟩ <;> clear * - hC det_snd det_snd' <;>
+      simp [-pow_snd, closureIntegers, mem_addSubgroupOf,
+      -det_conjTranspose] at hC ⊢ <;> simp only [det_snd, det_snd'] at hC ⊢ <;> grind [snd_mul, snd_one, idemAdele_cj_mul_self, Ring.inverse_mul]
   refine base Y _
     (by simpa [v] using congr($(y.1).mat * idemAdele S.conjClosure • D.kAdelic + $(y.2))) ⟨I, _,
     fun i j ↦ let d := replicateRow _ ((siegelBracket T γ)⁻¹ i); cast (by simp)

@@ -253,8 +253,8 @@ lemma BaseLevel.exists_diagOp_mem_ellIntegralForms (b : D.Eigensystem Q.w → Pa
   have cm t d z := by simpa using congr($(Commute.eq (b := Θ d) (commute_noncommPiCoprod _
     (fun _ ⟨_, x⟩ ↦ (localOps.commute_heckeAction x t).map σ) _)) z)
   have top : Θ o = ∑ g, σ (D.residueRep Q g) := by
-    refine .trans congr(Φ $(by simp [o, M])) (((MultilinearMap.mk' (R :=
-      EllAdicIntegers) Φ ?_ ?_).map_sum fun _ g ↦ ⟨_,
+    refine .trans congr(Φ $(by simp [o, M])) (((MultilinearMap.mk' (σ :=
+      RingHom.id EllAdicIntegers) Φ ?_ ?_).map_sum fun _ g ↦ ⟨_,
       residueRep_mem_localOps hQ g⟩).trans congr(∑ g, $(noncommPiCoprodEquiv.4 (σ.toMonoidHom.comp
       (D.residueRep Q))) g)) <;> intro _ i _ _ <;> simp [U i, mul_add, σ.map_smul_of_tower]
   have zero d (hd : ¬d ≤ o) : Θ d = 0 := (not_forall.1 hd).rec (by simp +contextual [Θ, U ·, S, o])

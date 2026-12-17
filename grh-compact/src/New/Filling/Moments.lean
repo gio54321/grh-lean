@@ -67,7 +67,7 @@ lemma re_trace_besselS_le [WeilData E] {𝔰} (S : Filling E 𝔰) [ok : S.IsAdm
   simp [mul_pow]
   grw [norm_sum_le, norm_mul_le, sum_mul_sq_le_sq_mul_sq, (by simpa [by simpa [-Fintype.card_pi]
     using hx.isChar.apply_inv, x.coeff_mul_apply_left, Finsupp.sum_fintype, mul_conj',
-    ← ofReal_pow] using (hx.1.eq ▸ b :) :), (by simpa [← sum_mul, ENNReal.toReal_sum, ← le_div_iff₀,
+    ← ofReal_pow] using (hx.1.eq ▸ b :) :), (by simpa [Set.univ_inter, ← sum_mul, ENNReal.toReal_sum, ← le_div_iff₀,
     z, ← two_mul] using (ENNReal.toReal_mono (by simp [ENNReal.mul_ne_top,
     hF.groupMeasure_ne_top unitaryLevel_le_unitaryLevel_one]) B) :)]
   have := (z F.g).ne'; simp [field, Measure.real]
@@ -111,9 +111,10 @@ lemma energy_fixingSet_le [WeilData E] {𝔰} {S : Filling E 𝔰} [S.IsAdmissib
   have hy : S.tailScale ^ 20 * S.besselEnergy ≤ y * S.mainEnergy := by
     grw [← IsAdmissible.besselEnergy_le]; simp [y, field]; grw [c, pow_mul _ 4 6,
       tailScale_pow_four]; ring_nf; rfl; bound
-  grw [energy_le_of_linkEnergy_le _ (by tauto) (by tauto) (by simp) (fun s k ↦ ⟨Sg.image
+  grw [energy_le_of_linkEnergy_le _ (by tauto) (by intro; exact hy) (by simp) (fun s (k : s ∈ S.fixingSet Sg D) ↦ ⟨Sg.image
     fun w ↦ (⟨0, w⟩, (D w).1), (prod_image (by simp)).ge, forall_mem_image.2 (⟨_, k.1 · ·⟩)⟩)
-    (w := (1 + (S.b ^ 4)⁻¹) * y * S.mainEnergy) _ (by grw [← hy, ← ‹2 ≤ S.tailScale›]; bound)
+    (w := (1 + (S.b ^ 4)⁻¹) * y * S.mainEnergy) (C := y * S.mainEnergy) _
+    (by exact (le_mul_of_one_le_left (by positivity) (one_le_pow₀ (by linarith : 1 ≤ S.tailScale) : 1 ≤ S.tailScale ^ 20)).trans hy)
     {_Λ | Sg ≠ univ} (by
     simp; intro; grw [← le_levelPrime, pow_mul _ 4 3, tailScale_pow_four]; simp [y, field,
       S.card_chosenPlaces, *]
@@ -136,7 +137,13 @@ lemma energy_fixingSet_le [WeilData E] {𝔰} {S : Filling E 𝔰} [S.IsAdmissib
   refine le_of_tendsto_of_frequently (tendsto_finsetSum _ fun j _ ↦ (H j).norm.pow 2)
     (Filter.frequently_atTop.2 fun A ↦ let T₀ := A.biUnion univ.image ∪ univ.image t
     ⟨univ.map (.arrowCongrRight (.subtype (· ∈ T₀))), fun p h ↦ mem_map.2 ⟨(⟨p ·, by grind⟩),
-    by simp, rfl⟩, le_of_mul_le_mul_left (a := r ^ 2) ?_ (by simp [r, ← hτ]; positivity)⟩)
+    by simp, rfl⟩, le_of_mul_le_mul_left (a := r ^ 2) ?_ (by
+      dsimp only [r]
+      apply sq_pos_of_pos
+      apply div_pos
+      · exact Finset.prod_pos fun v _ ↦ mul_pos (Real.sqrt_pos.2 c0)
+          (Finset.prod_pos fun a _ ↦ pow_pos (S.frameScaleSq_pos v a) _)
+      · exact_mod_cast (Fintype.card_pos : 0 < Fintype.card S.BesselCoord))⟩)
   apply le_of_tendsto_of_frequently ((tendsto_finsetSum _ fun j _ ↦ (tendsto_finsetSum _ fun p _ ↦
     H' j p).norm.pow 2).const_mul _) ((S.exists_places_integralOff T₀).mp (.mono _ _)); rotate_right
   rintro T (o : ∀ i j, _ ∧ _) ⟨_, h₀, g, hT⟩; obtain ⟨P, G, hG⟩ := S.exists_isFillingLevel T
@@ -159,7 +166,14 @@ lemma energy_fixingSet_le [WeilData E] {𝔰} {S : Filling E 𝔰} [S.IsAdmissib
       (?_ : (1 + _) ^ _ ≤ 1 + S.b⁻¹ ^ 9), ← c]
     simp only [y, frameScaleProd, hk, pow_add, prod_mul_distrib, prod_pow, fieldLe, ← e, inv_pow,
       ← hτ, card_univ, prod_const, Fin.val_rev, Nat.succ_sub_succ, pow_mul]
-    clear * - u D; rw [← sub_nonneg]; ring_nf; positivity
+    have hp : 0 < (∏ v : NumberField.InfinitePlace E, ∏ a : Fin (𝔰.ϱ + 1), S.frameScaleSq v a) :=
+      Finset.prod_pos fun v _ ↦ Finset.prod_pos fun a _ ↦ S.frameScaleSq_pos v a
+    rw [div_le_iff₀ hp]
+    simp only [← pow_mul, Nat.mul_comm (numInfPlaces E) 2]
+    have hp0 := hp.le
+    have hroot : 0 ≤ √𝔰.openCellConst := Real.sqrt_nonneg _
+    clear * - u D hp0 hroot
+    rw [← sub_nonneg]; ring_nf; positivity
     grw [add_comm, add_one_le_exp, ← Real.exp_nat_mul, S.f_le_b, Real.exp_bound' _ _ one_pos] <;>
       simp [field] <;> bound
   intro i j l e; ext <;> simp only [ht, by simpa [ht] using e]; swap
@@ -203,7 +217,7 @@ lemma energy_compl_besselS_le [StablyUnram E] i :
         1).1 () () = k.1.1 (𝔰.besselFrame 0) (𝔰.besselFrame 0) := by
       obtain _ := congrFun (e 0) (𝔰.besselFrame 0),
         congrFun₂ (hk ▸ frameImage_termPosition) (𝔰.besselFrame 0) 0
-      simp_all [classCoord_eq_fromBlocks, mul_apply, U.of, mulVec_eq_sum, Fin.sum_univ_succ]
+      simp_all [classCoord_eq_fromBlocks, Matrix.mul_apply, U.of, mulVec_eq_sum, Fin.sum_univ_succ]
     have := S.eq_one_of_reduceAt_eq_one (by simp; omega) _ (mem_Kf.2 fun _ _ ↦
       h3 ▸ k.2.isIntMatrix _ _) fun w ↦ by
       ext; convert hs ▸ reduction_apply_congr 1 i w
@@ -274,7 +288,7 @@ lemma sum_norm_amplitudeSum_le [StablyUnram E] i {x} (hx : IsCentralProj x) : �
   choose p σ₀ h₀ h₁ using (exists_besselS_mem_termsOver · (mem_filter.1 h).2)
   apply congr(∑ c, $(sum_bijective p (Finite.injective_iff_bijective.1 fun c d h ↦
     (eq_and_mem_classUnip_of_besselS (by aesop)
-    (mul_inv_cancel σ ▸ termsOver.mul (h₁ c) (.inv (h ▸ h₁ d)))).1) _ _ fun d ↦ .symm ?_)).le
+    (mul_inv_cancel σ ▸ termsOver.mul (h₁ c) (termsOver.inv (h ▸ h₁ d)))).1) _ _ fun d ↦ .symm ?_)).le
   obtain ⟨u, hu, η, hη, e⟩ := mem_besselS.1 (h₀ d)
   choose k hk using fun v ↦ exists_toBesselH_eq (hη.ratToInf_mem_unitriangularOn v)
   let A v := (S.besselSys v).rep (k v); let := @instDecidableEqProd
@@ -282,7 +296,7 @@ lemma sum_norm_amplitudeSum_le [StablyUnram E] i {x} (hx : IsCentralProj x) : �
     (one_mem _) (UnitaryGroup.map_star ⟨(S.unipotentChar (S.ratToFin u))⁻¹ • kroneckerPi (A ·), by
     erw [mem_unitaryGroup_iff, star_smul, smul_mul_smul, ← kroneckerPi_one, ← funext (A · |>.2.2),
       kroneckerPi_mul, mul_conj', norm_inv, norm_selfDualChar]
-    ext; simp [mul_apply, kroneckerPi]⟩).2)⟩, map_sum]
+    ext; simp [Matrix.mul_apply, kroneckerPi]⟩).2)⟩, map_sum]
   congr! 4; rw [map_smul, ← amplitudeSum_move (by grind [IsStable, S.isStable_besselS]) _
     (S.classUnip _).one_mem.2 _ (h₁ _)] <;> simp [h₀, mul_mem_cancel_right]
   intros; ext; simp [e, besselKernel, mul_assoc, besselFn_ratToInf_mul hu, mulVec_apply_eq_sum,
@@ -322,7 +336,7 @@ lemma Fits.exists_translate_finrank_comap_le [WeilData E] {g c} [Module.Finite �
     R.range.subtype) (Eq.trans_le ?_ (S.sum_norm_amplitudeSum_le 0 (.one_sub ⟨.zero, by simp⟩)))
     fun _ ↦ (⟨_, F.smul_mem t ·, by simp [P, R]⟩)).trans ?_)).imp fun s h ↦ ?_
   · congr! 2; ext; rw [← basisFun_inner]
-    simp [inner_sub_right, LinearMap.adjoint_inner_right, inner_single_left, hu,
+    simp [Set.univ_inter, inner_sub_right, LinearMap.adjoint_inner_right, inner_single_left, hu,
       amplitudeSum_besselS_one, ite_div, add_div, B, apply_ite, S.unipCovolume_pos.ne',
       Finsupp.single_apply, MonoidAlgebra.one_def]; grind
   · grw [← re_sum, ← sum_inner, re_le_norm, norm_inner_le_norm, ← sq_le_sq₀, mul_pow,
@@ -336,7 +350,7 @@ lemma Fits.exists_translate_finrank_comap_le [WeilData E] {g c} [Module.Finite �
     repeat norm_num [energy, sum_filter, norm_sq_eq, sum_prod_type, sum_div, hu, div_pow,
       @sum_comm S.Classes _ S.BesselCoord, @sum_comm S.GRes]
   have k := univ.sum_nonneg' fun y ↦ pr (.piTensorElem o) (P (.single y 1)) ▸ inner_self_nonneg
-  simp [add_div, show piTensorElem (1 - g ·) = ∑ i,
+  simp [Set.univ_inter, add_div, show piTensorElem (1 - g ·) = ∑ i,
     piTensorElem (Pi.mulSingle i (1 - g i)) - (1 - piTensorElem g) by
     ext; simp [← map_one piTensorElem, -map_one]; ring, ↓@norm_sq_eq_re_inner ℂ, ↓hρ, columnDim,
     ↓pr G.one_sub, mul_add, mul_sum, @sum_comm (_ × _), asAlgebraHom_piTensorElem_mulSingle, B, (by

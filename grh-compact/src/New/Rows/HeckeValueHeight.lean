@@ -175,9 +175,11 @@ lemma heightLe_inv_ratio {θ} (o : D.IsFitFamily θ) (j : D.LiftIndex) (p : D.Pa
   refine (((heightLe_norm_trivialLift_sq hE).mul
     ((o.3 j q₂ 1 (by simpa [Pair.IsRamified, c₂] using D.omega_zpow_ne_one 1)).pow 2)).mul
     (y' := fun ι ↦ (q₂.ratio ((θ ι).powTwist j) / ‖Pair.trivialLift H ((θ ι).powTwist j)‖) ^ 2 /
-    N ^ 3) ⟨V * star V, _, fun l ↦
-    γ l + 2 • (D.forcedPart l * log l), by simpa [prod_eq_zero_iff, t0] using congr($e = 0), fun σ ↦
-    exp_add .. ▸ map_mul σ .. ▸ norm_mul_le_of_le (hV σ) (hV (.trans starRingAut σ)), fun ι ↦ by
+    N ^ 3) ⟨V * star V, D.B₀ + D.B₀, fun l ↦
+    γ l + 2 • (D.forcedPart l * log l), by simpa [prod_eq_zero_iff, t0] using congr($e = 0), fun σ ↦ by
+      rw [exp_add, map_mul]
+      exact (norm_mul_le _ _).trans (mul_le_mul (hV σ) (hV (starRingAut.trans σ)) (norm_nonneg _)
+        (exp_nonneg _)), fun ι ↦ by
     choose Ξ b h using (@K ι ⟨(complexToCp ι.2).comp ·⟩)
     have := mul_le_mul (h 1) (h starRingAut.toRingHom) (by bound) (by bound)
     grw [exp_add, exp_nsmul, ← show ‖ι.2 (N * _)‖ ≤

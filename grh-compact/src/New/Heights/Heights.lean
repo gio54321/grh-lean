@@ -63,7 +63,7 @@ lemma HeightLe.pow (h : HeightLe c y) (n : ℕ) : HeightLe (n * c) (y ^ n) := by
 
 Heights of families indexed by ℓ-adic embeddings; product formula. -/
 lemma HeightLe.nonneg (h : HeightLe c 1) : 0 ≤ c := by
-  choose H _ _ d _ f _ g using by simpa [HeightLe] using h
+  choose H _ _ d e f _ g using by simpa [HeightLe] using h
   have := @NumberField.mk _ _ _ (adjoin.finiteDimensional (isAlgebraic_of_padic
     (by simpa using f ⟨default, ·⟩)).isIntegral)
   have k {F c} [NormedField F] [CharZero F] [IsAlgClosed F] (e : _ = _) (h : ∀ ι : _ ≃+* F, ‖ι H‖ ≤
@@ -72,6 +72,6 @@ lemma HeightLe.nonneg (h : HeightLe c 1) : 0 ≤ c := by
     (exists_ringEquiv_extend e ℚ⟮H⟯.val
     σ.1).choose_spec ⟨H, _⟩ ▸ h _] <;> simp_all [finrank_pos.ne', prod_pos, Subtype.ext_iff]
   grw [← g _ le_self_add, ← k rfl d, ← sum_le_sum fun l h ↦ @Padic.eq_padicNorm l .. ▸
-    @PadicAlgCl.norm_extends .. ▸ k (@mk_complex_eq_mk_padicAlgCl ..)
+    @PadicAlgCl.norm_extends .. ▸ k (c := e l) (@mk_complex_eq_mk_padicAlgCl ..)
     (f ⟨⟨l, (mem_filter.1 h).2⟩, ·⟩)]
   simp [← sum_div, field]; rw [log_product_formula (Nat.le_add_left ..), zero_div]

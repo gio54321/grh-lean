@@ -109,6 +109,7 @@ variable {E : Type} [Field E] [CMType E] [WeilData E] {n n₁ n₂ : Type _} [Fi
   [Fintype n₂] {s : n → ℤˣ} {s₁ : n₁ → ℤˣ} {s₂ : n₂ → ℤˣ} {σ : ℂ →+* ℂ} [RingHomIsometric σ]
   (D : Std (n₁ := n₁) E σ s₁ s) {W V : Space E n s} (V₁ : Space E n₁ s₁)
 
+set_option synthInstance.maxHeartbeats 200000 in
 /-- Let φ be a vacuum-preserving change of coordinates with twist σ, and let g send every x with
 φx rational for V₁ to a rational vector of V. Then some c of modulus one has θ_V(c ω(g) f^φ)
 = σ(θ_{V₁}(f)) for all f. -/
@@ -124,12 +125,14 @@ lemma Std.exists_theta_omega_map [RingHomInvPair σ σ] V g (hΓ : ∀ x, D.φ x
 attribute [local simp] Function.comp_def blockEmb diagonal Space.vecAtPoint dotProduct funext_iff
   mem_ratVectors
 
+set_option synthInstance.maxHeartbeats 200000 in
 /-- For two spaces V, W with the same signs, some element g of the adelic unitary group G
 carries the rational vectors of V (in standard adelic coordinates) into those of W. -/
 lemma Space.exists_mapsTo_ratVectors : ∃ g : G E s, ∀ γ ∈ V.ratVectors, g • γ ∈ W.ratVectors :=
   (W.exists_eq_move V).elim
   (.imp fun | _, e, _, ⟨y, rfl⟩ => ⟨· *ᵥ y, by simp [e.2, mat, RingHom.map_mulVec]⟩)
 
+set_option synthInstance.maxHeartbeats 200000 in
 /-- If g carries the rational points of the sum of lines with signs s into those of V, then
 θ_V(ω(g)ϱ(x)vac) = ∏_i θ_i(ϱ(x_i)vac) for all adelic x, θ_i the chosen theta functional of
 the line of sign s_i. -/

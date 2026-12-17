@@ -153,8 +153,11 @@ lemma exists_anticyclotomic_twist {κ T : Type} [Finite κ] [Finite T] {O : Coef
         (by simp) (by simpa using! hp.5.2 i))) <;> simp [e, eval₂_eq', eval_eq' _ (G i),
         sum_prod_type, mapRel.eq_def, twistAtPoint, funext_iff] <;> clear * - o <;> refine ?u
       ext; simp [tieRelations]; grind
-    convert! K ∅ ⟨_, o⟩ (by simpa) nofun 1 ⟨.const _, 1, by simp⟩ c (by
-      simpa [ellVal_le_iff, dist_eq_norm'] using hp.5.1 k')
+    convert! K (k := k') ∅ ⟨_, o⟩ (by simpa) nofun 1 ⟨.const _, 1, by simp⟩ c (by
+      intro a
+      have h := hp.5.1 k' a
+      simp [ellVal_le_iff, dist_eq_norm'] at h ⊢
+      exact h)
     ext; simp)
   choose F f ϕ using fun i ↦ exists_sharp_fitting_poly e _ (a · |>.isLocallyConstant) (hρ i).1 ..
   simp [← eval_assoc, Function.comp_def] at f₃ p

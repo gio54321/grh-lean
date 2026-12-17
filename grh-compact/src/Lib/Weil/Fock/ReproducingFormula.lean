@@ -72,7 +72,7 @@ lemma realPairWeil_mem_span_pairedDetProd i {Y : Matrix n' n' E} (hY : IsUnit Y)
   simp_rw [MultilinearMap.map_smul_univ, Fintype.prod_sum, prod_smul]
   aesop (add safe sum_mem)
   simp [← ext_iff, mul_apply] at *; congr with
-  all_goals simp [← e, sum_smul, mul_smul, C_mul', smul_sum] <;> rw [sum_comm]
+  all_goals simp [← e, sum_smul, mul_smul, C_mul', smul_sum] <;> rw [sum_comm] <;> simp [Matrix.mul_apply, Finset.sum_mul, mul_assoc]
 
 include ho
 
@@ -119,8 +119,9 @@ lemma reproducing_formula_modKernel [WeilData E] {𝔪 N} [Fact (N ≠ 0)] (hN :
       lift_mul_right, ThetaKernel.fixesLeft_lift _ _ ⟨g, rfl⟩, pairWeil_integrated_right c,
       (by simpa [hc.apply_det_eq_one w.2.1, modDatum, (𝔪.mem_principalLevel_iff hN _).1] using
       (pairWeil_modDatum_Kf S T c b 𝔪 1 ⟨_, w.2.1⟩) :)]
-    exact mem_span.1 (hs p _) (.proj _ ∘ₗ (pairThetaKer ..).liftBilin.flip _ ∘ₗ
-      ((integrated _).flip _).1).ker (by aesop)) γ' _) x; revert this
+    exact mem_span.1 (hs p (T.ratEmbed g⁻¹ * y).1) (.proj (1, p.out) ∘ₗ (pairThetaKer S T c b).liftBilin.flip ⟨ψ.1, ψ.2.1⟩ ∘ₗ
+      ((integrated (S.hom T)).flip (((S.hom T).name 𝔪.places)
+        (𝔪.liftFn ((Pi.single (inclMatrix _ e) 1) ∘ vecToMat)) (S.hom T).vacElem)).1).ker (by aesop)) γ' _) x; revert this
   all_goals simp [*, (hQ.2 (realInner Q₀)).eq_holMinorsPi_mul ho hd (by
     rw [conj_modelInner, ← modelInner_weilRep (realAction _) <| pairHomInf ⟨·, 1⟩]
     simp [realPairWeil, rep_apply_apply, ← map_mul, inv_eq_conj]), hi.mul_const, mul_assoc, mul_add,

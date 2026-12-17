@@ -155,7 +155,18 @@ lemma normSqAt_comparisonForm_le ζ σ : smallHookNumber j * (comparisonForm j 1
   simp (disch := positivity) [log_mul, this, twist_one_spec, add_assoc]
   grw +useKAbstract [@log_le_self (_ + _), @log_le_self (_ * _), ← sq, Nat.sub_sub, Nat.sub_sub,
     reducedHalfGap, Nat.sub_le, Nat.sub_le]
-  simpa using D.le_of_hasLogBound; any_goals first | positivity | simp [*, twist_one_spec] <;> lia
+  simpa using D.le_of_hasLogBound (by
+    clear_aux_decl; clear * - D
+    simp only [ite_true, Bool.false_eq_true, ite_false]; push_cast
+    have h1 := D.scale_linear.1; have h2 := D.scale_linear.2.1
+    have h3 := D.scale_linear.2.2.1; have h4 := D.scale_linear.2.2.2.1
+    have h5 := D.scale_pos.1; have h6 := D.scale_pos.2.1; have h7 := D.scale_pos.2.2
+    have h8 := (Data.c_ge (P := P)).1
+    simp only [mul_add, ← max_sub_sub_right, ← max_add_add_right, ← max_add_add_left,
+      mul_max_of_nonneg _ _ (zero_le_two : (0:ℝ) ≤ 2), max_lt_iff]
+    refine ?_
+    repeat' constructor
+    all_goals linarith); any_goals first | positivity | simp [*, twist_one_spec] <;> lia
   simp [DividedSplitting.productForm]
   grw (transparency := default) [weylNormSq_deltaForm_le isOfFinOrder_level_char, map_cartanProduct
     (f := σ.toRingHom), weylNormSq_cartanProduct, ((lineScale j).2.2 ..).2 rfl, single_le_sum (f :=

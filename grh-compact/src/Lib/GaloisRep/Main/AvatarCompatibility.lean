@@ -52,9 +52,10 @@ lemma sphericalCompat_of_split {ℓ E a D} [ThePrime ℓ] [PadicIso ℓ] [Field 
   obtain ⟨⟨s, t, N, H, y, m⟩, O, L, _, _⟩ := isApproximatingMonoid_of_mem_closure (S :=
     {F | ∃ r Q μ M g w q k J, _}) (fun h ↦ F (by simpa [padicModel, ← map_mul, ← Pi.zero_def] using
     congr((weylRep _ κ.2 (padicComponents g) *ᵥ ($h ⟨g, ·⟩)) i))) (padicModel_mem_uniformClosure _
-    ⟨by aesop, K.2⟩ (.mono (isOpen_localCongruence.preimage_of_continuous.mem_nhds (by simp))
+    ⟨by aesop, K.2⟩ (.mono ((isOpen_localCongruence.preimage_of_continuous (by exact (continuous_atPlace v).comp continuous_subtype_val)).mem_nhds (by simp))
     fun _ ↦ c _) {v | ¬_} ⟨_, hf⟩ (fun d h ↦ by simpa [V, χ, o.atPlace_eq_one, o'.atPlace_eq_one, *]
     using d.2.1.2) fun μ _ g j q M N ↦ Submodule.mapsTo_span (f := (padicModel ..).domRestrict _)
+    (s := {f ∈ levelSpace _ _ χ | ∃ P, IsSphericalOff (insert v S) f.1 P})
     (fun g i ↦ forall_eq'.1 fun F w ↦ i.2.rec fun P e ↦ (exists_rep_of_cuspidal_type ha g.2
     e (S.mem_insert_self v) l ty (fun j ↦ congr($(i.1 ⟨_, by simpa [K] using! j.2.1⟩).1).trans (by
     simp [χ])) ((h x (inf_le_of_right_le (by simp [V, LE.le, ← range_atSplit n₂.star_ne]))).rec (by
@@ -84,7 +85,7 @@ lemma sphericalCompat_of_split {ℓ E a D} [ThePrime ℓ] [PadicIso ℓ] [Field 
     ((-1) ^ (a - i) / (a - i)!) * newtonPoly (a - i) 1) (⟨_, hT <| FrobeniusDatum.frob · ^ ·⟩)).add
     (H.2.comp fun z ↦ d z.w (P z.w) i)) η k).exists.rec fun ε h ↦ .mono (.and (.all (hU ⟨ε,
     ·⟩)) O) fun z ⟨p, o, n, e⟩ ↦ forall_eq.2 fun i ↦ (le_or_gt i a).rec (fun l ↦ by
-    simpa [l, o, c, m, n, e, ← by simpa using (ext_iff.1 <| p ·), sub_eq_add_neg, eval_newtonPoly,
+    simpa [l, o, c, m, n, e, ← by simpa using (Polynomial.ext_iff.1 <| p ·), sub_eq_add_neg, eval_newtonPoly,
       trace_pow_eq_sum_roots, charpoly_monic, coeff_eq_esymm_roots_of_splits, IsAlgClosed.splits,
       ← mul_assoc] using (h i (by simpa) z).le) (fun _ ↦ by
     simp [*, k.le, coeff_eq_zero_of_natDegree_lt,
@@ -154,6 +155,7 @@ lemma sphericalCompat_of_odd {ℓ} [ThePrime ℓ] [PadicIso ℓ] {E} [Field E] [
     (x _ P ((hs.2 w nofun _ (e ..)).2 ⟨by simp [(a.artinAt_trivial_iff_decompGroup_le _).2 fun _ h ↦
     (D hw h).2], a.split_completely U⟩ _ _ d).2 _ ((a.split_completely U _ (e ..)).1 ▸ h)))⟩
 
+set_option synthInstance.maxHeartbeats 200000 in
 /-- For a stably unramified CM field E, the ℓ-adic avatar μ of an algebraic character θ of type
 n satisfies the local clauses `AvatarCompatAt` (finite type, jumps, killing polynomials in
 degrees 0 and 1) at every place A above every finite place w.

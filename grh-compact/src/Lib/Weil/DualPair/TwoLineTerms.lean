@@ -178,10 +178,56 @@ lemma lineTerm_pairWeil_levi {u} (hu : u = 1 ∨ card r = card n) a β ξ g c h 
     ℂ) • pairWeil W V a a (g, h) (lineTerm A X β (ξ * ite β ↑x (star ↑x⁻¹)) f) := by
   rcases @homTarget_zeroTerm_pairWeil (hk := X.levi_mul_kAdelic (.scalar _ c⁻¹) h),
     @homSource_zeroTerm_pairWeil (hk := A.levi_mul_kAdelic (.scalar _ u) g)
-  revert β; simp_all [lineLevi, A.card_eq, X.card_eq, Pi.star_def, smul_smul, varrho_pairWeil,
-    pow_mul', conjTranspose_coord, G.mat_inv, ← smul_eq_diagonal_mul, mul_pow,
-    AutChar.spaceChar, -matToVec_smul, Splitting.levi, -Subtype.forall]
-  cases hu <;> simp [*] <;> constructor <;> field_simp <;> ring
+  rename_i Ht Hs
+  have Ht' := Ht
+  have Hs' := Hs
+  specialize Ht' inferInstance n inferInstance s W a a h (by rw [X.levi_mul_iAdelic, ← Matrix.mul_assoc]; simp) g
+  specialize Hs' inferInstance r' inferInstance t' V' a (a * upsilonU1) g (by rw [A.levi_mul_iAdelic, ← Matrix.mul_assoc]; simp) (X.levi (.scalar _ c⁻¹, h))
+  specialize Ht inferInstance n' inferInstance s' W' (a * upsilonU1) a h (by rw [X.levi_mul_iAdelic, ← Matrix.mul_assoc]; simp) (A.levi (.scalar _ u, g))
+  specialize Hs inferInstance r inferInstance t V a a g (by rw [A.levi_mul_iAdelic, ← Matrix.mul_assoc]; simp) h
+  simp only [Fintype.card_unit, pow_one] at Ht Hs Ht' Hs'
+  have HL : lineLevi X (c, h) = X.levi (.scalar _ c⁻¹, h) := rfl
+  rw [HL]
+  have xk : (X.levi (.scalar _ c⁻¹, h))⁻¹.mat * X.kAdelic =
+      X.kAdelic * (GeneralLinearGroup.scalar Unit c).1 := by
+    rw [← map_inv X.levi]; simpa using X.levi_mul_kAdelic (.scalar Unit c) h⁻¹
+  have ak : A.kCoord * (A.levi (.scalar _ u, g)).mat =
+      (GeneralLinearGroup.scalar Unit u).1 * A.kCoord := by
+    simp [Splitting.levi, Matrix.mul_add, ← Matrix.mul_assoc]
+  have hK : (X.levi (.scalar _ c⁻¹, h))⁻¹.mat * (ξ • X.kAdelic * A.kCoord) *
+      (A.levi (.scalar _ u, g)).mat = (ξ * ↑(c * u)) • X.kAdelic * A.kCoord := by
+    calc
+      _ = ξ • (((X.levi (.scalar _ c⁻¹, h))⁻¹.mat * X.kAdelic) *
+          (A.kCoord * (A.levi (.scalar _ u, g)).mat)) := by simp [Matrix.mul_assoc]
+      _ = _ := by rw [xk, ak]; simp [GeneralLinearGroup.scalar, ← smul_eq_diagonal_mul,
+        Matrix.mul_smul, smul_mul_assoc, smul_smul, Matrix.mul_assoc, mul_comm]
+  have xl : (X.levi (.scalar _ c⁻¹, h))⁻¹.mat * X.lAdelic =
+      X.lAdelic * (GeneralLinearGroup.scalar Unit c)⁻¹.1ᴴ := by
+    rw [← map_inv X.levi]; simpa using X.levi_mul_lAdelic (GeneralLinearGroup.scalar Unit c) h⁻¹
+  have al : A.lCoord * (A.levi (.scalar _ u, g)).mat =
+      (GeneralLinearGroup.scalar Unit u)⁻¹.1ᴴ * A.lCoord :=
+    A.lCoord_mul_mat (A.levi_mul_kAdelic (.scalar _ u) g)
+  have hL : (X.levi (.scalar _ c⁻¹, h))⁻¹.mat * (ξ • X.lAdelic * A.lCoord) *
+      (A.levi (.scalar _ u, g)).mat = (ξ * star ↑(c * u)⁻¹) • X.lAdelic * A.lCoord := by
+    calc
+      _ = ξ • (((X.levi (.scalar _ c⁻¹, h))⁻¹.mat * X.lAdelic) *
+          (A.lCoord * (A.levi (.scalar _ u, g)).mat)) := by simp [Matrix.mul_assoc]
+      _ = _ := by rw [xl, al]; simp [GeneralLinearGroup.scalar, ← smul_eq_diagonal_mul,
+        Pi.star_def, Matrix.mul_smul, smul_smul, Matrix.mul_assoc, mul_comm]
+  cases β <;> simp only [lineTerm, sourceTerm, Bool.false_eq_true,
+    if_false, if_true, ContinuousLinearMap.comp_apply] <;>
+    erw [varrho_pairWeil] <;>
+    first | erw [Ht, map_smul, Hs] | erw [Hs', map_smul, Ht']
+  all_goals rw [smul_smul]
+  all_goals congr 1
+  all_goals first
+    | solve | cases hu with
+      | inl hu => subst u; simp [A.card_eq, X.card_eq, AutChar.spaceChar, pow_add, pow_mul', mul_pow] <;> field_simp <;> ring
+      | inr hu => simp [hu, A.card_eq, X.card_eq, AutChar.spaceChar, pow_add, pow_mul', mul_pow] <;> field_simp <;> ring
+    | skip
+  all_goals congr 4
+  all_goals simp only [Prod.fst, Prod.snd, vecToMat_matToVec, hK, hL]
+
 
 attribute [local simp] kAdelic lAdelic iAdelic kCoord lCoord iCoord Space.map_J Splitting.symm
   hom_point_inv_mul_kronecker Splitting.comp mixedTerm conjTranspose_nonsing_inv

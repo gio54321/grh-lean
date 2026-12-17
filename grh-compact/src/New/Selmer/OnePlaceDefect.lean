@@ -40,8 +40,15 @@ lemma block_defect_le_at_place {P ℓ Γ} {D : Data P} [hp : ThePrime ℓ] [Padi
       g).elim (by simp [pow_eq_pow_of_modEq ((D.g_modEq_one _).pow _) hz]))
     refine normLength_defect_le hD.isPotCrys ?_ (tame_types_exponent (Γ :=
       ⟨Γ⟩) hj.1 G hD Y (hj.complexEmbOf_eq_iff.2
-      (G (_ / 1)) ▸ W ·) (by grw [sub_le, a]; split <;> use D.nat_lt_of_hasLogBound))
-    grw [finrank_linearMap_self, loss, ← one_le_padicValNat_of_dvd out, ← le_self_add, X]
+      (G (_ / 1)) ▸ W ·) (by grw [sub_le, a]; split <;> exact D.nat_lt_of_hasLogBound (by
+        clear * - D
+        have hl : 100 ≤ D.logX := by
+          linarith [D.scale_linear.1, D.scale_linear.2.1, (Data.c_ge (P := P)).1]
+        have hX : 1000 * D.logX ≤ D.logX₁ := by linarith [D.scale_linear.2.2.1]
+        have hB : 1000 * D.logX₁ ≤ D.logB := by linarith [D.scale_linear.2.2.2.1]
+        grind only [max_def])))
+    grw [finrank_linearMap_self, loss, Nat.padicValNat_def, ← one_le_multiplicity_of_dvd out,
+      ← le_self_add, X]
     gcongr; rify; use D.le_of_hasLogBound
     clear * -; revert n; simp [gProd]
   let F := (coeffEmb O · ζ)
@@ -77,7 +84,7 @@ lemma block_defect_le_at_place {P ℓ Γ} {D : Data P} [hp : ThePrime ℓ] [Padi
     apply not_thick_of_short_arc c v (C B _ X) (C (by rwa [E, ← pow_mul, ← pow_add]) _ X)
       h <;> omega)
   cases c <;> [left; right] <;> simp [jump_tateDual H.isPotCrys, x,
-    le_div_iff_mul_le, *] <;> clear W T H hD C
+    Nat.le_div_iff_mul_le, *] <;> clear W T H hD C
   exact fun g ↦ ⟨by grind [Int.units_natAbs], (hJ.card_low_le _).trans' (by
     gcongr; induction J _ using Multiset.induction <;> simp [Multiset.count_cons,
     Multiset.countP_cons, sub_eq_iff_eq_add, neg_eq_iff_eq_neg]; lia)⟩

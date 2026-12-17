@@ -104,9 +104,13 @@ Known result: Haar measure of U(J) in Cayley coordinates, volume of U(n), polyno
 growth. -/
 lemma lintegral_eq_cayleyChart f : lintegral volume f = ∫⁻ y in {y | (cayleyDenom J y).det ≠ 0},
   .ofReal (cayleyDensity J
-  y / volU (card n)) * f (cayleyChart J y) := by erw [measurableEmbedding_cayleyChart.lintegral_map,
-  ← setLIntegral_withDensity_eq_setLIntegral_mul_non_measurable, ← lintegral_subtype_comap] <;>
-  measurability
+  y / volU (card n)) * f (cayleyChart J y) := by
+  have h : MeasurableSet {y | (cayleyDenom J y).det ≠ 0} := by measurability
+  refine (measurableEmbedding_cayleyChart.lintegral_map f).trans ?_
+  refine (lintegral_subtype_comap h (fun y ↦ f (cayleyChart J y))).trans ?_
+  exact setLIntegral_withDensity_eq_setLIntegral_mul_non_measurable volume
+    (f := fun y ↦ .ofReal (cayleyDensity J y / volU (card n))) (by measurability)
+    (fun y ↦ f (cayleyChart J y)) h (by simp)
 
 include hb in
 lemma cayleyChart_jacobian {y p L} (hy : HasFDerivAt y L p) {Φ : V → U J'} (h : (cayleyDenom J
@@ -137,7 +141,8 @@ lemma Haar.lintegral_chart_rotate_le [FiniteDimensional ℝ V] [MeasureSpace V] 
   MeasurableSet A) (hi : A.InjOn Φ) {w : V → ℝ} (hΦ : ∀ p ∈ A, DifferentiableAtU Φ p ∧ |(e.symm ∘ₗ
   skewCoords ∘ₗ logDerivU Φ p).det| = w p) : ∀ᵐ t, ∀ f, ∫⁻ p in A, .ofReal (w p / volU (card n)) * f
   (circleScalar t * Φ p) ≤ lintegral volume f := .mono ((((volume.restrict A).map Φ).ae_ae_comm (by
-  measurability)).1 (.of_forall fun x ↦ (((-x.1.1⁻¹).finite_spectrum.countable.preimage_circleMap 0
+  simp only [Matrix.isUnit_iff_isUnit_det, isUnit_iff_ne_zero]
+  exact (isOpen_ne_fun (by simp [circleScalar]; fun_prop) continuous_const).measurableSet)).1 (.of_forall fun x ↦ (((-x.1.1⁻¹).finite_spectrum.countable.preimage_circleMap 0
   one_ne_zero).ae_notMem _).mono fun t h ↦ show IsUnit ((circleScalar t * x :).1.1 + 1) by
   simpa [Algebra.smul_def, circleScalar, circleMap] using (of_not_not h).mul x.1.isUnit)) fun t h
   f ↦ by

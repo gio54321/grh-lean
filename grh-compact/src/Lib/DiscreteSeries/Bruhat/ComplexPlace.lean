@@ -147,8 +147,8 @@ lemma map_orbitPoint_cellLaw_top (_ : 1 < 𝔰.k) : (cellLaw 𝔰.ϱ ∗ₘ volu
     ← (volume_preserving_funUnique ..).symm.lintegral_comp] <;> try fun_prop
   congr with c; erw [lintegral_eq_polar 𝔰.k₀, ← lintegral_indicator (by simp),
     ← lintegral_add_right_eq_self
-    _ (‖c‖ ^ 2), ← smul_map_volume_mul_left two_ne_zero, lintegral_smul_measure, lintegral_map,
-    lintegral_map, smul_eq_mul, ← lintegral_const_mul] <;> try fun_prop (disch := simp)
+    _ (‖c‖ ^ 2), ← smul_map_volume_mul_left two_ne_zero, lintegral_smul_measure, lintegral_map (g := fun x : ℝ ↦ 2 * x),
+    lintegral_map (g := fun x : ℝ ↦ (⟨x * I, by simp⟩ : skewAdjoint ℂ)), smul_eq_mul, ← lintegral_const_mul] <;> try fun_prop (disch := simp)
   congr with Γ; fun_cases indicator <;> simp_all [-mulVec_smul, ← mul_div, mul_assoc]
   congr! 5 with u
   simp [-mulVec_smul, χ, apply_ite conj, mul_left_comm I, -map_mul, ← Finset.sum_mul,

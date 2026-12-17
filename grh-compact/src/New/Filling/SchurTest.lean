@@ -29,7 +29,7 @@ variable [StablyUnram E] [S.IsAdmissible] (U : Set ↥(S.G E)) {ε : ℝ}
 
 lemma amplitudeSum_split [Side] : S.amplitudeSum T = S.amplitudeSum (T ∩ Uᶜ) + S.amplitudeSum
   (T ∩ U) := funext₃ fun _ _ _ ↦ (tsum_congr_set_coe _ (by grind)).trans
-  ((summable_amplitude ..).tsum_union_disjoint (by grind) (summable_amplitude ..))
+  ((summable_amplitude ..).tsum_union_of_disjoint (by grind) (summable_amplitude ..))
 
 omit [StablyUnram E] [S.IsAdmissible] in
 lemma energy_add_le (hε : 0 < ε) : energy (A + B) Ω ≤
@@ -43,7 +43,7 @@ over Ω at most b⁻³⁰d₁, d₁ = `Filling.besselEnergy`. -/
 lemma energy_sub_cut_le : energy (S.amplitudeSum U - S.amplitudeSum (σ := .cut) U) Ω ≤
   (S.b ^ 30)⁻¹ * S.besselEnergy := by
   simp [energy, amplitudeSum, summable_amplitude, ← Summable.tsum_sub, ← Finset.sum_div,
-    @sum_comm S.GRes, ← toReal_enorm]
+    @sum_comm S.GRes, ← toReal_eNorm]
   obtain ⟨⟨r, k⟩⟩ := S.ϱ_le_k.dest, S.one_le_b, S.k_le_f, S.unipCovolume_pos
   grw [besselEnergy, columnDim, ← le_mul_of_one_le_right' NeZero.one_le, filter_subset,
     sum_sq_le_sq_sum_of_nonneg, ← Nat.card_pos.succ_le, (toReal_sum _).ge,
@@ -54,8 +54,8 @@ lemma energy_sub_cut_le : energy (S.amplitudeSum U - S.amplitudeSum (σ := .cut)
   grw [g_le_b_pow, ← one_le_two]; simp [← pow_mul, ← pow_add, ← k]; gcongr; lia
   simp [amplitude, ← integral_sub, ← smul_sub, -toReal_mul, fun [Side] c s d γ ↦
     integrable_toReal_smul (by fun_prop) (by fun_prop)
-    ((ENNReal.le_tsum γ).trans_lt ((amplitudeAbs_lt_top_and_cut_le U c s).1 d).2)]
-  grw [enorm_tsum_le_tsum_enorm, enorm_integral_le_lintegral_enorm, enorm_toReal_smul_le]
+    ((le_tsum _ γ).trans_lt ((amplitudeAbs_lt_top_and_cut_le U c s).1 d).2)]
+  grw [eNorm_tsum_le_tsum_eNorm, eNorm_integral_le_lintegral_eNorm, enorm_toReal_smul_le]
 
 variable {E : Type} [Field E] [CMType E] {𝔰 : Shape} (S : Filling E 𝔰) (c : S.Classes)
   (γ : ↥(S.G E)) (c' : S.Classes) (γ' : ↥(S.G E))
@@ -84,7 +84,9 @@ lemma IsNear.le_classSize_and_cellMass_le {S : Filling E 𝔰} {γ} [ok : S.IsAd
     (by simp [↓← Complex.real_le_real, ↓← map_termDisc_eq_norm, frameDisc,
     RCLike.mul_conj]; bound) : ‖Φ v (S.termDisc γ)‖ ≤
     _), one_mul, ← @NeZero.one_le (Fintype.card S.BesselCoord), ← le_sqrt_of_sq_le]
-  simp [field, ← pow_mul, ← pow_add]; gcongr; exact h.dest.choose_spec ▸ by lia
+  simp [field, ← pow_mul, ← pow_add]
+  refine pow_le_pow_right₀ b ?_
+  exact h.dest.choose_spec ▸ by lia
   simp_rw [cellMass, mainEnergy, besselDegree, gramDiscReal_realFrameGram_ratToInf, frameScaleSq,
     ← pow_abs_two_mul (kappa ..), add_comm 𝔰.k, pow_add] at *
   grw [packetConst, unipOrder, siegelConst, ← two_le_pi, tsub_le_self, Nat.factorial_le_pow, ← b,
@@ -120,7 +122,7 @@ variable [StablyUnram E] {S : Filling E 𝔰} {c c' : S.Classes} {γ : ↥(S.G E
 omit [StablyUnram E] in
 lemma inCut_of_besselKernel_ne_zero {y} (h : S.besselKernel γ y ≠ 0) v : InCut (y v) S.b ∧
   InCut (((S.ratToInf γ)⁻¹ * y) v)
-  S.b := by simp_all [← enorm_pos, enorm_besselKernel, (S.besselSys v).tail.inCut_of_ne_zero]
+  S.b := by simp_all [← eNorm_pos, enorm_besselKernel, (S.besselSys v).tail.inCut_of_ne_zero]
 
 @[fun_prop] lemma measurable_boxCutoff [S.IsAdmissible] :
   Measurable (S.boxCutoff c) := by delta boxCutoff boxedPoints frameBox; measurability
@@ -154,7 +156,7 @@ lemma lintegral_boxCutoff_le_of_average [S.IsAdmissible] c (m : Measure X) [SFin
   simp (disch := fun_prop) [lintegral_prod, ↓← lintegral_const_mul,
     ← (measurePreserving_pi_orbitMeasure 𝔰.besselHaar₀).lintegral_comp]
   gcongr 1; by_cases x ∈ S.boxedPoints
-  any_goals simp +contextual [← ofReal_norm, norm_smul, ((S.besselSys _).tail.isBesselFunction _).2,
+  all_goals simp +contextual [← ofReal_norm, norm_smul, ((S.besselSys _).tail.isBesselFunction _).2,
     boxCutoff, classCutoff, mul_mem_boxedPoints_iff, *, (isBoxPartition_epsilon c).2, mem_sup_left,
     Subgroup.mem_inf.1 (_ : besselU0).2, ← mul_assoc, mul_right_comm _ _ (F _)]
   set p := Exists.choose _

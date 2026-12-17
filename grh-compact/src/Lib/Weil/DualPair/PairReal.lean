@@ -39,7 +39,10 @@ y_w)^{γ_w} (det x_w)^{−γ′_w} times the Fock operator of z ↦ y z x⁻¹. 
 @[fun_prop] lemma continuous_realPairWeil : Continuous fun q : _ × PairFock E s s' ↦
   realPairWeil γ γ' q.1 q.2 := by
   have : Continuous (@pairHomInf E _ _ _ _ _ _ s
-    s') := by simp [continuous_U_iff_matrix, pairHomInf]; fun_prop [kroneckerMap]
+    s') := by
+    simp [continuous_U_iff_matrix, pairHomInf, pairHom, U.kron, kroneckerGL, transposeGL]
+    simp only [← Matrix.GeneralLinearGroup.coe_inv, ← Subgroup.coe_inv]
+    fun_prop [kroneckerMap, pairHom, U.kron]
   simp [-prod_mul_distrib, realPairWeil]; fun_prop (disch := simp)
 
 attribute [simp] principalMinor_of_forall principalMinor_of_forall_not

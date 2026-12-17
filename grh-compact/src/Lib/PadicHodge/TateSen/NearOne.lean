@@ -84,11 +84,37 @@ W ⊂ W'. -/
 lemma le_of_echelon {A V ι} [CommRing A] [AddCommGroup V] [Module A V] (b :
     V ≃ₗ[A] ι →₀ A) {W W' : Submodule A _} (hP : ∀ v ∈ W, v ≠ 0 → (∀ y ∈ W, (∀ i, b v i = 0 →
     b y i = 0) → ∀ k, b v k • y = b y k • v) → ∃ u ∈ W ⊓ W', (∃ k, b u k = 1) ∧ ∀ i, b v i = 0 →
-    b u i = 0) : W ≤ W' := ((InvImage.wf (b · |>.1) wellFounded_lt).fix (C := (· ∈ _ → _ ∧ _))
-  (fun w ih hw ↦ by refine have h := (by_cases id fun _ ↦ hP w hw · fun y _ _ k ↦ ?_); ⟨by_cases
-  (by bound) (h · |>.rec fun y ⟨_, ⟨k, _⟩, _⟩ ↦ ?_), h⟩ <;> (
-  have := by simpa [mul_comm, LT.lt, LE.le, InvImage] using ih (b y k • w - b w k • y)
-  grind [sub_mem_iff_left, smul_mem, one_smul, mem_inf, smul_eq_zero_of_left])) · · |>.1)
+    b u i = 0) : W ≤ W' := ((InvImage.wf (b · |>.1) wellFounded_lt).fix
+  (C := fun w ↦ w ∈ W → w ∈ W' ∧
+    (w ≠ 0 → ∃ u ∈ W ⊓ W', (∃ k, b u k = 1) ∧ ∀ i, b w i = 0 → b u i = 0))
+  (fun w ih hw ↦ by
+    have step {y} (hy : y ∈ W) (hs : ∀ i, b w i = 0 → b y i = 0) k (hk : b w k ≠ 0) :=
+      ih (b y k • w - b w k • y) (by
+        change (b _).support ⊂ (b w).support
+        refine ⟨fun i hi ↦ Finsupp.mem_support_iff.mpr fun hi' ↦ ?_, fun h ↦ ?_⟩
+        · exact Finsupp.mem_support_iff.mp hi (by simp [hi', hs i hi'])
+        · exact Finsupp.mem_support_iff.mp (h (Finsupp.mem_support_iff.mpr hk)) (by simp [mul_comm]))
+        (W.sub_mem (W.smul_mem _ hw) (W.smul_mem _ hy))
+    have h : w ≠ 0 → ∃ u ∈ W ⊓ W', (∃ k, b u k = 1) ∧ ∀ i, b w i = 0 → b u i = 0 := by
+      intro hw'
+      by_contra hn
+      apply hn (hP w hw hw' ?_)
+      intro y hy hs k
+      by_cases hk : b w k = 0
+      · simp [hk, hs k hk]
+      by_contra he
+      obtain ⟨u, hu, h₁, h₂⟩ := (step hy hs k hk).2 (sub_ne_zero.mpr (Ne.symm he))
+      exact hn ⟨u, hu, h₁, fun i hi ↦ h₂ i (by simp [hi, hs i hi])⟩
+    refine ⟨?_, h⟩
+    by_cases hw' : w = 0
+    · exact hw' ▸ W'.zero_mem
+    obtain ⟨u, hu, ⟨k, hk⟩, hs⟩ := h hw'
+    by_cases ha : b w k = 0
+    · have h₀ : (1 : A) = 0 := hk.symm.trans (hs k ha)
+      exact hw' (by simpa using congrArg (· • w) h₀) |>.elim
+    have hsub := (step hu.1 hs k ha).1
+    rw [hk, one_smul] at hsub
+    exact (W'.sub_mem_iff_left (W'.smul_mem _ hu.2)).mp hsub) · · |>.1)
 
 /-- F a filter of neighbourhoods of 1 in G_p, ι finite; each a ∈ W ⊂ C_p^ι has (χ(g)^u_i·g a_i)
 ∈ W for F-almost all g. Then W ⊂ W' once W' contains each integral a ∈ W over Q̄_p, F-almost

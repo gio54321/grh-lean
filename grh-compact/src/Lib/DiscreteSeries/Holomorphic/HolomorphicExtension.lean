@@ -75,7 +75,12 @@ lemma exists_analytic_path (hε : ε' = 1 ∨ ε' = ε) g (hg : ↑g ∈ blockDi
 
 lemma IsHolOfWeight.continuous : IsHolOfWeight ε o u F → Continuous F := fun ⟨_, f⟩ ↦ by
   choose a e using by simpa using (f · 1)
-  exact ((AnalyticOnNhd.continuousOn fun _ ↦ id).comp_continuous (by fun_prop) a).congr e
+  apply Continuous.congr ?_ e
+  apply continuous_iff_continuousAt.mpr
+  intro x
+  exact (a x).continuousAt.comp
+    ((continuous_pi fun i ↦ Units.continuous_val.comp
+      (continuous_subtype_val.comp (continuous_apply i))).continuousAt)
 
 lemma IsHolOfWeight.apply_mul_diagTorus (hF : IsHolOfWeight ε o u F) h t :
   F (h * fun _ ↦ diagTorus ε t) = (∏ τ, ∏ i, (t i).1 ^ u τ i) * F h :=

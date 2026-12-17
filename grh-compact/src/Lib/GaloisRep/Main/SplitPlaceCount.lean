@@ -30,7 +30,7 @@ lemma IsSplitPrimeToDisc.exists_place_above_ne [U : StablyUnram E] {u} (h :
       (span {(u.q : ℤ)}), ramificationIdx_eq_of_not_dvd _ K _ n, inertiaDeg_eq_of_not_dvd _ K _ n]
     grw [orderOf_le_of_pow_eq_one k.2 (t.2.2 _ (ZMod.isUnit_prime_of_not_dvd p.1 n)),
       ncard_le_ncard (t := Finset.image (·.below K |>.1) {a, b, star a, star b}) fun P l ↦ by
-      obtain ⟨v, ⟨⟩⟩ := FinPlace.comap_surjective (algebraMap K E) ⟨P, l.1, by cases l.2; aesop⟩
+      obtain ⟨v, ⟨⟩⟩ := FinPlace.comap_surjective (algebraMap K E) ⟨P, l.1, by have := u.ne_bot; cases l.2; aesop⟩
       exact mem_image_of_mem _ (by grind [=_ below_star, star_star, (o (v.below _)).2
         (by simpa using l.2.1.le)]), ncard_coe_finset, card_image_le, card_le_four]) _
     ((z.pow (by lia) t.1).intermediateField_adjoin_isCyclotomicExtension _))

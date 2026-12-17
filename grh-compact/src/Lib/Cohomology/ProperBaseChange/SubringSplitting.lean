@@ -77,9 +77,9 @@ lemma aicSubrings.exists_split_mayer_vietoris [PreValuationRing D] (u : IsUnit (
     cases w ·.2 <;> tauto))⟩) H (fun _ _ a ↦ (exists_map_dvd_of_mem_map ((J.map_map ..).le a)).imp'
     _ fun _ ↦ .imp_left (mem_map_of_mem _)) (by simp [J.map_map]; tauto))⟩
   choose z a b using fun {c} ↦ w (x.2.isClopen_fiber _) (y.2.isClopen_fiber _) congr($e.1 ⁻¹' {c})
-  choose l o using s.forall (p := (∃ c, ∀ {k}, (c = k) = (basicOpen (mk _ (@z k))).1 ·)).2
-    (Sum.rec (⟨_, congr($a ·)⟩) (⟨_, congr($b ·)⟩))
-  exact ⟨⟨l, .iff_isOpen_fiber.2 fun _ ↦ (funext (o ·)).symm.subst
+  choose l o using s.forall (p := (fun x ↦ ∃ c, ∀ {k}, (c = k) = (x ∈ (basicOpen (mk _ (@z k))).1))).2
+    (Sum.rec (fun p ↦ ⟨_, congr(p ∈ $a)⟩) (fun p ↦ ⟨_, congr(p ∈ $b)⟩))
+  exact ⟨⟨l, .iff_isOpen_fiber.2 fun _ ↦ (Set.ext fun p ↦ Iff.of_eq (o p)).symm.subst
     (basicOpen _).2⟩, ext fun _ ↦ (o _).ge (a.le rfl), ext fun _ ↦ (o _).ge (b.le rfl)⟩
   intro p
   obtain ⟨V, h, _⟩ := (ofPrime _ (p.comap (mk _)).1).exists_le_valuationSubring

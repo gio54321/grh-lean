@@ -85,7 +85,9 @@ lemma relLength_deepConstants_le {i'} a A B (f : i.stepBack a = i') (ha : ∀ v,
     r • ⟨_, frobEUnit_zpow_smul_mem_kisinLoc.2 (A _).2⟩) ⟨smul_mem _ r.1 m₂, by
     simp [by simpa using z]⟩ (R t.2)
   refine mem_sup.2 ⟨_, ⟨sub_mem t.1 (M n), (sub_mem t.2 (kerWithExponents_le_deepElements
-    n)).imp_right fun m g ↦ mem_withExponents_of_smul not_frobE_dvd_p (m g).1.1 ?_⟩, _, n, by simp⟩
+    n)).imp_right fun m (g : k.galMonoid) ↦
+      mem_withExponents_of_smul (r := (p : Ainf)) not_frobE_dvd_p
+        (((show ∀ g : k.galMonoid, _ from m) g).1.1) ?_⟩, _, n, by simp only [sub_add_cancel]⟩
   convert (invariantsMod _).add_mem (R.mem_of_stable kerWithExponents_le_deepElements e e).2
     (smul_sub_mem_withExponents (frobEUnit_zpow_mem_withExponents a 1 m₂)) g
   simp [S_smul, ← sub_eq_iff_comm.1 f, ← frobEUnit_pow_smul, ← zpow_natCast (k.frobEUnit 0),
@@ -104,7 +106,7 @@ lemma exists_relLength_deepConstants_le i : relLength (S.constantAt i).range
   -u)) ≤ ↑((2 * a + 1) * n i + (3 * (W + 1) * r (i.stepBack 1) + 6 * a * n (i.stepBack 1))) := by
   have U (n : ℕ) : ∑ m ∈ Ico (0 : ℤ) (n + 1), cost 0 m = padicValNat p n.factorial := by
     induction n <;> simp_all [↓← insert_Ico_right_eq_Ico_add_one, add_nonneg, cost, IsUnramified,
-      Nat.factorial, padicValNat.mul]; rfl
+      Nat.factorial, padicValNat.mul, Nat.padicValNat_def]; rfl
   have h₁ : ∀ t, -↑η ≤ t → t ≤ 0 → relLength (S.constantAt i).range (S.deepConstants i t
     (raisedAtE (2 * a + η))) ≤ ↑(a * ∑ u ∈ Ico (-↑η) t, k.f * S.jumpMultiplicity i u) := by
     have X s d m H : p ^ s • S.constantAt i d ∈ S.deepConstants i m (raisedAtE (2 * a + η)) :=
@@ -138,7 +140,10 @@ lemma exists_relLength_deepConstants_le i : relLength (S.constantAt i).range
   any_goals grind [card_Ico, AntitoneOn]
   split
   exact (sum_le_sum_of_subset (by grind)).trans ((U (q * p).toNat).trans_le
-    (le_of_mul_le_mul_left (by rw [sub_one_mul_padicValNat_factorial]; grind [tsub_mul]) (by lia)))
+    (le_of_mul_le_mul_left (by
+      have hf := Nat.Prime.sub_one_mul_multiplicity_factorial (p := p) (n := (q * p).toNat) Fact.out
+      rw [← Nat.padicValNat_def] at hf
+      rw [hf]; grind [tsub_mul]) (by lia)))
   exact sum_nonpos fun y e ↦ cost_le_of_isUnramified hk fun d ↦ hs i y (by
     grind [le_of_dvd (by grind) ((dvd_mul_left _ q).sub d)]) d
 

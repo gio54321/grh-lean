@@ -331,8 +331,27 @@ def realMatrix {E : Type _} [Field E] [NumberField E] {n p : Type _} (A : Matrix
 lemma realVec_realCoordSum x : realVec ((realCoordSum (realSigns_comp_split (E :=
   E) (@signs_comp_refl _ (s ⊕ᵥ s₀)))).equiv x) = realVec x.1 ⊕ᵥ realVec x.2 := by bound
 
+/-- The Fock coordinate splitting along `1 ⊕ᵥ s₀`, packaged as a definition so that simp does not
+see the sign-compatibility casts in its proof argument. -/
+noncomputable def hypCoordSum := realCoordSum (realSigns_comp_split (E := E)
+  (@signs_comp_refl _ ((1 : p ⊕ p → ℤˣ) ⊕ᵥ s₀)))
+
+/-- The Fock coordinate splitting along `hypSigns p`, packaged as a definition. -/
+noncomputable def hypCoordSumP := realCoordSum (realSigns_comp_split (E := E)
+  (@signs_comp_refl _ (hypSigns p)))
+
+lemma realVec_hypCoordSum (x : (InfinitePlace E × (p ⊕ p) → ℂ) × (InfinitePlace E × n₀ → ℂ)) :
+    realVec ((hypCoordSum (E := E) (p := p) (n₀ := n₀) (s₀ := s₀)).equiv x) =
+    realVec x.1 ⊕ᵥ realVec x.2 :=
+  realVec_realCoordSum (s := 1) x
+
+lemma realVec_hypCoordSumP (x : (InfinitePlace E × p → ℂ) × (InfinitePlace E × p → ℂ)) :
+    realVec ((hypCoordSumP (E := E) (p := p)).equiv x) =
+    realVec x.1 ⊕ᵥ realVec x.2 :=
+  realVec_realCoordSum (s := 1) (s₀ := -1) x
+
 attribute [local simp] blockDiagonal AddChar.map_add_eq_mul ω_ϱ sum_prod_type
-  realVec_realCoordSum
+  realVec_realCoordSum realVec_hypCoordSum realVec_hypCoordSumP
 
 omit [Fintype n] in
 lemma realVec_realMatrix_mulVec y : realVec (realMatrix A *ᵥ y) = A *ᵥ realVec y := by
@@ -340,7 +359,16 @@ lemma realVec_realMatrix_mulVec y : realVec (realMatrix A *ᵥ y) = A *ᵥ realV
 
 omit [WeilData E] [Fintype p] in
 lemma realMatrix_orthonormal (h : IsOrthoIntegral A) : (realMatrix A)ᴴ * realMatrix A = 1 := by
-  simp_all [realMatrix, ← ext_iff, mul_apply, IsOrthoIntegral]; aesop
+  obtain ⟨h1, -⟩ := h
+  ext ⟨a, τ⟩ ⟨a', τ'⟩
+  have H := congrFun₂ (h1 a) τ τ'
+  simp [Matrix.mul_apply, Matrix.one_apply, conjTranspose_apply, Complex.star_def] at H
+  by_cases ha : a = a'
+  · subst ha
+    simpa [realMatrix, Matrix.mul_apply, Fintype.sum_prod_type, Matrix.one_apply,
+      conjTranspose_apply, Matrix.submatrix_apply, Complex.star_def] using H
+  · simp [realMatrix, Matrix.mul_apply, Fintype.sum_prod_type, conjTranspose_apply,
+      Matrix.submatrix_apply, ha, Ne.symm ha]
 
 /-- For a splitting of V over V₀, write y = la + ιw + kb and y' = la' + ιw' + kb'. Then β(y,y')
 = ψ(½ȷ(a'*b + b'*a)) β₀(w,w'), with β₀ the bicharacter for the signs of V₀. -/
@@ -367,8 +395,8 @@ lemma IsAdapted.omega_projReal_of_isMixedLaw a f : T (t.1⁻¹ᴴ *ᵥ realVec a
   have o y : realVac (realMatrix (D.frameAt g t) *ᵥ y) =
     realVac y := by simp [realVac, star_mulVec_dotProduct, r]
   have k := (measurePreserving_equiv (realHeis 1) (realHeis 1) (φ :=
-    {toLin'OfInv r (by simp +arith [D.card_eq, r, mul_eq_one_comm_of_card_eq]) with}) o).comp
-    (realCoordSum (realSigns_comp_split (@signs_comp_refl _ (1 ⊕ᵥ s₀)))).measurePreserving_equiv
+    (toLin'OfInv r (by simp +arith [D.card_eq, r, mul_eq_one_comm_of_card_eq])).toContinuousLinearEquiv.toContinuousAddEquiv) o).comp
+    (hypCoordSum (E := E) (p := p) (n₀ := n₀) (s₀ := s₀)).measurePreserving_equiv
   have γ y := And.intro ((integral_add_right_eq_self _ y).trans (integral_gauss (A := scalar _ 2⁻¹)
     (by simp [IsAccretive, add_pos]) (y + y))) ((adelicSum E (n := p) 1).2 (y, 0) ⟨·, 0⟩)
   simp [realHeis, signMatrix, adelicHeis] at γ
@@ -376,8 +404,7 @@ lemma IsAdapted.omega_projReal_of_isMixedLaw a f : T (t.1⁻¹ᴴ *ᵥ realVec a
   have i x (M : _ →L[ℂ] 𝒮 V₀) : M (N x (V.projReal f)) = (-star x ⬝ᵥ x).exp • ∫ a,
     (realVac a ^ 2 * 2 ^ .card (InfinitePlace E × p)) • M (V₀.projReal (N a f)) ∂realMeasure _ := by
     erw [← integral_add_left_eq_self _ x, ← integral_smul, map_integrated_eq_integral _ (M ∘L _),
-      ← (k.fubini ?i).2, ← ((realCoordSum (realSigns_comp_split (@signs_comp_refl _
-      (hypSigns p)))).measurePreserving_equiv.fubini (k.fubini ?i).1.integral_prod_left).2]
+      ← (k.fubini ?i).2, ← ((hypCoordSumP (E := E) (p := p)).measurePreserving_equiv.fubini (k.fubini ?i).1.integral_prod_left).2]
     congr! with a; simp [o, toLin'OfInv, OrthogonalSum.vac_equiv]; simp [*, N,
       realVec_realMatrix_mulVec, frameAt, ← g.mat.mul_assoc, adelicHeis,
       ← G.mat_mul, star_mulVec_dotProduct, ← conjTranspose_mul, mul_add]
@@ -486,7 +513,13 @@ lemma IsAdapted.omega_projOn_of_isMixedLaw : T (t.1⁻¹ᴴ *ᵥ finVec x) (V.ω
     smul_left_injective ℂ · ?_)
   nth_rw 2 [← V.finHeisOp_projOn ((h.finFrameVector_mem_integralBox 0 0 b ⊤).2 _)]
   all_goals simp_all [hT.apply_omega_rho_finFrameVector]
-  grind
+  all_goals try grind
+  have he : x - idem S.conjClosure • x = idem S.conjClosureᶜ • x := by
+    rw [idem_compl, sub_smul, one_smul]
+  rw [he]
+  congr 6
+  ext u
+  simp [Set.conjClosure]
 
 lemma IsAdapted.exists_omega_vacElem_of_isMixedLaw : ∃ c : ℂ, ∀ x, T x (V.ω g V.vacElem) =
   (c * ‖vacuumFn (t.1ᴴ *ᵥ x)‖ ^ 2) • V₀.vacElem :=
@@ -494,7 +527,7 @@ lemma IsAdapted.exists_omega_vacElem_of_isMixedLaw : ∃ c : ℂ, ∀ x, T x (V.
   by rcases h.omega_projOn_of_isMixedLaw hT z V.vacElem (S := ⊤),
        h.omega_projReal_of_isMixedLaw hT a (V.finHeisOp (D.finFrameVector g t z 0 0) V.vacElem)
      by_cases z ∈ stdLattice .. <;> simp_all [e ▸ (adelicSum ..).3 _, ↓integrated_finHeisOp,
-       finFrameVector, ↓star_dot_finFrameVector, ↓idem_compl,
+       finFrameVector, ↓star_dot_finFrameVector, ↓idem_compl, Set.conjClosure,
       stdLattice.finVac, sq, ω_ϱ, star_dot_self_eq_sum, realVac, show realVec a + finVec z =
        _ by simpa [realVec, finVec] using! e]; ring⟩
 
@@ -512,6 +545,10 @@ lemma IsAdapted.omega_name_of_isMixedLaw (hS : S.IsConjDisjoint) (hΨ : IsSchwar
   simp [*]; congr!; obtain ⟨a, w, b, rfl⟩ := D.exists_eq_finFrameVector g t ‹_›
   simp_rw [smul_finFrameVector, hT.apply_omega_rho_finFrameVector, h.omega_projOn_of_isMixedLaw hT
     (x + _), map_smul, ← name_schrodingerAct_boxIndicator hS, smul_name]
+  have H : idem S.conjClosureᶜ • (x + idem S.conjClosure • a) = idem S.conjClosureᶜ • x := by
+    simp only [smul_add, smul_smul, idem_compl, sub_mul, one_mul, idem_mul_self,
+      sub_self, zero_smul, add_zero]
+  rw [H]
   congr; ext; rw [smul_comm, eq_comm]; apply fourier_boxIndicator b
   any_goals simp_intro .. [schrodingerAct, -integralBox]
   simp [finFrameVector, -frameAt,

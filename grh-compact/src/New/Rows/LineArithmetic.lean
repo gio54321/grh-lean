@@ -70,7 +70,31 @@ lemma Data.lineMultiplier_integral_and_small : ∃ c ≠ (0 : ℂ), ∀ i ϑ h, 
     grw [H₁, g, card_eq_nat_card, card_GL_le, Modulus.card_resRing_le
       (levelModulus_ideal_le norm_mul_gProd_pow_mem_modulus), ← le_exp_of_log_le]
     all_goals simp [log_mul, ne, log_sqrt, pos, sqrt_eq_zero', ← pow_mul, twist_one_spec]
-    grw [d]; use D.le_of_hasLogBound
+    grw [d]; use D.le_of_hasLogBound (e := by
+      clear * - D
+      have hl : 100 ≤ D.logX := by
+        linarith [D.scale_linear.1, D.scale_linear.2.1, (Data.c_ge (P := P)).1]
+      have hX : 1000 * D.logX ≤ D.logX₁ := by linarith [D.scale_linear.2.2.1]
+      have hB : 1000 * D.logX₁ ≤ D.logB := by linarith [D.scale_linear.2.2.2.1]
+      have hlog : 100 * Real.log D.logB ≤ D.logX := D.scale_linear.2.1
+      have hc : 1000000000000 * P.c ≤ Real.log D.logB := D.scale_linear.1
+      have hB0 : 0 < D.logB := D.scale_pos.1
+      have hc0 := (Data.c_ge (P := P)).1
+      norm_num only [Bool.false_eq_true, ite_false, ite_true, Nat.cast_ofNat, max_self]
+      have hm1 : max (2 + (D.logX / 2 + 2)) (D.logX / 2 + 2) = 2 + (D.logX / 2 + 2) := max_eq_left (by linarith)
+      have hm2 : max (22 * D.logB) (-(20 * D.logB)) = 22 * D.logB := max_eq_left (by linarith)
+      have hm3 : max (99 + Real.log D.logB) (22 * D.logB - 99 * D.logB) = 99 + Real.log D.logB :=
+        max_eq_left (by nlinarith [Real.log_le_sub_one_of_pos hB0])
+      have hm4 : max (D.logB + 2) (D.logB - D.logX₁ + D.logX + 2) = D.logB + 2 := max_eq_left (by linarith)
+      have hn1 : max (D.logB + 2 + 1) (40 * D.logX + 27) = D.logB + 2 + 1 := max_eq_left (by linarith)
+      have hn2 : max (D.logB + 2 + 1 + 1) (D.logX / 2 + 2 + (40 * D.logX + 27)) = D.logB + 2 + 1 + 1 :=
+        max_eq_left (by linarith)
+      simp only [hm1, hm2, hm3, hm4, hn1, hn2]
+      have hp0 : max D.logX₁ (2 + (2 + (11 * D.logX + (Real.log D.logB / 5 + P.c)) + 2 * (2 + (D.logX / 2 + 2) + 1)) + (99 + Real.log D.logB + 1)) = D.logX₁ := max_eq_left (by linarith [Real.log_le_sub_one_of_pos hB0])
+      have hp1 : max (31 + (D.logX / 2 + 2) + (11 * D.logX + (Real.log D.logB / 5 + P.c) + (D.logB + 2 + 1 + 1 + 1)) + 3 + 2 + (99 + Real.log D.logB + 1) + 0) (9 + (31 + (D.logX / 2 + 2) + (11 * D.logX + (Real.log D.logB / 5 + P.c) + (D.logB + 2 + 1 + 1 + 1))) + (99 + Real.log D.logB + 1) + 0) = 9 + (31 + (D.logX / 2 + 2) + (11 * D.logX + (Real.log D.logB / 5 + P.c) + (D.logB + 2 + 1 + 1 + 1))) + (99 + Real.log D.logB + 1) + 0 := max_eq_right (by linarith)
+      simp only [hp0, hp1]
+      simp only [max_def]
+      split_ifs <;> linarith [Real.log_le_sub_one_of_pos hB0])
   swap; ext l; simp [Y, -Pi.single_apply, inv_mul_cancel_comm, ← Pi.evalAlgHom_apply ℂ _ l (_ • _),
     lineMultiplier, bigChar, E, carrierXi, mul_classSum,
     map_classSum, ↓← Int.cast_smul_eq_zsmul ℂ H, modKernelI]; ac_rfl
@@ -95,11 +119,11 @@ lemma Data.lineMultiplier_integral_and_small : ∃ c ≠ (0 : ℂ), ∀ i ϑ h, 
   simp [weylRep, mulVec_eq_sum, RingHom.comp, @starRingEnd_apply D.E, ← modKernelBilin_apply,
     -zsmul_eq_mul, mul_left_comm _ c₂, ← mul_sum, ← smul_sum, -coe_units_inv]
   simp_rw [← smul_eq_mul (schur ..), ← map_smul, ← map_sum]
-  congr 2; apply (modKernel_embFin_mul e.1 e.1 ..).trans
+  refine congrArg (H • ·) (congrArg (c₂ * ·) ?_); apply (modKernel_embFin_mul e.1 e.1 ..).trans
   erw [twoSidedSubst_firstColsCoord _ _
     (.trans (congrArg _ (congrArg _ ?_)) (twoSidedSubst_stackedDetProd _ (detRows j i) ..))]
   simp [← modKernelBilin_apply, ← map_det, mul_pow, ← card_detIndex_add_bigCharExp,
     add_assoc, -card_sum, ← mapMatrix_apply]
   field_simp [prod_ne_zero_iff]
-  ext τ (k | k) x (y | y | y | y) <;> simp [U.sum, detRows, mul_apply,
+  ext τ (k | k) x (y | y | y | y) <;> simp [U.sum, detRows, Matrix.mul_apply,
     inclMatrix] <;> split <;> simp [eq_comm]

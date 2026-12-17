@@ -181,10 +181,15 @@ lemma projRing_mem_killingPlaces j φ : ⟨⟦projRing j ≫ φ⟧⟩ ∈ killin
   ← ZeroMemClass.zero_def])
 
 lemma isRelAffine_placesFiniteOn : IsRelAffine (placesFiniteOn z J B).ι :=
-  isRelAffine_of_zero_unit_locus (by rintro _ ⟨⟨⟨⟩⟩⟩; exact ⟨_, _, fun _ _ ↦ .trans (.and (by
-  simp [zeroPoints]; erw [baseRingMap_map]; rfl) (q.algebraMap_residueField_surjective.forall.trans
-  (forall₂_congr fun _ _ ↦ by apply mem_finiteSubring_iff)))
-  (forall_mem_image.and forall_mem_image).symm⟩)
+  isRelAffine_of_zero_unit_locus (by
+    rintro R ⟨⟨⟨f⟩⟩, h⟩
+    refine ⟨(fun a ↦ f (baseRingMap s z.1 a)) '' (J : Set D),
+      (fun a ↦ f (denominator a)) '' {a : P | algebraMap P q.ResidueField a ∈ B},
+      fun _ φ ↦ ?_⟩
+    simp only [Set.forall_mem_image]
+    exact .and (by
+        simp [zeroPoints]; erw [baseRingMap_map]; rfl) (q.algebraMap_residueField_surjective.forall.trans
+        (forall₂_congr fun _ _ ↦ by apply mem_finiteSubring_iff)))
 
 lemma baseRingMap_mem_placeGraph d : (baseRingMap s ξ d, baseRingMap (placeSpaceMap z ≫ s) x d) ∈
   placeGraph x := x.rec (Quot.ind fun _ ↦ ⟨1, one_mem _, baseRingMap s z.1 d,

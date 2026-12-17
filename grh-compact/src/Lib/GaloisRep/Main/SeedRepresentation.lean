@@ -126,10 +126,18 @@ lemma exists_rep_of_cuspidal_type {ℓ E a d} [ThePrime ℓ] [PadicIso ℓ] [Fie
     .mono ⟨eventually_mostFrobenii (ev w₁) fun y ⟨a, k⟩ ↦ ?_, gv⟩ fun w g A hA ↦ ?_⟩
   -- modulo a prime of degree one prime to `d`, `QuadField.c₀ d` is an integer multiple of `d`
   have g : IsSplitPrimeToDisc (y.w.below (QuadField d)) := (mem_zmultiples_of_prime_card (hp :=
-    ⟨y.prime_q⟩) rfl (Ideal.Quotient.eq_zero_iff_mem.1.mt a.2.2)).elim fun a e ↦ ⟨a * d, by
+    ⟨y.prime_q⟩) (by rw [FinPlace.q, Ideal.absNorm_eq_natCard]) (Ideal.Quotient.eq_zero_iff_mem.1.mt a.2.2)).elim fun a e ↦ ⟨a * d, by
     simpa using Ideal.Quotient.eq.1 e.symm, 1 - 2 * a * QuadField.sqrtNegDInt d, 2 * a *
     QuadField.sqrtNegDInt d + 1, by clear * -; simp; grind [QuadField.sqrtNegDInt_sq d]⟩
-  simp [IsSafe, hB]; clear * - g k this; grind -ring -linarith
+  have nk : ∀ v ∈ S ∪ S.image star, v.below (QuadField d) ≠ star (y.w.below (QuadField d)) := by
+    intro v hv hv'
+    rcases Finset.mem_union.mp hv with hv | hv
+    · exact k.2.1 (Finset.mem_image.mpr ⟨v, by simp [hv], hv'⟩)
+    · obtain ⟨v, hvS, rfl⟩ := Finset.mem_image.mp hv
+      apply k.1
+      refine Finset.mem_image.mpr ⟨v, Finset.mem_insert_of_mem hvS, ?_⟩
+      simpa [below_star] using congrArg star hv'
+  simp [IsSafe, hB]; clear * - g k this nk; grind -ring -linarith
   have K s (e : inducedPrime s = w) : s.comp (algebraMap ..) = s₀ :=
     (NumberField.InfinitePlace.mk_eq_iff.1 (by subsingleton)).resolve_right fun h ↦
     g.2.2 _ (by ext; simpa [← hv.2.2, ← e, ← hσ, s₀,

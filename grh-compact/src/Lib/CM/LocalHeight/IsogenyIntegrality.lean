@@ -154,9 +154,41 @@ lemma CMLattice.rescale_translatedWpDeriv_mem {C' a N} (h : C.IsIsogeny (@period
     C.norm_translate_le_naiveHeight_pow h 0 1 nofun (by simp) <| C'.norm_monomialSection_le ·)
   simp (disch := fun_prop) [C'.taylorAtZero_congr (monomialSection_eq _ _), taylorVia, pow_mul',
     ← rescale_map] at *
-  obtain ⟨_, k⟩ := C.isSeriesGenerator_translatedWpDeriv.exists_mul_eq_one (A ..)
+  obtain ⟨w, k⟩ := C.isSeriesGenerator_translatedWpDeriv.exists_mul_eq_one (A ..)
     (by simpa using congr(‖PowerSeries.constantCoeff $(B 1 0 0)‖).symm)
-  grind [mul_mem (A 0 0 1) (pow_mem k.1 3), (taylorVia ιₚ C.θ ^ N).inv_mul_cancel (by simp)]
+  let θ := taylorVia ιₚ C.θ ^ N
+  let θ' := (taylorVia ιₚ C'.θ).rescale (ιₚ a)
+  let ψ' := (taylorVia ιₚ C'.translatedWpDeriv).rescale (ιₚ a)
+  let u₁ := u (1, 0, 0)
+  let u₃ := u (0, 0, 1)
+  have hθ : θ' = θ * u₁ := by simpa [θ', θ, u₁] using B 1 0 0
+  have hcube : θ' ^ 3 * ψ' = θ ^ 3 * u₃ := by
+    have hb := B 0 0 1
+    norm_num at hb
+    change θ' ^ 3 * ψ' = θ ^ 3 * u₃ at hb
+    exact hb
+  have hcube' : θ ^ 3 * (u₁ ^ 3 * ψ') = θ ^ 3 * u₃ := by
+    calc
+      _ = θ' ^ 3 * ψ' := by rw [hθ]; ring
+      _ = θ ^ 3 * u₃ := hcube
+  have hbase : taylorVia ιₚ C.θ ≠ 0 := by
+    intro hz
+    have hc := congrArg PowerSeries.constantCoeff hz
+    simpa using hc
+  have hθpow : taylorVia ιₚ C.θ ^ N ≠ 0 := pow_ne_zero _ hbase
+  have hcancel : u₁ ^ 3 * ψ' = u₃ :=
+    mul_left_cancel₀ (by dsimp [θ]; exact pow_ne_zero _ hθpow) hcube'
+  have hψ : ψ' = u₃ * w ^ 3 := by
+    calc
+      ψ' = (u₁ * w) ^ 3 * ψ' := by rw [k.2]; simp
+      _ = w ^ 3 * (u₁ ^ 3 * ψ') := by ring
+      _ = w ^ 3 * u₃ := by rw [hcancel]
+      _ = u₃ * w ^ 3 := by ring
+  have hmem : ψ' ∈ C.phiSeriesRing := by
+    rw [hψ]
+    exact mul_mem (A 0 0 1) (pow_mem k.1 3)
+  refine ⟨by simpa [ψ'] using hmem, u₁, A 1 0 0, ?_⟩
+  simpa [θ', θ, u₁] using hθ
 
 /-- If a complex number a satisfies aΛ ⊂ Λ' for the lattices of two CM data for d (a prime ≡ 7
 mod 8), then a is p-adically integral: |ι(a)|_p ≤ 1. -/

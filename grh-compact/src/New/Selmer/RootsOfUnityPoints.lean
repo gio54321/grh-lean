@@ -36,7 +36,7 @@ lemma exists_root_of_unity_eval_large [Fintype κ] (y : κ → ℝ) {r} (hy :
     (by bound) · |>.trans), (exists_eq_gaussNorm ..).choose_spec.trans_le ∘ (· _)⟩
   have G k t : y k ≤ g t (F k) := (h k).rec (by grw [← U.1 le_rfl ·, ← m bot_le]; simp [ρ])
   choose Q hQ using (dvd_prod_of_mem F <| mem_univ ·)
-  have Z t : 0 < ∏ k, g t (F k) := prod_pos (by grind)
+  have Z t : 0 < ∏ k, g t (F k) := prod_pos fun k _ ↦ (hy k).trans_le (G k t)
   grw [sum_mul, ← sum_le_sum fun j _ ↦ ?_, sum_range_sub' fun j ↦ a * (∏ k, g j (F k)).log, ← G,
     U.2 (by bound)] <;> simp [prod_pos, le_of_lt, *]
   choose η hη using η ⟨j, ‹_›⟩
@@ -50,10 +50,11 @@ lemma exists_root_of_unity_eval_large [Fintype κ] (y : κ → ℝ) {r} (hy :
   have K t (ht : j ≤ t) := (by
     have n : IsNonarchimedean (g t) := isNonarchimedean_gaussNorm _ isNonarchimedean_norm (by bound)
     have l b : g t (X - C b) = ‖b.1‖ ⊔ ρ t ∧ g t (C b) = ‖b.1‖ := ⟨eq_of_forall_ge_iff (by
-      simp [U, ← Nat.and_forall_add_one, coeff_X]; bound [norm_nonneg b.1]), gaussNorm_C ..⟩
+      simp [U, -map_sub, -map_add, -map_neg, ← Nat.and_forall_add_one, coeff_X]; bound [norm_nonneg b.1]), gaussNorm_C ..⟩
     have z i := (norm_pow_sub_one_le_norm_sub_one (norm_le_one η) i).trans
       ((lt_of_pow_lt_pow_left₀ _ (by bound) (by rwa [norm_zeta_sub_one_pow (by simpa),
       Nat.totient_prime_pow_succ p.out, pow_mul, rpow_inv_natCast_pow h0.le out])).le.trans (m ht))
+    rw [sub_eq_add_neg] at s
     have V a b := congr(g t $s) ▸ n.add_eq_right_of_lt (map_neg_eq_map _)
       ((n.apply_sum_le_sup a).trans_lt b)
     simp [map_neg_eq_map, -map_neg, -map_sub, -map_natCast, ne, *] at V
@@ -83,7 +84,7 @@ lemma exists_roots_of_unity_ellVal_le [Finite κ] {δ : NNReal} (hδ : 0 < δ) (
     κ × Set.Icc 1 m ↦ ℓ ^ (-B k.1 : ℝ) * r ^ n.1) (by rintro ⟨⟩ <;> bound [pos ℓ]) r0 r1 (R _).1)
     fun N Y ↦ .mono (.all Y) fun O Y σ T _ _ hq D F u hD hL hu hB ↦ (univ.induction_on (motive :=
     (fun T s ↦ ∃ ζ, (∀ k, ℓ ^ (-B k.1 : ℝ) * r ^ #s ≤ ‖((F k).eval (s.piecewise (ζ · ^ k.2.1) (u
-    k))).1‖) ∧ ∀ j ∈ s, T ζ j) (_ : _ → Set σ)) ⟨1, by simp [← ellVal_le_iff, *]⟩ fun j s _ ⟨ζ, H,
+    k))).1‖) ∧ ∀ j ∈ s, T ζ j) (_ : _ → σ → Prop)) ⟨1, by simp [← ellVal_le_iff, *]⟩ fun j s _ ⟨ζ, H,
     h⟩ ↦ ?_).imp fun ζ ↦
     .imp (by grw [← (R _).2.le]; simp [rpow_add, pos, ↓ellVal_le_iff]) (· · (by simp))
   have p d x y (h : x ^ d = (y j).1) G : (MvPolynomial.eval y G : ↑O).1 = aeval (x - 1)

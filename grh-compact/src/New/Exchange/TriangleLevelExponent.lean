@@ -116,8 +116,14 @@ lemma intAlgPart_eq_mul_L : ∃ A ≠ 0, ∀ ϑ, intAlgPart H ϑ =
   A * (p.ν * ϑ.toAutChar)⁻¹.L ({w | D.IsChosen w} ∪ ϑ.Q) p.z := by
   have h ϑ := (lValueData H ϑ).inner_trivialLift_self_eq_L H.1.symm H.2
   refine ⟨_, ?_,
-    fun ϑ ↦ by simp_all [trivialLift, norm_smul, div_eq_iff, mul_pow, range_chosen, levelPlaces,
-    ← ϑ.Q.prod_coe_sort, ← mul_assoc, -Fintype.card_pi]; dsimp +instances [levelPlaces, AuxPair.κ]⟩
+    fun ϑ ↦ by
+      simp_all [trivialLift, norm_smul, mul_pow, range_chosen, levelPlaces,
+        ← ϑ.Q.prod_coe_sort, ← mul_assoc, -Fintype.card_pi]
+      refine Eq.trans (mul_div_cancel_right₀ _ ?_) ?_
+      · simp [Finset.prod_eq_zero_iff]
+        intro x _ _ hx
+        exact absurd hx x.ne_bot
+      · dsimp +instances [levelPlaces, AuxPair.κ]⟩
   simpa [ne_of_gt, -Fintype.card_pi, H] using (h .one).1
 
 /-- For a pair p, a tame character ϑ of modulus Q and a sign s = ±1, the ratio `Data.Pair.ratio` of
@@ -139,7 +145,7 @@ lemma ratio_eq_intAlgPart_div : p.ratio ϑ = intAlgPart H ϑ / intAlgPart H .one
 
 /-- For a pair (ν, z) with z ≥ 2 and every tame character ϑ, the form Ξ (`Data.Pair.trivialLift`)
 lifted from the definite U(1) to the definite U(2z) with the character νϑ is non-zero. -/
-@[simp] lemma trivialLift_ne_zero : trivialLift H ϑ ≠ 0 := by simpa using intAlgPart_ne_zero H ϑ
+@[simp] lemma trivialLift_ne_zero : trivialLift H ϑ ≠ 0 := fun h0 ↦ intAlgPart_ne_zero H ϑ (by simp [intAlgPart, h0])
 
 end Data.Pair
 

@@ -21,7 +21,11 @@ lemma BesselSystem.open_cell {𝔰 B f ρ γ y} (X : BesselSystem 𝔰 B f) (hγ
   IsFiniteMeasure n ∧ n.real .univ ≤ cellMass γ X.deg ρ (card X.I) ∧ ∀ᵐ x ∂m, t x ∈ besselU0 ⊔
   besselH ∧ ∀ y ∈ frameBox ρ, besselSize (γ * t x * y) ≤ ρ → y ∈ A := by
   obtain ⟨hB, _⟩ := X.eight_mul_rank_le, X.deg_pos; rw [cellMass]; choose h8 m h1 using show
-    8 * (𝔰.ϱ + 1) ≤ ρ ∧ 𝔰.n ≤ ρ ∧ 1 ≤ ρ by simp at hB; grind
+    8 * (𝔰.ϱ + 1) ≤ ρ ∧ 𝔰.n ≤ ρ ∧ 1 ≤ ρ by
+    have k0 : (0 : ℝ) ≤ Fintype.card 𝔰.κ := Nat.cast_nonneg _
+    have p0 : (0 : ℝ) ≤ 𝔰.ϱ := Nat.cast_nonneg _
+    simp at hB; refine ⟨by linarith, by simp only [Shape.n, Nat.cast_add, Nat.cast_one]; linarith,
+      by linarith⟩
   have hZ a c := (norm_realFrameGram_le_mul ..).trans (by grw [hy a, hz c, ← sq])
   set Z := realFrameGram γ; set M := _ / gramDiscReal _; choose hγ' r using show M⁻¹ ≤
     gramDiscReal Z ∧ ρ ≤ M by
@@ -34,12 +38,12 @@ lemma BesselSystem.open_cell {𝔰 B f ρ γ y} (X : BesselSystem 𝔰 B f) (hγ
   obtain ⟨q, -, hO, z', -⟩ := le_self_pow₀ h1 (n := 9 * 𝔰.n) nofun, l _ hγ' hZ
   obtain ⟨s, u, k, v, j, e⟩ := le_self_pow₀ (h1.trans q) (n := 5) nofun,
     exists_eq_mul_gramSection_mul hO rfl
-  choose A Ω hA hΩ h0 hv hs hβ3 hβ1 using exists_tube (s.trans' (by bound))
+  choose A Ω hA hΩ h0 hv hs hβ3 hβ1 using exists_tube (s.trans' (hB.trans (hρ.trans (r.trans q))))
   obtain ⟨n, c, w, o, t, R⟩ := besselU0_sup_besselH_le_besselS
     (mul_mem_sup (unipotentOf_mem_besselU0 u) (toBesselH_mem k)), 𝔰.openCellConst_pos, toReal_pos h0
-    hv, hA.measurableSet, le_self_pow₀ (s.trans' (by bound)) 𝔰.ϱ.succ_ne_zero,
+    hv, hA.measurableSet, le_self_pow₀ (s.trans' (h1.trans q)) 𝔰.ϱ.succ_ne_zero,
     X.tail.isBesselFunction .full
-  have V := lintegral_mul_le_of_frameMatrix_le (R.stronglyMeasurable.enorm.pow_const 2)
+  have V := lintegral_mul_le_of_frameMatrix_le (R.stronglyMeasurable.eNorm.pow_const 2)
     (by fun_prop) (by simp +contextual
     [R.enorm_besselS_mul]) hβ1 (by simp_intro y h s _ g ..; simpa using! ((norm_apply_le_l2_opNorm
     ..).trans (norm_mul_le_of_le (hs _ g) ((U.norm_inv _).trans_le (hs _ h))))) (by bound)
@@ -58,7 +62,7 @@ lemma BesselSystem.open_cell {𝔰 B f ρ γ y} (X : BesselSystem 𝔰 B f) (hγ
     have c g j := S ((starL' ℝ).integrable_comp_iff.2 ((R.integrable_smul i g).eval_piLp j))
     have E x g j :=
       (R.enorm_integral_besselS_mul (besselU0_sup_besselH_le_besselS (T x)) .. ▸ c ..) ▸ c g j 1
-    simp_rw [← RCLike.enorm_conj (∫ _, _), ← integral_conj] at E
+    simp_rw [← RCLike.eNorm_conj (∫ _, _), ← integral_conj] at E
     simp [sum_prod_type, ← mul_assoc, ← integral_indicator o,
       Set.indicator_mul_left, -Subtype.forall] at E ⊢
     grw [(E ..).le, lintegral_congr fun x ↦ sum_comm.trans (sum_congr rfl fun j _ ↦ .trans (by
@@ -91,7 +95,7 @@ lemma BesselSystem.open_cell {𝔰 B f ρ γ y} (X : BesselSystem 𝔰 B f) (hγ
   simp [← sectionMatrix_mul_frameCols, ← Matrix.mul_assoc, Matrix.mul_sub, mul_add,
     ← coe_gramSection hO, realFrameGram_gramSection hO, ← mul_inclMatrix,
     det_eq_one_of_unitriangular (frameMatrix_unitriangular hw)] at this K ⊢; rw [this, K]
-  simp [diagLast, eq_comm, mul_apply, diagonal, inclMatrix, sum_univ_castSucc, sectionCoeff,
+  simp [diagLast, eq_comm, Matrix.mul_apply, diagonal, inclMatrix, sum_univ_castSucc, sectionCoeff,
     ← Pi.add_def, ← sum_fn, ← Matrix.mul_inv_rev]; grw [norm_add₃_le, norm_sum_le, norm_sum_le]
   norm_num [frameVector, PiLp.norm_eq_of_L2, mul_pow, ← sum_mul, forall_fin_succ',
     ← conjTranspose_nonsing_inv, ← mul_assoc, -sum_sum_type] at h b ⊢

@@ -49,9 +49,12 @@ lemma centreCoeff_eq_zero_of_not_negative {E} [Field E] [CMType E] [H : WeilData
     simp [f, funext_iff, dotProduct_comm] at hr h1
     let z := .single τ τ 1 ⊗ₖ (vecMulVec (star r) r ⊗ₖ diagonal 1) *ᵥ y
     let F (η : ℂ) : PairFock E t s := η ^ M.succ • realHeisOp (y + (conj η - 1) • z) vacVector
-    have e (L : _ →L[ℂ] _) {f} (h : ∀ η, η * conj η = 1 → L (F η) = f η) d := (L.integral_comp_comm
-      integrable_of_compactSpace).symm.trans (congr(∫ θ, $(h _ (by simp))).trans (@integral_toCircle
-      f d))
+    have e (L : _ →L[ℂ] _) {f : ℂ → ℂ} (h : ∀ η : ℂ, η * conj η = 1 → L (F η) = f η)
+      (d : DifferentiableOn ℂ f (Metric.closedBall 0 |1|)) :
+      L (∫ θ : UnitAddCircle, F θ.toCircle) = f 0 :=
+      have hθ : ∀ θ : UnitAddCircle, L (F θ.toCircle) = f θ.toCircle := fun θ ↦ h θ.toCircle (by simp)
+      (L.integral_comp_comm integrable_of_compactSpace).symm.trans ((integral_congr_ae (ae_of_all _
+        hθ)).trans (integral_toCircle d))
     refine (e l (fun η h0 ↦ ?_) (differentiableOn_const _)).symm.trans (.trans (congrArg l (ext
       fun w ↦ (e (modelEval w) (fun η h0 ↦ by rw [map_smul, valueAt_apply, heisOp_apply,
       Heisenberg.IsVacuum.vacElem_apply, beta_mul_realVac,

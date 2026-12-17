@@ -73,8 +73,9 @@ lemma exists_split_primes_relations N [AddCommGroup N] [Module (ZMod m) M] U (hU
   obtain ⟨r, hT, hr, i, d⟩ := ((h S.finite_toSet).and (.and (mem_atTop m) (.and (h (finite_ramified
     U.1.2)) ((@finite_range _ _ (fixedFieldOf U.1.1).lift (.of_equiv _
     IsGalois.intermediateFieldEquivSubgroup.1.symm)).eventually_all.2 fun F _ ↦ .all fun
-    _ : NumberField F ↦ (exists_sup_idelesUnitOff_eq_top finite_empty).elim fun _ ⟨e, _, _, f⟩ ↦ (h
-    e).mono fun _ k ↦ eq_top_mono (sup_le_sup_left (idelesUnitOff_mono (K := F) k) _) f)))).exists
+    _ : NumberField F ↦ (exists_sup_idelesUnitOff_eq_top finite_empty).elim fun S' ⟨e, _, _, f⟩ ↦ (h
+    e).mono fun n k ↦ eq_top_mono (sup_le_sup_left (idelesUnitOff_mono (K := F)
+      (S := S') (T := {w | ↑n.factorial ∈ w.asIdeal}) (fun v hv ↦ k v hv)) _) f)))).exists
   have n := mk r.factorial_ne_zero
   -- the m-th roots of the U-fixed r!-units form a finitely generated group
   obtain ⟨T, j⟩ := fg_of_fg_map_of_fg_inf_ker (m • .id) (.of_le (Module.Finite.iff_fg.1
@@ -90,18 +91,37 @@ lemma exists_split_primes_relations N [AddCommGroup N] [Module (ZMod m) M] U (hU
     fun t f ↦ skolem.1 fun c ↦ chebotarev (U.1.2.inter (isOpen_discrete {(@invFun U ι _ (↑)
     c : ι)})) ⟨_, by simp, rfl⟩ (F.union (f.seq finite_univ))
   choose a _ P hP φ b hφ _ using fun c ↦ by simpa using H (e c) c
-  let s : SplitPlaces .. := ⟨hUm, Nat.dvd_factorial one_le hr, _, by grind [Injective], by grind, P,
-    hP, φ, (⟨hφ ·, (b _).1⟩), by congr!, by grind, fun F i ↦ (d F ⟨_, F.lift_restrict ·⟩ i)⟩
-  have hκ g h : (s.φ ⟦g⟧ : ι) = g := (b _).2.trans (@apply_invFun_apply U ι (↑) ⟨g, h⟩)
+  let I : Set Gal(Ω/K) := {g | ∃ (w : FinPlace K), ↑r.factorial ∉ w.1 ∧
+    w ∉ Set.range (fun j ↦ u (e j) j) ∧ ∃ (B : ClosurePlace), IsPlaceOver B w ∧
+      g ∈ inertiaGroup Gal(Ω/K) B}
+  let s : SplitPlaces m r.factorial I U ι := ⟨hUm, Nat.dvd_factorial one_le hr, _, by grind [Injective], by grind, P,
+    hP, φ, (⟨hφ ·, (b _).1⟩), by intro g; rfl, by grind,
+    fun F i ↦ (d F ⟨_, F.lift_restrict ·⟩ i)⟩
+  have hκ (g : Gal(Ω/K)) (hg : g ∈ U) : (s.φ ⟦g⟧ : ι) = (⟦g⟧ : ι) :=
+    (b _).2.trans (by simpa using
+      (Function.apply_invFun_apply (f := fun x : U ↦ (x : ι)) (a := ⟨g, hg⟩)))
   obtain ⟨_, γ, hγ⟩ := by simpa using hκ 1, skolem.1 (exists_isTameGeneratorFor Gal(Ω/K) m <| hP ·)
   have z {P x} (h : x ∈ Z P) i n : _ = _ := h.1.2 _ ⟨_, (·.elim (s.level_notMem i ∘ hT _) n), _,
     hP i, (hγ i).1⟩
   refine ⟨_, ι, _, n, ‹_›, s, γ, (↑), S ∪ F.toFinset ∪ univ.image s.v, hT, by simp,
-    isOpen_discrete, fun k ↦ ?_, by grind, fun ν hν ↦ ?_⟩
-  have := by simpa [pairingAnnihilator, Nat.card_pi] using (card_pairingAnnihilator_mul_card (∑ i,
-    (evalAddMonoidHom _ i).flip.comp (evalAddMonoidHom _ (γ i))) (.refl _) (Z (range
-    s.v)).toAddSubgroup).ge.trans' (mul_le_mul_right (Nat.card_mono ((finite_unramified_cocycles
-    M).subset fun _ ↦ (·.2.1)) fun x h ↦ .intro (by simp [z h]) (o bot_le h)) _)
+    isOpen_discrete, ?_, by grind, fun ν hν ↦ ?_⟩
+  intro _ k
+  have hfinite : (Z (Set.range s.v) : Set (Gal(Ω/K) → M.V)).Finite :=
+    (finite_unramified_cocycles M (S := ↑S ∪ Set.range s.v)).subset
+      (by
+      intro x hx
+      exact ⟨hx.1.1, hx.1.2⟩)
+  have hcard := Nat.card_mono (s := (Z ⊥ : Set (Gal(Ω/K) → M.V)))
+    (t := (((∑ i, (Pi.evalAddMonoidHom (fun _ : ι ↦ M.V →+ QZ) i).flip.comp
+      (Pi.evalAddMonoidHom (fun _ : Gal(Ω/K) ↦ M.V) (γ i))).ker ⊓
+      (Z (range s.v)).toAddSubgroup : AddSubgroup (Gal(Ω/K) → M.V)) : Set (Gal(Ω/K) → M.V)))
+    (hfinite.subset fun x hx ↦ hx.2) (fun x h ↦ ⟨by simp [z h], (o bot_le h)⟩)
+  have hbound := (card_pairingAnnihilator_mul_card (∑ i,
+    (Pi.evalAddMonoidHom (fun _ : ι ↦ M.V →+ QZ) i).flip.comp
+      (Pi.evalAddMonoidHom (fun _ : Gal(Ω/K) ↦ M.V) (γ i))) (.refl _)
+    (Z (range s.v)).toAddSubgroup).ge.trans'
+    (mul_le_mul_right hcard (Nat.card (ι → M.V →+ QZ)))
+  have := by simpa [pairingAnnihilator, Nat.card_pi] using hbound
   grw [← mul_le_mul_iff_right₀, ← mul_assoc, this, mul_assoc,
     card_mul_pow_le hu hA L hL @hcM s k hT, pow_succ]
   ac_nf
@@ -128,14 +148,22 @@ lemma exists_split_primes_relations N [AddCommGroup N] [Module (ZMod m) M] U (hU
     sub_eq_iff_eq_add'] using (hν _ h.1)
   have := by simpa [*] using T 1 1 1 1
   refine ⟨fun i ↦ by ext; simp [*, T i (s.φ i) 1 1, s.isFrob], fun g a ha b hb ↦ T _ _ _ g (by simp
-        [↓hκ, mul_mem ha (U.2.1 _ hb _), *]), fun v C φ δ hv H x hx ↦ ?_⟩
-  choose _ n m c d f using by simpa [and_assoc] using H
-  let s' : SplitPlaces .. := ⟨hUm, s.2, _, s.4.sumElim hv (swap m), Sum.rec s.level_notMem n,
-    Sum.rec P C, Sum.rec hP
-    c, Sum.rec _ φ, Sum.rec s.isFrob f, by congr!, s.inertiaGroup_le, s.principal_sup_idelesUnitOff⟩
+        [↓hκ, mul_mem ha (U.2.1 _ hb _), *]), fun {J : Type} [Fintype J] v C φ δ hv H x hx ↦ ?_⟩
+  choose _ n mne c d f using by simpa [and_assoc] using H
+  let I' : Set Gal(Ω/K) := {g | ∃ w : FinPlace K, ↑r.factorial ∉ w.1 ∧
+    w ∉ Set.range (Sum.elim s.v v) ∧ ∃ B : ClosurePlace, IsPlaceOver B w ∧
+      g ∈ inertiaGroup Gal(Ω/K) B}
+  let s' : SplitPlaces m r.factorial I' U (ι ⊕ J) := ⟨hUm, s.2, _, s.4.sumElim hv (swap mne),
+    Sum.rec s.level_notMem n, Sum.rec P C, Sum.rec hP c, Sum.rec _ φ, Sum.rec s.isFrob f,
+    by intro g; rfl, s.inertiaGroup_le, s.principal_sup_idelesUnitOff⟩
   choose u hw _ _ using fun j ↦ by simpa using (fam s' (Sum.rec γ δ)
-    (Sum.rec hγ d) (.inr j) (.inl (φ j)) (.inl 1) 1 (by simp [s', *]) (x (δ j)))
-  simpa [*, apply_ite (ν _), @sum_comm _ _ ι, ι, z hx, Ne.symm (m _ _)] using hν _ ((sub_mem (o (by
+    (Sum.rec hγ d) (.inr j) (.inl ⟦φ j⟧) (.inl ⟦1⟧) 1 (by
+      have hφj := hκ (φ j) (f j).2
+      have hφ1 := hκ 1 (by simp)
+      have hφ1' : s.φ 1 ∈ O.toOpenSubgroup := by
+        simpa [QuotientGroup.eq] using (QuotientGroup.eq.1 hφ1)
+      simp [s', hφj, hφ1']) (x (δ j)))
+  simpa [*, apply_ite (ν _), @sum_comm _ _ ι, ι, z hx, Ne.symm (mne _ _)] using hν _ ((sub_mem (o (by
     simp [s']) hx) (sum_mem fun _ _ ↦ hw _)).imp_left fun ⟨y, z⟩ ↦ ⟨y, fun τ ⟨w, h, B, b, c⟩ ↦ if o
     : w ∈ range v then o.rec (s'.apply_inertia_eq_zero b (i := .inr ·) · (d _) ⟨_,
     y⟩ hU (by simp [*]) c) else z τ ⟨w, h ∘ by simp [s', o], B, b, c⟩⟩)

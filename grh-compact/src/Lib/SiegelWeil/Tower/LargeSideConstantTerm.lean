@@ -150,10 +150,13 @@ lemma exists_constant_term_thetaLarge {b} [Fintype b] σ' (σ : b ⊕ r ≃ n) (
       HeckeChar.finPart, finIdeleAbs, mul_pow, rpow_add, rpow_sub, inv_rpow, rpow_neg,
       mul_rpow, ← ofReal_pow, 𝔠.ν.baseChange.2 _ ⟨_, e⟩] <;> field (disch := simp [rpow_def_of_pos])
   have I := mellin_analytic_on_strip (by simp) (by fun_prop) (B false _ k').1.2 (B true _ k').1
-  obtain ⟨a, a'⟩ := I.1 0 (by clear * - e; grind), EqOn.of_subset_closure (B β · ·.1 |>.2)
+  obtain ⟨a, a'⟩ := I.1 0 (by clear * - e; grind), EqOn.of_subset_closure
+    (s := Set.Ioc (1 : ℝ) (↑z.succ + 1)) (t := Set.Icc (1 : ℝ) (↑z.succ + 1))
+    (B β · ·.1 |>.2)
     (I.2.1.comp (by unfold τ; split <;> fun_prop) fun _ ↦ by clear * -; grind) (.mul (.mul (by
     fun_prop (disch := simp)) (((i.exists_hasPrimeDensity (by simp [Finite.star]) (i.ne_one (by simp
-               [↓funext_iff, (𝔠.weight_pos _).ne']))).1.mono fun _ ↦ (·.1)).mul_const _)) (o β ▸
+               [↓funext_iff, (𝔠.weight_pos _).ne']))).1.mono
+               (t := Set.Icc (1 : ℝ) (↑z.succ + 1)) Set.Icc_subset_Ici_self).mul_const _)) (o β ▸
     (mellin_analytic_on_strip (by simp)
     (continuous_ideleAbs.comp (.units_map _ (.prodMk_left _))).snd'.snd'.measurable (o β ▸ hI β 1
     le_rfl).2 (o β ▸ hI β _ k'.le)).2.1)) Ioc_subset_Icc_self (by simp) ⟨k, by simp⟩

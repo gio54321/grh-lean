@@ -155,7 +155,7 @@ namespace BaseLevel
 coordinates that ι sends to ℓ-adic integers. -/
 def ellIntegralForms : Submodule EllAdicIntegers (V.forms κ) := by
   use! {f | ∀ g ∈ integralAbove n ℓ, ∀ i, ιℓ (f.1 g i) ∈ valuation.integer} <;> simp_all [add_mem,
-    Algebra.smul_def, iota_ell_algebraMap]; exact fun c _ _ h _ m _ ↦ mul_mem c.2 (by tauto)
+    Algebra.smul_def, iota_ell_algebraMap]; exact fun c _ _ h _ m i ↦ mul_mem c.2 (h _ m i)
 
 lemma localGroupAlgebra_le_endPreserving {w} (l : ↑ℓ ∉ w.1) : localGroupAlgebra w ≤
   endPreserving (W := V.forms κ) ellIntegralForms := adjoin_le

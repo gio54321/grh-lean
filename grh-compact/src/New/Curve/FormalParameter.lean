@@ -59,9 +59,11 @@ variable {p e Q} [h : Fact (Prime p)]
 lemma exists_norm_eq_inv_pow_bounds x t ε J k (hQ : p ^ e = Q + 1) (H : e ≠ 0 ∧ ε ≤ 1 ∧ x + 1 + Q *
   J = p * t + ε + Q * k := by omega) : ∃ a, ‖(x + 1 : ℂ_[p])‖ = (↑p)⁻¹ ^ a ∧ (1 < a → p < x + 1) ∧
   (a = 0 ∨ k ≡ ε + J [MOD p]) ∧ ∀ n ≤ p, n * (a - e) ≤ k + t := by
-  obtain ⟨h1, h2, v, _⟩ := h.1.one_lt, le_of_dvd x.succ_pos pow_padicValNat_dvd, dvd_pow_self p H.1
+  obtain ⟨h1, h2, v, _⟩ := h.1.one_lt, le_of_dvd x.succ_pos (show p ^ padicValNat p (x + 1) ∣
+    x + 1 by rw [Nat.padicValNat_def]; exact pow_multiplicity_dvd p _), dvd_pow_self p H.1
   exact ⟨_, by grind [norm_natCast_eq_inv_pow_padicValNat], h2.trans_lt' ∘ lt_self_pow₀ h1,
-    (em' _).imp padicValNat.eq_zero_of_not_dvd fun ⟨u, _⟩ ↦ modEq_of_dvd ⟨u - t + v * (J - k), by
+    (em' _).imp (fun h ↦ Nat.padicValNat_def.trans (multiplicity_eq_zero_of_not_dvd h))
+    fun ⟨u, _⟩ ↦ modEq_of_dvd ⟨u - t + v * (J - k), by
     zify at *; grind⟩, fun n hn ↦ (le_total _ e).elim (tsub_eq_zero_of_le · ▸ bot_le) (by
     grw [hn, mul_le_pow h1.ne']; nlinarith [le_self_pow H.1 p, p.pow_sub_mul_pow ·])⟩
 
@@ -186,7 +188,7 @@ lemma CMLattice.exists_formal_parameter {d} [PrimeSevenModEight d] (C : CMLattic
   simp [eq_sub_of_add_eq (hd _ .refl T).symm, ← sub_eq_add_neg, ← sub_one_mul, mul_assoc, hπ.ne, *,
     norm_sub_eq_max_of_norm_sub_ne_norm_sub _ (ιₚ 0), pow_succ, -subst_rescale_eq_subst_smul,
     hπ.le] at cg
-  have nπ := eq_of_div_eq_one (cg fun h _ _ ↦ by
+  have nπ : ‖ιₚ a‖ = ‖ϖ‖ ^ m := eq_of_div_eq_one (cg fun h _ _ ↦ by
     simp [h] at hm; simpa [*, field] using mt U (·.2 (by omega)))
   rw [nπ, ← norm_pow] at hs hπ
   have ϖ0 : ϖ ≠ 0 := (by simp [·, eq_comm] at hs)

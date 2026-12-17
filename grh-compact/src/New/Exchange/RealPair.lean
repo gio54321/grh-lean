@@ -48,7 +48,7 @@ lemma exists_contDiff_witt {J : Matrix m m ℂ} (hJ : Jᴴ = J) {x : Matrix m b 
     hasFDerivAt_exp_zero) i).fun_mul' ((hasFDerivAt_id 1).fun_sub i)
   have ⟨A, _, e⟩ := exists_contDiff_eventuallyEq (.to_localInverse (f' := 1) (by fun_prop)
     (hT.congr_fderiv (by simp [L]; apply sub_add_cancel)) (by simp))
-  use (expU ⟨L <| A <| p ·, by simp [unitaryLie, L, w, *, conjTranspose_nonsing_inv]⟩), by fun_prop,
+  use (expU ⟨L <| A <| p ·, by simp [unitaryLie, L, w, *, conjTranspose_nonsing_inv]⟩), by simp only [expU, IsUnit.unit_spec]; fun_prop,
     .mono ((by fun_prop : Continuous p).tendsto' _ _ (by simp [L, p]) ((e.fun_comp _).trans
     (HasStrictFDerivAt.eventually_right_inverse _))) fun y e ↦ ⟨_, by
     simpa +zetaDelta [xᴴ.mul_assoc J x ▸ d] using congr($e * x)⟩
@@ -69,7 +69,8 @@ lemma exists_stdExchange_top {t t'} {W : Space E a t} (D₁ :
     prod_ite] at *; fun_prop), exists_contDiff_witt isHermitian (g₁ ▸ d)
   set S := (k · |>.1.1) with ← hk
   obtain ⟨σ, sσ, kσ, _, rσ, _⟩ := exists_contDiff_tsupport_subset (nhds_pi.le (eventually_pi fun _ :
-    InfinitePlace E ↦ N.and ((by fun_prop : ContinuousAt (_ * _ * ·) _) (g₁ ▸ eg.and
+    InfinitePlace E ↦ N.and (((continuous_id.matrix_conjTranspose.matrix_mul continuous_const).matrix_mul
+      continuous_id |>.continuousAt : ContinuousAt (fun x ↦ xᴴ * J * x) x₀) (g₁ ▸ eg.and
     (ContinuousAt.eventually_ne (by fun_prop) d)))))
   let cuL {a} [Fintype a] : _ ≃L[ℝ] InfinitePlace E → Matrix a b ℂ :=
     (LinearEquiv.curry .. ≪≫ₗ .piCongrRight fun v ↦ .curry ..).toContinuousLinearEquiv
@@ -101,7 +102,7 @@ lemma exists_stdExchange_top {t t'} {W : Space E a t} (D₁ :
       fun N ↦ mul_ne_top (mul_ne_top (isRapidDatum_vacVector N) (r₁ N)) (hv N) ∘ eq_top_mono (by
       (repeat refine (weightedNorm_integral_le _).trans (lintegral_weightedNorm_smul_le fun _ ↦
         (weightedNorm_realHeisOp_le ..).trans ?_); rw
-        [mul_comm]; gcongr) <;> simp [realCoordSum, enorm, pi_nnnorm_le_iff, nnnorm_le_pi_nnnorm])
+        [mul_comm]; gcongr) <;> simp [realCoordSum, eNorm, pi_nnNorm_le_iff, nnNorm_le_pi_nnNorm])
   refine ⟨_, _, e', stdExchange_of_periods _ D D₁ _ _ hn (fun h ↦ (rσ ⟨z ∘ (h⁻¹ · |>.1.1 * x₀),
     rfl⟩).1) ((Continuous.tendsto (by fun_prop) 1).eventually_ne (by simp_all [comp_def, z,
     eg.eq_of_nhds])) R r (fun 𝔠 h ↦ ?_) (.inl fun x e w ↦ (P (atRealPlace x) (e <|
@@ -116,17 +117,24 @@ lemma exists_stdExchange_top {t t'} {W : Space E a t} (D₁ :
   use ((u, 1), q⁻¹, 1); intros
   let x v := (h⁻¹ v).1.1 * x₀ * (u⁻¹ v).1.1 * (‹GL b _›.map (delta% evalInf v)).1
   erw [l (atRealPlace _), l' (cuL.symm (atRealPlace _)), MonoidHom.prod_apply, show atRealPlace _ =
-    x by ext; simp [x, x₀, ↓mul_apply, Prod.fst_sum, U.sum, blockGL], show τ _ x = τ y x by
-    by_cases! i : ∀ y, σ (w y x) = 0; simp [τ, i]; congr 1
-    simp_rw [← hy, comp_def, z,
-      (by simpa only [w, U.gram_invariant] using sσ (subset_closure i.choose_spec) ·
-      |>.2.1), x, gram_mul (_ * _), U.gram_invariant (J := J), g₁, eg.eq_of_nhds]
+    x by ext; simp [x, x₀, ↓Matrix.mul_apply, Prod.fst_sum, U.sum, blockGL], show τ _ x = τ y x by
+    by_cases! i : ∀ y, σ (w y x) = 0; simp [τ, i]; with_reducible congr 1
+    have key : ∀ v, γ ((x v)ᴴ * J * x v) = ((x v)ᴴ * J * x v)⁻¹ := fun v ↦ by
+      have h := (sσ (subset_closure i.choose_spec) v).2.1
+      simp only [w, id] at h
+      rwa [U.gram_invariant] at h
+    simp_rw [← hy, comp_def, z, key, x, gram_mul (_ * _), U.gram_invariant (J := J), g₁,
+      eg.eq_of_nhds]
     simp [-val_map_apply]]
   by_cases o : σ y = 0; simp [τ, o]
   simp +zetaDelta [𝔠.hasWeight.baseChange_apply_inf, ideleAbs_eq_prod_of_v_eq_one, ← conj_mul',
     ← hu o, rep_apply_apply, ← norm_prod, thetaIntegral,
     ← map_mul, pow_mul, hj, pow_add, ← thetaLarge_eq_apply_one_of_even_rank D₁ 𝔠 hn r₁ ‹_›, congrFun
-    ‹_ = _›, prod_pow, comp_def, -norm_pow, thetaOnRealData_boxProd_eq_mul, _root_.zpow_mul,
+    ‹_ = _›, prod_pow, comp_def, -norm_pow, _root_.zpow_mul,
     div_pow, ↓← ec o, mul_pow, pow_right_comm _ 2, Pi.mul_def, mul_assoc, ← map_inv,
     ← mul_inv_eq_of_eq_mul (hq o _), ← Pi.one_def]
   field [prod_eq_zero_iff]
+  conv_rhs => rw [mul_assoc]; arg 2; rw [mul_comm, ← integral_const_mul]
+  refine congrArg (_ * ·) (integral_congr_ae (ae_of_all _ fun a ↦ ?_))
+  exact thetaOnRealData_boxProd_eq_mul V' (rankTwist 𝔠.ν⁻¹ n) _ _
+    (namedVector W₁ W₁ (stdColDatum 𝔠.χ 1) 𝔠.readsAt) _ _ _ v v₁ a

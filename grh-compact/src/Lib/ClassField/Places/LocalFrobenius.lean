@@ -59,7 +59,7 @@ lemma IsUniformiser.val_pow_eq_iff_mul_ordRat (L : IsLocalGalois Γ k A) {π : k
     e ▸ h.exists_val_eq_zpow L _ (by simpa [·, valuationVia] using e.ge)
   refine (epsilon_spec ⟨.mk' (fun x ↦ b x.toMul / (stabilizer Γ x.toMul.1).index) ?_, fun p q ↦
     (by grind [IsUniformiser] : valuationVia k A π = valuationVia k A p).rec ?_⟩ :
-    Set.ofPred _ (ordRat ..)) _ h ..
+    ordRat .. ∈ Set.ofPred _) _ h ..
   all_goals simp [field]; norm_cast; simp [← zpow_right_inj₀ _ h.val_lt_one.ne,
     ← e, pos_iff, zpow_add₀, zpow_mul, mul_comm, pow_right_comm, mul_pow]
 
@@ -100,6 +100,6 @@ lemma frobenius_spec {K} [Field K] [Algebra K Ω] [L : IsLocalGalois Γ K A] : (
     fun _ ⟨n, k⟩ ↦ ⟨⟨n, _, e.1 (by simpa [mul_smul, inv_smul_eq_iff] using! (congr($hs ·).symm))⟩,
     congr($k * _)⟩, (this.1 · |>.algebraMap)
   rintro ⟨a⟩; obtain ⟨⟨⟩, e⟩ := Polynomial.splits_X_pow_nat_card_sub_X.mem_range_of_isRoot
-    (i := algebraMap _ R) (X_pow_card_sub_X_ne_zero _ L.6.one_lt_card)
+    (i := algebraMap _ R) (Polynomial.X_pow_sub_X_ne_zero L.6.one_lt_card)
     (by simpa [e.2 hφ] using congr(residue _ $(a.2 ⟨_, subset_closure ⟨1, rfl⟩⟩)))
   exact e ▸ congr(⟦$(smul_algebraMap g _)⟧)

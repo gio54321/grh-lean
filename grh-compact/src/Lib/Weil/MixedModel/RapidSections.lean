@@ -29,8 +29,12 @@ lemma MixedModel.exists_section {ι ι'} [Fintype ι] [Fintype ι'] {ε : ι →
     .integral_prod_right (stronglyMeasurable (by simp; fun_prop))
   obtain ⟨q, eq, hq, hr⟩ : ∃ q, (∀ p : (_ × _) × _, cexp (q p) =
     (realHeisOp (A p.2 p.1.1) vacVector : fockSpace ε') p.1.2) ∧ ContDiff ℝ ∞ q ∧ ∀ r t x,
-    q (r • t, x) = q (t, x) * .ofReal r ^ 2 := ⟨_, fun _ ↦ .trans (exp_add ..)
-    (heisOp_apply ..).symm, by simp [entrywise]; fun_prop, by simp [star_trivial, field]⟩
+    q (r • t, x) = q (t, x) * .ofReal r ^ 2 := ⟨fun p ↦
+      let v := A p.2 p.1.1
+      let w := p.1.2
+      (star w ⬝ᵥ signMatrix ε' *ᵥ v - star v ⬝ᵥ signMatrix ε' *ᵥ w) / 2 +
+        -(star (w - v) ⬝ᵥ (w - v)) / 2,
+    fun _ ↦ by dsimp only; erw [Complex.exp_add, heisOp_apply]; rfl, by simp [entrywise]; fun_prop, by simp [star_trivial, field]⟩
   refine ⟨_, .imp_right (fun hI x ↦ ?_) (isRapidDatum_integral (ν := (realMeasure _).prod volume)
     (comp_aestronglyMeasurable₂ (g := (realHeisOp <| k ·.2)) (by fun_prop) aestronglyMeasurable_id
     mF.aestronglyMeasurable) fun N ↦ ?_).symm⟩

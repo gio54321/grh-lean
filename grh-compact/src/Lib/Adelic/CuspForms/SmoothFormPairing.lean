@@ -46,7 +46,7 @@ variable {V κ} {σ : ℂ →+* ℂ} {B : _ →ₛₗ[σ] _ →ₗ[ℂ] ℂ}
 
 include hB in @[local simp] lemma pairing_mem_smoothInvariants (φ ψ : V.forms κ) : (fun g ↦
   B (φ.1 g) (ψ.1 g)) ∈ smoothInvariants V.Γf := ⟨fun | _, ⟨_, rfl⟩ => by simp [φ.2.2 _, ψ.2.2 _, *],
-  (rightStab _ ⊓ _).isOpen_mono (by aesop_cat) (.and φ.2.1 ψ.2.1)⟩
+  (rightStab φ.1 ⊓ rightStab ψ.1).isOpen_mono (by aesop_cat) (.and φ.2.1 ψ.2.1)⟩
 
 variable (B) in
 /-- For a σ-sesquilinear B invariant under the weight κ action of U(J)(E), V definite, the

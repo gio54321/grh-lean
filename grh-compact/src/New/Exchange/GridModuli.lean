@@ -24,6 +24,9 @@ polynomial at X = `AuxPair.testValue` w kills y. -/
 lemma AuxPair.heckePolyOnForms_testValue_eq_zero [WeilData E] {y z} (h : O.Lifts y z) :
   O.heckePolyOnForms hw hS (O.testValue w) y = 0 := by
   cases Nat.exists_eq_add_of_lt O.rank_lt
+  have hq : (w.q : ℂ) ≠ 0 := by exact_mod_cast w.q_bounds.2.1
+  have hs : ((√(w.q : ℝ) : ℝ) : ℂ) ≠ 0 :=
+    by exact_mod_cast (Real.sqrt_ne_zero'.2 (by exact_mod_cast w.q_bounds.2.2.2))
   simp [O.heckePolyOnForms_eq_smul _ _ (h w hw hS), testValue, rankDiff, *, Finset.prod_range_succ,
     add_assoc, field, AutChar.frobValue, HeckeChar.atUnif]
 

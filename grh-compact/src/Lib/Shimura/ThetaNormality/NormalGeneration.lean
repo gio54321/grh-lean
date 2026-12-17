@@ -124,7 +124,8 @@ noncomputable def HasGoodReduction.normBall (_ : HasGoodReduction B χ v r) f :=
 
 @[local simp, local grind =] lemma HasGoodReduction.mem_normBall : f ∈ G.normBall g ↔
   f ∈ B.thetaSpace χ ∧ B.thetaNorm v f ≤ B.thetaNorm v
-  g := by simpa +contextual [normBall, ciSup_le_iff (bddAbove_of_mem_sizes ⟨G.1, _⟩)] using by tauto
+  g := by simpa +contextual [normBall, ciSup_le_iff (bddAbove_of_mem_sizes ⟨G.1, _⟩),
+  LatticeForm.sizeAt] using fun _ ↦ by exact forall_congr' fun _ ↦ Iff.rfl
 
 @[local grind .] lemma HasGoodReduction.thetaShift_mem_normBall : u ∈ B.dualLattice → f ∈ G.normBall
   g → B.thetaShift u f ∈ G.normBall g := by grind [G.thetaNorm_thetaShift, G.thetaShift_mem_of_dual]

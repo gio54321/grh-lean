@@ -27,13 +27,32 @@ lemma Filling.amplitudeSum_eq_zero_of_not_charsAgree [StablyUnram E]
   choose φ _ w _ q using (S.exists_cutoff_classUnip <| stabilizer _ (α := _ ⧸ S.classUnip c') ·)
   choose a e using @Quotient.mk_out _ (orbitRel (S.classUnip c) (_ ⧸ S.classUnip c'))
   refine (hasSum_amplitudeSum_change_of_weight hT c s _ (fun γ ↦ (S.classCutoff c' (S.ratToInf
-    γ)⁻¹ * indicator {x | x = a x • x} 1 γ) • φ γ) fun γ _ y ↦ ?_).1.unique (hasSum_zero.congr_fun
+    γ)⁻¹ * indicator {x : S.G E ⧸ S.classUnip c' | x = (a x : S.G E) • x} 1 γ) • φ γ) fun γ _ y ↦ ?_).1.unique (hasSum_zero.congr_fun
     fun γ ↦ (h _ γ.2.1).imp_symm fun n _ a _ b e ↦ eq_of_inv_mul_eq_one (n.imp_symm fun z ↦ ?_))
-  simp [tsum_classCutoff_eq_one, show ∀ u : S.classUnip c, ↑(u * γ) =
-    u • (γ : _ ⧸ S.classUnip c') by tauto]
-  erw [← (Equiv.mulRight (a γ)).tsum_eq, ← w (a γ • γ) (S.ratToInf (a γ) * y),
+  simp [tsum_classCutoff_eq_one]
+  simp only [show ∀ u : S.classUnip c, ↑(u * γ) =
+    (u : S.G E) • (γ : S.G E ⧸ S.classUnip c') by tauto]
+  erw [← (Equiv.mulRight (a γ)).tsum_eq, ← w ((a γ : S.G E) • (γ : S.G E ⧸ S.classUnip c')) (S.ratToInf (a γ) * y),
     tsum_subtype _ fun u : S.classUnip c ↦ φ _ (S.ratToInf u * _)]
-  simp +contextual [indicator, *, mul_assoc, mul_smul]
+  simp only [indicator, mul_smul, map_mul]
+  apply tsum_congr
+  intro u
+  have ho : (⟦((u * a γ : S.classUnip c) : S.G E) • (γ : S.G E ⧸ S.classUnip c')⟧ :
+      Quotient (orbitRel (S.classUnip c) (S.G E ⧸ S.classUnip c'))) =
+      ⟦(γ : S.G E ⧸ S.classUnip c')⟧ := by
+    apply Quotient.sound
+    exact ⟨u * a γ, by
+      change ((u : S.G E) * (a γ : S.G E)) • (γ : S.G E ⧸ S.classUnip c') = _
+      rfl⟩
+  have he := (e (((u * a γ : S.classUnip c) : S.G E) • (γ : S.G E ⧸ S.classUnip c'))).trans
+    (ho ▸ (e γ).symm)
+  simp only [Equiv.coe_mulRight, Set.mem_setOf_eq, Pi.one_apply,
+    SetLike.mem_coe, MulAction.mem_stabilizer_iff, Subgroup.coe_mul, map_mul, mul_smul, mul_assoc] at he ⊢
+  simp only [Subgroup.smul_def] at he
+  rw [he]
+  simp only [Subgroup.smul_def]
+  split_ifs with hu <;> simp [hu]
+  exact congrArg (fun z : S.G E ⧸ S.classUnip c' ↦ φ z _) hu
   simp [mul_smul, integral_smul, (fun i ↦ ((q γ).integral_orbitMeasure i).symm.trans
     (integral_quotMeasure_eq_zero_of_twist volume (i ⟨·, ·⟩) continuous_besselKernel
     (by simp [unipotentChar]) z (mul_inv_eq_of_eq_mul e ▸ besselKernel_besselU_mul a b γ))) fun ⟨_,
@@ -70,16 +89,41 @@ lemma Filling.CharsAgree.exists_hasLevel {γ} (hr : S.CharsAgree γ) (h : S.term
     y i = 0) : ∀ a, x a = 0 ∧ y a = 0 :=
     WellFoundedGT.fix fun a _ ↦ by grind [IsNormalForm, Minimal, star_one, star_eq_zero,
     fun s ↦ hasCommonFlagVector_of_le hr a (s⁻¹ * x a) (s⁻¹ * y a) ⟨s⁻¹ • x, s⁻¹ • y, by aesop⟩]
+  have Mzero (x y : Fin (𝔰.ϱ + 1) → E) (eq : frameImage 1 *ᵥ x = frameImage γ.1.1 *ᵥ y)
+      (hy : ∀ i, j ≤ i.castSucc → y i = 0) : y = 0 := by
+    ext i
+    exact (M x y eq hy i).2
+  have Mtop (x y : Fin (𝔰.ϱ + 1) → E) (eq : frameImage 1 *ᵥ x = frameImage γ.1.1 *ᵥ y)
+      (hj : 𝔰.ϱ < j) : y = 0 := Mzero x y eq (by
+        intro i hi
+        change (j : ℕ) ≤ i.val at hi
+        have := i.isLt
+        omega)
   (fun d ↦ ⟨m.1, d, iff_of_false ((exists_mulVec_eq_single_det (S.frameProducts γ)).elim fun y a e ↦
-    d (last_le_iff.1 e ▸ (by grind [frameDisc, star_eq_zero, (norm_sq_middle_part_eq a.1 rfl).2
-    _, by simpa using congr(‖Φ ofNonempty $(sub_eq_zero.1 h)‖)] : (S.frameProducts γ).det = 0)))
+    d (last_le_iff.1 e ▸ (by
+      have hx : ∃ x, frameImage 1 *ᵥ x = frameImage γ.1.1 *ᵥ y := by
+        grind [frameDisc, star_eq_zero, (norm_sq_middle_part_eq a.1 rfl).2
+          ofNonempty, by simpa using congr(‖Φ ofNonempty $(sub_eq_zero.1 h)‖)]
+      obtain ⟨x, hx⟩ := hx
+      have hy := Mtop x y hx e
+      simpa [hy] using (congrFun a.1 𝔰.top).symm : (S.frameProducts γ).det = 0)))
     (· h)⟩) ((exists_mulVec_eq_zero_iff.2 ∘ det_paddedLeading.trans).mt fun ⟨y, Z⟩ ↦ by
   simp [funext_iff, paddedLeading, (of _).mulVec_apply_eq_sum, ← mulVec_apply_eq_sum] at Z
-  grind [sq_nonneg, by simpa using (norm_sq_middle_part_eq (D := 0) (.trans (dotProduct_eq_zero
+  have hx : ∃ x, frameImage 1 *ᵥ x = frameImage γ.1.1 *ᵥ y := by
+    grind [sq_nonneg, by simpa using (norm_sq_middle_part_eq (D := 0) (.trans (dotProduct_eq_zero
     (S.frameProducts γ *ᵥ y) fun w ↦ (exists_frameImage_eq_of_isNormalForm m.1.inv (star w)).elim
     fun _ ⟨_, _, e⟩ ↦ by grind [dotProduct, Pi.star_apply, star_star, Finset.sum_eq_zero, by
     simpa [star_mulVec_dotProduct] using congr(star $(frameProducts_mulVec_of_frameImage_eq e) ⬝ᵥ
-      y)]) (by simp)) rfl).2 ofNonempty])
+      y)]) (by simp)) rfl).2 ofNonempty]
+  obtain ⟨x, hx⟩ := hx
+  have hy : ∀ i, j ≤ i.castSucc → y i = 0 := by
+    intro i hi
+    have hnot : ¬i.val < j.val := by
+      change j.val ≤ i.val at hi
+      omega
+    simpa [hnot] using Z.2 i
+  obtain ⟨i, hi⟩ := Z.1
+  exact hi (congrFun (Mzero x y hx hy) i))
 
 attribute [-instance] IdemSemiring.toCanonicallyOrderedAdd IdemSemiring.toMulLeftMono
   IdemSemiring.toMulRightMono

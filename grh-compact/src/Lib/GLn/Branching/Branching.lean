@@ -88,7 +88,7 @@ lemma PolyRep.exists_int_duality_matrix : ∃ J, ∀ R [CommRing R] g, (∀ τ, 
     any_goals rw [det_mul, det_submatrix_equiv_self, ← (submatrix _ I _).fromCols_toCols]
     any_goals simp [D, -squarePart, det_permute', ← zsmul_eq_mul, AlgHom.map_det, -fromCols_toCols]
     any_goals ext ⟨⟩ ⟨⟩ <;> simp [*, -squarePart, -q, ← DFunLike.congr_fun (q I)] <;> rfl
-    all_goals congr 2 with; simp [ρ, mul_apply, ← w, *] <;> grind
+    all_goals congr 2 with; simp [ρ, Matrix.mul_apply, ← w, *] <;> grind
   convert congr(aeval y $(sum_coords_nablaBasis M)); simp [← w, aeval_def, ← eval_map]; rfl
   simp [↓← hz, nablaBasis, tableauPoly, H, weylEval, ↓prod_pow_eq_pow_sum, diagramWeight,
     Finsupp.single_apply, sum_range]
@@ -197,7 +197,7 @@ lemma PolyRep.exists_int_branching_of_weylKernel {c : ℤ} {η : _ → ℤ} (hη
       submatrix, Y]
     rw [mul_left_comm]; clear * -; conv_rhs => simp +singlePass [← det_transpose]
     congr! <;> simp +instances (disch := grind) [ite_eq_right, ← Fin.eq_mk_iff_val_eq,
-      Nat.mod_eq_of_lt, Fin.add_def] <;> rfl⟩
+      Nat.mod_eq_of_lt, Fin.add_def, Function.swap, mul_comm] <;> rfl⟩
   obtain ⟨⟨θ, H⟩, _, s⟩ := R (borelMul (·.1) (fun (τ, i, j) ↦ ite (i = j) 1 (ite (i = 0) (-1) 0) *
     X (⟨τ, ι τ (.inr ())⟩, j - i)) X) (by simp [borelMul, sum_range_succ', mul_comm]),
     nabla_le_span_nablaBasis_mul_detPow
@@ -214,11 +214,13 @@ lemma PolyRep.exists_int_branching_of_weylKernel {c : ℤ} {η : _ → ℤ} (hη
   use (of B)ᵀ, funext fun y ↦ ?_, fun S _ _ g s ↦ toLin'.injective (ext_weylEval 0 fun y _ _ ↦
     toPoly_injective (isRegular_detPow.2 (funext (by
     simp [schur_mulVec_weylEval_of_detExp_zero, *, mul_smul, eval_rowSubst (n' := n), K,
-      ← eval_rowSubst, -blockScalar.eq_unfold, mul_left_comm]
-    simp [← smul_eval, ← map_smul, rowSubst_rowSubst, mul_comm (g ..)]
+      ← eval_rowSubst, -blockScalar.eq_unfold, -Matrix.transpose_of, mul_left_comm]
+    simp only [← smul_eval]
+    simp [← map_smul, rowSubst_rowSubst, mul_comm (g ..)]
     tauto) : L _ _ = L _ _)))
   simpa [Fintype.linearCombination_apply, K, L, detPow, ← dotProduct.eq_1, dotProduct_mulVec,
-    Fin.val_inj, Matrix.map.eq_1 (of _), vecMul_mulVec, ← transpose_map, weylGram_isSymm.eq] using
+    Fin.val_inj, -Matrix.transpose_of, Matrix.map.eq_1 (of _), vecMul_mulVec, ← transpose_map,
+    weylGram_isSymm.eq] using!
     k y (permArray (rowPos n))
 
 /-- Branching from rank n+1 to n = |n_τ|: let κ = γ+κ', κ₀(h) = κ'(h)+γ(h+1) for 0<h<n, e₀ =

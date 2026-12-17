@@ -66,8 +66,11 @@ lemma coe_formLift y : formLift K e e' φ y = lift K φ y :=
 /-- If φ is an arrow e → e', then for k, k' in the finite groups of S, T and a form y of type e,
 the right translate by k' of L_φ y equals L_{ω(k,k')φ} applied to the translate of y by k. -/
 lemma formRep_formLift k k' y : T.formRep _ k' (formLift K e _ φ y) =
-  formLift K e e' (K.ω ((1, k), 1, k') φ) (S.formRep e k y) :=
-  h.eq_formLift_of_coe_eq _ (h.coe_formLift y ▸ funext (K.lift_equivariant y.2.1 _ _ _) :)
+  formLift K e e' (K.ω ((1, k), 1, k') φ) (S.formRep e k y) := by
+  apply h.eq_formLift_of_coe_eq
+  funext g
+  rw [Space.formRep_apply, h.coe_formLift]
+  exact K.lift_equivariant y.2.1 _ _ _ _
 
 lemma formRep_formLift_of_eq_smul {k k'} {c : ℂ} (H : K.ω ((1, k), 1, k') φ = c • φ') y :
   T.formRep _ k' (formLift K e _ φ y) =

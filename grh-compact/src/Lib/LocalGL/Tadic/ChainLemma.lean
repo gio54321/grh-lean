@@ -118,15 +118,19 @@ lemma chain_lemma {ϖ} (hϖ : v ϖ.1 = .exp (-1)) : (∀ c, P.IsRoot c → ¬P.I
     (levelSpace ρ.ρ proIwahori) (by simp +contextual [↓I, u, β, heckeCoset_mulSingle_zero_eq hϖ])
   simp [← G, S, (eq_inv_smul_iff₀ tn).2 L] at R h1 L'
   generalize u β = U, u β⁻¹ = U' at *; clear! u h D; let p := (heckePoly w.q · t)
+  have hq0 : (w.q : ℂ) ≠ 0 := fun h ↦ by rw [h] at hq; exact one_ne_zero (le_antisymm hq.le zero_le_one)
+  have P0 : (partialHecke ρ.ρ 1 (n + 1)) x = 0 := sub_eq_self.1 (smul_right_injective _ (pow_ne_zero n hq0) Z)
   have a m : (p m).aeval U x = ((-1) ^ m * w.q ^ m.choose 2 : ℂ) • partialHecke ρ.ρ 1 m x ∧ ∀ c,
     m - 1 ≤ n → ∃ D, (X - C c) * D = p m - C ((p m).eval c) ∧ c • U' (aeval U D x) = ((p m).eval
     (w.q * c) / w.q ^ m) • U' x + (w.q ^ n / w.q : ℂ) • aeval U D x - U' (aeval U (p m) x) := by
     induction' m with m a; simpa [p, heckePoly, partialHecke_zero_right hx]
-    rw [(by ext ⟨⟩ <;> simp [p, coeff_one] : p m.succ = X * p m + coeff (p m.succ) 0 • 1),
+    rw [(by ext ⟨⟩ <;> simp [p, coeff_one] : p m.succ = X * p m + (p m.succ).coeff 0 • 1),
       coeff_heckePoly]
     use by simp [*, Nat.choose]; module, fun c (h : m ≤ n) ↦ (a.2 c (by omega)).elim fun D b ↦
       ⟨c • D + p m, by simp [smul_eq_C_mul]; linear_combination C c * b.1, ?_⟩
-    obtain ⟨⟨⟩⟩ := h.eq_or_lt <;> simp [*, Nat.choose, pow_sub₀] <;> match_scalars <;> field
+    rcases h.eq_or_lt with h' | h'
+    · subst h'; simp [*, Nat.choose, a.1] <;> match_scalars <;> field
+    · simp [*, Nat.choose, pow_sub₀, Nat.succ_le_of_lt h', a.1] <;> match_scalars <;> field
   choose hP D f d using by simpa [p, ← e, Z] using a n.succ
   -- a polynomial in `U` that kills `x` kills its cyclic module, which `U'` keeps
   have M {y} {V F : ℂ[X]} (N : V.aeval U x = 0) : ∀ j ≤ n, B y (V.aeval U (F.aeval U' (partialHecke
@@ -137,24 +141,26 @@ lemma chain_lemma {ϖ} (hϖ : v ϖ.1 = .exp (-1)) : (∀ c, P.IsRoot c → ¬P.I
   have k c := by simpa [← adj, L', Z, h1, field, u, ← J, tn] using congr(B x (U $(d c)))
   use fun c h o ↦ have g := congr(B $(d c) (aeval U (D c) x)); real_le_real.1 (sub_pos.1
     (pos_of_mul_pos_left ((hB.1 _ (smul_ne_zero o h0)).trans_eq (by
-      simp [adj, u, ← mul_conj', field] at g h ⊢; clear * - g h k s Q;
-      grind)) (mul_nonneg (sub_pos.2
+      simp [adj, u, ← mul_conj', field, FinPlace.q] at g h ⊢; simp only [FinPlace.q, Nat.succ_eq_add_one] at k Q;
+      have kc := k c; clear * - g h kc s Q P0; simp [P0, s, h] at g kc; grind)) (mul_nonneg (sub_pos.2
       (lt_mul_self Q)).le ((em' _).elim (hB.1 (aeval U (D c) x) · |>.le) (by simp [·]))))).le
   -- if `c` and `q c` are roots, `(P / (X - c))(U) x` is zero, so these roots cancel
   have Y c F (E : (X - C c) * F = P) (r : P.IsRoot (w.q * c)) (o : c ≠ 0) : aeval U F x = 0 := by
     cases (by simpa [← E, X_ne_C] using f c); simp [f] at E r
     refine by_contra (hB.1 _ · |>.ne' ((recOnHorner · ?_ ?_ ?_ : ∀ G, B (aeval U G x) _ = 0)
       _)) <;> simp +contextual [J, r, ← X_mul, (eq_inv_smul_iff₀ o).2 (d c)]
-    clear * - k E r s o Q; grind [Q.ne']
+    all_goals try (solve | simp [P0])
+    simp only [FinPlace.q, Nat.succ_eq_add_one] at k Q r; have kc := k c; clear * - kc E r s o Q P0; simp [P0, s, E, r] at kc; grind [Q.ne']
   rintro c hc l _ ⟨W, h, F, rfl⟩ y m
   replace h := (funext (by simp [hc]) : P = _).trans (congrArg (Polynomial.comp · (C c * X)) h)
   rw [← mul_assoc, mul_comm, ← partialHecke_zero_right hx, ← K y m,
     Not.imp_symm (hB.1 _) ((A ⊤ (by tauto) _ ⟨⟩).trans (M ?_ 0 bot_le)).not_gt, B.map_zero₂]
-  induction' l with l ih generalizing W F; simp [by simpa [h] using hP]
+  induction' l with l ih generalizing W F
+  · simp [by simpa [h, P0] using hP]
   rw [prod_range_succ, mul_assoc] at h; set V := _ * W
   specialize Y (w.q ^ l / c) (c • (_ * V).comp (C c * X)) (.symm (funext (by
     simp [h, field, prod_range_succ]))) (by simp [h, V, field, pow_succ])
-  simp [by simpa [hc, eval_prod, prod_eq_zero_iff, End.aeval_apply_of_mem_apply_eq_smul (by
+  simp [by simpa [hc, hq0, eval_prod, prod_eq_zero_iff, End.aeval_apply_of_mem_apply_eq_smul (by
     simpa [← eq_inv_smul_iff₀ hc, smul_smul, -map_pow] using ih _ 1 h),
     (pow_right_strictMono₀ hq).injective.eq_iff] using Y]
 
@@ -165,6 +171,12 @@ roots of P.
 Known result: Satake parameters of unitary unramified representations of GL_n come in strings. -/
 lemma isRoot_string_of_norm {c k} (hc : P.IsRoot c) (h : ‖c‖ ^ 2 * w.q ^ k = w.q ^ N) {i} (hi :
   i < k) : P.IsRoot (c * w.q ^ i) := by
+  have hqR : (w.q : ℝ) ≠ 0 := by exact_mod_cast (Nat.zero_lt_of_lt w.one_lt_q).ne'
+  have hqC : (w.q : ℂ) ≠ 0 := by exact_mod_cast (Nat.zero_lt_of_lt w.one_lt_q).ne'
+  have hc0 : c ≠ 0 := by
+    intro hc0
+    simp only [hc0, norm_zero, zero_pow (by decide : 2 ≠ 0), zero_mul] at h
+    exact (pow_ne_zero N hqR) h.symm
   induction' i using Nat.strongRec with i ih
   obtain ⟨j, ⟨⟩⟩ := hi.dest
   by_contra; refine this (star_eq_zero.1 (.trans ?_ (mul_eq_zero_of_right ((-star c * w.q ^ i) ^ N *
@@ -172,11 +184,23 @@ lemma isRoot_string_of_norm {c k} (hc : P.IsRoot c) (h : ‖c‖ ^ 2 * w.q ^ k =
   simp [e, heckePoly, eval_finsetSum, mul_sum]; convert sum_flip _ with d
   cases' exists_add_of_le (mem_range_succ_iff.1 ‹_›) with b hd
   field [(hB.1 x h0).ne']
-  linear_combination (norm := (simp [-sub_eq_zero, hd, ← mul_conj', ← heckeGL.eq_1, ht]; ring; simp
+  linear_combination (norm := (simp [-sub_eq_zero, hd, ← mul_conj', ← heckeGL.eq_1, ht, w.ne_bot, hc0, hqC]; ring; simp
     [field])) -congr((star c * w.q ^ i) ^ b * w.q ^ $(show b.choose 2 + N * d = N.choose 2 +
     d.choose 2 + d by qify [*, Nat.cast_choose_two]; ring) * (-$h / w.q ^ N.succ) ^ d *
     $((heckeGL_dual hx (v_uniformizer w) (by simpa) ▸ hB.2 _ x _).trans (by simpa [Set.indicator]
     using ((isBiInvariant_basicDoubleCoset _).heckeFun_adjoint B hx hB.2 hx).2.symm)))
-  cases i; lia; simpa +arith [eq_div_of_mul_eq _ h, field, ← pow_mul, ← pow_add,
-    pow_le_pow_iff_right₀] using
-    (chain_lemma hB hx h0 e ht (v_uniformizer w)).1 _ (ih _ .refl hi.le) (by grind)
+  all_goals try (solve | simp [w.ne_bot, hc0, hqC]; field_simp [hqC]; ring)
+  cases i with
+  | zero => exact (this (by simpa using hc)).elim
+  | succ i =>
+    have bound := (chain_lemma hB hx h0 e ht (v_uniformizer w)).1 _ (ih i (by omega) (by omega)) (by grind)
+    have qgt : (1 : ℝ) < w.q := by exact_mod_cast w.one_lt_q
+    have cn : 0 < ‖c‖ ^ 2 := pow_pos (norm_pos_iff.mpr hc0) _
+    rw [← h] at bound
+    have hqpos : 0 < (w.q : ℝ) ^ 2 := pow_pos (lt_trans zero_lt_one qgt) _
+    have bound' := (div_le_iff₀ hqpos).1 bound
+    have exp_le : (w.q : ℝ) ^ ((i + 1).succ + j) ≤ (w.q : ℝ) ^ (2 + 2 * i) := by
+      apply (mul_le_mul_iff_left₀ cn).1
+      simpa [norm_mul, mul_pow, pow_add, pow_mul, mul_assoc, mul_comm, mul_left_comm] using bound'
+    have := (pow_le_pow_iff_right₀ qgt).1 exp_le
+    omega

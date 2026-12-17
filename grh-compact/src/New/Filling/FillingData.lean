@@ -95,6 +95,19 @@ lemma Data.exists_besselSystem v : ∃ B : BesselSystem _ D.b D.f,
     D.le_of_hasLogBound (ck ▸ D.nat_le_of_hasLogBound) D.le_of_hasLogBound D.nat_le_of_hasLogBound
   have s := t.isBesselFunction .full
   have k B := t.lintegral_sq_full_eq ▸ s.hasSchurBound_of_convolve_eq hg hL t.integrable B fx
+  have hrepro (y : U D.shape.J₁) (i : WeylIndex D.shape.κ w) :
+      ∫ x, (toHCParam (D.signsY 0) (D.paramW v)).dsKernel x *
+        F (y * (frameEquiv (p := D.unitarySignFrameY.1)).symm x) i = F y i := by
+    have hh := (eval_integral_piLp (s.integrable_smul K.2.comp_inv y).eval_piLp i).symm.trans
+      (congrArg (fun z : EuclideanSpace ℂ (WeylIndex D.shape.κ w) ↦ z i) (congrArg (fun f ↦ f y) fx))
+    refine (integral_comp_frameEquiv (p := D.unitarySignFrameY.1) _).symm.trans ?_
+    let _ : SignFrame D.shape.J₁ (D.signsY 0) := D.unitarySignFrameY.1
+    have e (g : U D.shape.J₁) : (toHCParam (D.signsY 0) (D.paramW v)).dsKernel
+        (frameEquiv (p := D.unitarySignFrameY.1) g) = ↑(toHCParam (D.signsY 0)
+        (D.paramW v)).formalDegree * (starRingEnd ℂ) ((toHCParam (D.signsY 0)
+        (D.paramW v)).psiInFrame g) := rfl
+    simp only [e]
+    simpa [K.3] using hh
   use ⟨_, _, _, d1, _, t, fun M H ↦ (scalar_of_commute_schur fun g a ↦ by
     simpa [rep] using! (H (U.of isUnit_one (g ()) (by simp [a]))).map φ.symm).imp (φ.commutes · ▸
     φ.eq_symm_apply.1 ·), (k · ∘ D.le_of_hasLogBound.trans), D.le_of_hasLogBound, _,
@@ -104,8 +117,7 @@ lemma Data.exists_besselSystem v : ∃ B : BesselSystem _ D.b D.f,
     ck.ge.trans' D.nat_le_of_hasLogBound, D.nat_le_of_hasLogBound, D.le_of_hasLogBound⟩ d1 ((k _
     le_rfl).elim fun _ j ↦ by simpa [j] using (j.2 []).2.2) ?_).choose_spec⟩, dq, ⟨star B, (star
     B)⁻¹.1, by simp [s.3, rep, φ, w, ← mul_assoc, hG ▸ weylGram_mul_schur _, ← star_mul]⟩,
-    fun y i ↦ by simpa [← integral_comp_frameEquiv (p := D.unitarySignFrameY.1), K.3] using!
-    (eval_integral_piLp (s.integrable_smul K.2.comp_inv y).eval_piLp i).symm.trans congr($fx y i)
+    hrepro
   rify at hL
   simp [-prod_mul_distrib, Shape.bandConst, dq, volU, ↓card_rowIndex, ck]; rw [weylDimensionPoly,
     card_rowIndex]; field_simp
@@ -115,7 +127,12 @@ lemma Data.exists_besselSystem v : ∃ B : BesselSystem _ D.b D.f,
   simp [field, ↓card_rowIndex]
   grw [(D.le_of_hasLogBound : .pi ≤ D.b)]
   ring_nf
-  repeat bound [Real.two_le_pi]
+  all_goals first
+    | exact le_rfl
+    | linarith [Real.pi_gt_three]
+    | exact fun _ _ _ ↦ one_le_mul_of_one_le_of_one_le (by norm_num)
+        (one_le_pow₀ (by linarith [Real.pi_gt_three]))
+    | exact fun _ _ _ ↦ one_le_pow₀ (by exact_mod_cast b1)
 
 variable {P : _} (D : Data P)
 
@@ -124,7 +141,8 @@ instance Data.instLbHPowRealNatOfNatϱHMulLb : D.HasLogLower (ofNat(2) ^ D.ϱ) (
 
 /-- The filling data `Filling` attached to the admissible data D: its level N with π̄, primes
 g₀, g₁ with chosen places, ϖ, and Bessel systems chosen from `Data.exists_besselSystem`. -/
-noncomputable def Data.filling := by refine' (Filling.mk (fintypeChosen := _) _ _ D.piIdele _ _ _ _
+noncomputable def Data.filling := by refine' (Filling.mk (fintypeChosen := fun i ↦ inferInstanceAs (Fintype (D.ChosenPlace i))) _ _ D.piIdele _ _
+  (fun i ↦ {w | D.piGBar ∈ w.1 ∧ ↑(D.g i) ∈ w.1}) _
   D.classAut_columnLevel_eq_bot (D.exists_besselSystem · |>.choose) (mod_cast D.piIdele_spec.1.symm)
   D.N_prime (by grind [D.piIdele_spec.2, D.isSplitLevel_piPlaces.q_eq]) (coe_mem_Ô _) (⟨D.g_prime ·,
   D.nat_lt_of_hasLogBound.ne⟩) (D.g_mem · |>.1) (D.g_mem · |>.2)
@@ -134,8 +152,8 @@ noncomputable def Data.filling := by refine' (Filling.mk (fintypeChosen := _) _ 
          r).trans ?_) Sigma.forall.symm) <;> simp
        use (by grw [← ·]; simp),
          And.elim (Nat.Coprime.cast (by grind [Nat.coprime_primes, Data])).mul_dvd
-       use fun h a ⟨_, k⟩ ↦ ⟨h a k, h _ (by simpa)⟩, fun h w k ↦ by_cases (h w ⟨·, k⟩ |>.1) fun n ↦
-         star_star w ▸ (h _ ⟨(D.isChosen_star_iff k).2 n, by simpa⟩).2) D.card_chosenPlace P.star_ϖ
+       use fun h a _ k ↦ ⟨h a k, h _ (by simpa)⟩, fun h w k ↦ by_cases (h w · k |>.1) fun n ↦
+         star_star w ▸ (h _ ((D.isChosen_star_iff k).2 n) (by simpa)).2) D.card_chosenPlace P.star_ϖ
   P.different_eq_span_varpi ..) <;> and_intros <;> (try rify [Shape.k, card_X₀,
   finrank_eq_two_mul_card_infinitePlace, inv_pow, pow_mul']) <;> use D.le_of_hasLogBound
 

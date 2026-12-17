@@ -112,7 +112,17 @@ lemma _root_.Space.IsForm.norm_le_of_firstMinimum_lt (hF : V.IsForm e F) (he :
   have R (f : E ≃+* E) k : k ≤ ((X k)ᵀ.map f).rank := by
     grw [← rank_submatrix_le _ ((↑) : (σ.finsetCongr (Iic k)).eraseNone → n) id,
       LinearIndependent.rank_matrix, card_coe, card_eraseNone_eq_card_erase, card_erase_eq_ite]
-    bound; convert! (I f).comp _ (@Subtype.ext _ _); clear * -; aesop (add simp min_eq_right)
+    bound
+    convert! (I f).comp _ (@Subtype.ext _ _)
+    · clear * -
+      ext a b
+      have hk : σ.symm (some a.val) ≤ k := by
+        have ha := a.property
+        simpa [Finset.mem_eraseNone, Equiv.finsetCongr_apply, Finset.mem_map_equiv,
+          Finset.mem_Iic] using ha
+      change f ((Z (σ (k ⊓ σ.symm (some a.val)))).1 b) = f (Y a.val b)
+      rw [inf_eq_right.mpr hk, σ.apply_symm_apply]
+      rfl
   have ⟨e, b, hb⟩ := exists_mul_add_mul_eq (x := (X i)ᴴ * W.J) (y :=
     X i.rev) (eq_of_le_of_finrank_le (by simp [L, IsConcreteLE.le_iff]) (by
     simpa [Nat.sub_add_cancel i.is_le, ↓← isUnit_iff_isUnit_det,

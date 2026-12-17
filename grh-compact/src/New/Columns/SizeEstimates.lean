@@ -100,4 +100,9 @@ lemma sum_allowedLoss_mul_log_le U : ∑ p ∈ U, D.allowedLoss p * .log p ≤ D
       grind [c.div_lt_iff_lt_mul, mul_le_mul_left c D.le_m]
     use (p, 2); grind [mul_div_left]
   grw [h, ← single_le_sum (by bound) (a := (1, 0)) (by simpa)]
-  exacts [D.le_of_hasLogBound (by grind [log_nonneg, scale]), by positivity]
+  exacts [D.le_of_hasLogBound (by
+    norm_num only [Bool.false_eq_true, if_false, if_true, Nat.cast_ofNat, Prod.fst]
+    have hp : (64 : ℝ) ≤ P.c := (Data.c_ge (P := P)).1
+    have hx : 0 < D.logX := D.scale_pos.2.1
+    have hlog : 0 ≤ Real.log D.logX₁ := Real.log_nonneg (by linarith [D.scale_linear.1, D.scale_linear.2.1, D.scale_linear.2.2.1])
+    linarith [D.scale_linear.1, D.scale_linear.2.1]), by positivity]

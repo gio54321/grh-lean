@@ -59,7 +59,12 @@ lemma sum_frequencies_le [WeilData E] [T.StarStable]
     simp +contextual), mul_sum, ofReal_sum_of_nonneg, sum_le_sum fun y hy ↦ ?_]
   obtain ⟨⟨a, e, p, -⟩, u, w, f⟩ := exists_preimageLattice_eq_colLattice (m := finAdeleMat !![1; y])
     ⟨!![1, 0], by simp [vecMul]⟩, (denomIndex_ne_zero T _).pos, h y hy, show 1 = !![1; y].rank by
-    simp [rank_eq_finrank_span_cols, finrank_span_eq_card]
+    rw [rank_eq_finrank_span_cols]
+    rw [Set.range_unique]
+    apply (finrank_span_singleton _).symm
+    intro h
+    have h0 := congrFun h 0
+    simp [Matrix.col] at h0
   have : 0 < genIndex a.1.det := genIndex_pos a.det
   obtain ⟨D, _, -⟩ := sublatticeDisc_mul_index_sq_le (one_mul 1) _ !![,,] f le_rfl a (K := ⊤) (D :=
     ((∏ v, (1 + ‖Φ v y‖ ^ 2)) * genIndex a.1.det) ^ 2)

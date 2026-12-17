@@ -154,9 +154,21 @@ invariant under rational points on the left and, on the right, under elements of
 at the places of M. -/
 lemma LValueData.kernelForm_invariant : stdRatPoints.FixesLeft X.kernelForm ∧ X.chosenLevel ≤
   rightStab X.kernelForm := by
-  constructor <;> rintro _ ⟨k, e⟩ g <;> simp only [kernelForm] <;> congr 2 with h : 1
-  simpa [e, weightRep] using! X.liftKernel.3 k 1 (X.liftKernel.ω (g, h) X.auxPair.auxDatum) 1
-  have := congr(X.kernelValue 1 $(X.auxPair.pairWeil_upsilon k 1 1 (by simp_all)) g h); aesop
+  constructor
+  · rintro _ ⟨k, e⟩ g
+    simp only [kernelForm]
+    apply Subtype.ext
+    apply Subtype.ext
+    funext h
+    simpa [e, weightRep] using!
+      X.liftKernel.3 k 1 (X.liftKernel.ω (g, h) X.auxPair.auxDatum) 1
+  · rintro _ ⟨k, e⟩ g
+    simp only [kernelForm]
+    apply Subtype.ext
+    apply Subtype.ext
+    funext h
+    have := congr(X.kernelValue 1 $(X.auxPair.pairWeil_upsilon k 1 1 (by simp_all)) g h)
+    aesop
 
 lemma LValueData.trivialLift_eq_stdClassSum_translate g : X.trivialLift = stdClassSum X.chosenLevel
   (X.kernelForm <| · * g) := by rw [stdClassSum, classSum_eq_relIndex_smul le_rfl g _

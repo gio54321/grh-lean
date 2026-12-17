@@ -23,8 +23,13 @@ instance hasLogBound_varpi (v : D.Φ) (u) :
   simp [↓infinitePlace_apply_varpi, ← v.norm_embedding_eq, ← eval_map_apply,
     ← expand_towerDeg_cyclotomic, ← derivative_map,
     derivative_expand, hz.norm'_eq_one out, pos, -norm_pos_iff] at *
-  exact Real.exp_log e ▸ .of_mem_Icc (a := by grind [Data, c, single_le_sum,
-            (mem_primitiveRoots one_le).2 (hz.pow one_le (mul_comm ..))])
+  have hc : (P.c : ℝ) ≤ Real.log D.logB := by linarith [D.scale_linear.1, (c_ge (P := P)).1]
+  have hX : 10 * (P.c : ℝ) ≤ D.logX := by linarith [D.scale_linear.2.1, hc, (c_ge (P := P)).1]
+  have hL : Real.log D.logB ≤ D.logX := by linarith [D.scale_linear.2.1, hc, (c_ge (P := P)).1]
+  have hx : |Real.log ‖eval ((InfinitePlace.embedding v) (P.ζ D.s) ^ towerDeg D.s)
+      (derivative (cyclotomic P.N₀ ℂ))‖| ≤ P.c := by
+    grind [c, single_le_sum, (mem_primitiveRoots one_le).2 (hz.pow one_le (mul_comm ..))]
+  exact Real.exp_log e ▸ .of_mem_Icc (a := by grind [D.scale_pos])
 
 /-- The root discriminant is the geometric mean of the `|ϖ|_v`, so lies in `[x¹⁰, x¹²]`. -/
 instance hasLogBound_rootDisc (u) : D.HasLogBound u D.rootDisc (ite u 12 10 * D.logX) := have :=
@@ -126,7 +131,11 @@ structure Pair where
 def rowParameter v i := ite (i + 1 < D.k) (D.k / 2 - 1 - i : ℤ) (D.h₂ - D.w (i + 2 - D.k) v)
 
 instance {u} : D.HasLogBound u (P.bigOmega D.s) (ite u 0 (-13 * D.logX)) :=
-  bigOmega.eq_1 .. ▸ .of_mem_Icc (a := by grind [Data, c, sum_nonneg])
+  bigOmega.eq_1 .. ▸ .of_mem_Icc (a := by
+    have hc : (P.c : ℝ) ≤ Real.log D.logB := by linarith [D.scale_linear.1, (c_ge (P := P)).1]
+    have hX : (P.c : ℝ) ≤ D.logX := by linarith [D.scale_linear.2.1, hc, (c_ge (P := P)).1]
+    have hch : |chowlaSelbergConst P.d| ≤ P.c := by grind [c, sum_nonneg]
+    grind [D.scale_pos, abs_le])
 
 /-- The real number λ = m·(mean over infinite places v of log w(v)) + (m − 1) log(g·rd_E/2π) −
 (15/2) log b, with w = `Data.nominalWeight`, g = g₀g₁. -/
@@ -138,7 +147,8 @@ lemma logLevelTarget_mem_Icc : D.logLevelTarget ∈ Set.Icc (D.m * D.logB) (29 *
   constructor <;> [grw [logLevelTarget, ← (D.le_of_hasLogBound : D.b ^ 2 ≤ _ * _ / _),
     ← (D.le_of_hasLogBound : 1 ≤ D.nominalWeight _)]; grw [logLevelTarget, (D.le_of_hasLogBound :
     _ * _ / _ ≤ D.b ^ 27), (D.le_of_hasLogBound : D.nominalWeight _ ≤ D.b ^ 2)]] <;>
-    simp [HasLogBound.pos D] <;> grind [Data, (D.le_of_hasLogBound : 99 * D.logB ≤ D.m * D.logB)]
+    simp [HasLogBound.pos D] <;> grind [D.scale_linear, D.scale_pos,
+      (D.le_of_hasLogBound : 99 * D.logB ≤ D.m * D.logB)]
 
 /-- The level: a chosen prime N ≡ 1 mod M_ω² with log N ∈ [λ, λ + √(log b)], where λ =
 `Data.logLevelTarget` and M_ω = `Parameters.Mω`. -/

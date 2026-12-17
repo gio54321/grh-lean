@@ -35,11 +35,12 @@ lemma exists_near_max {E n} [Field E] [CMType E] [Fintype n] {s : n → _} [None
     (h : USign s) * b ∧ ‖diagChar (u w) b‖ ≤ (2 * B * η).exp / √y := ?_
   have hB := le_ciSup ⟨_, Set.forall_mem_range.2 hF.1.2.bounded.choose_spec⟩
   have h1 := (norm_pos_iff.2 (ne_iff.1 h0).choose_spec).trans_le (hB _)
+  have l : (√(B * c))⁻¹ ≤ 1 := by
+    simp [field]; nlinarith [mul_nonneg (show 0 ≤ c - 1 by linarith) (show 0 ≤ B - 1 by linarith)]
   peel exists_lt_of_lt_ciSup (half_lt_self h1)
-  use by grind [norm_zero], by grind, fun g z ↦ le_firstMinimum_iff.2 ⟨?l, fun y hy _ ↦ ?_⟩
-  simp [field]; bound
+  use by grind [norm_zero], by grind, fun g z ↦ le_firstMinimum_iff.2 ⟨l, fun y hy _ ↦ ?_⟩
   by_contra! H
-  have iso := form_eq_zero_of_norm_mul_lt_one hy hy (by simp [← sq, H.trans_le, field, ?l]) ▸
+  have iso := form_eq_zero_of_norm_mul_lt_one hy hy (by simpa [← sq, field] using H.trans_le l) ▸
     stdForm_vecAtPoint ..
   simp [lt_sqrt, Space.archCoords, PiLp.norm_sq_eq_of_L2, Fintype.sum_prod_type, field] at H hy hc
   set Y := vecAtPoint _ y
@@ -72,7 +73,8 @@ lemma exists_near_max {E n} [Field E] [CMType E] [Fintype n] {s : n → _} [None
   simp [↓z0.cuspFunction_apply_zero, x,
     Periodic.norm_qParam, by simpa [diagChar, IsBorelMatrix] using hF' 1 1]
   grw [← z, ← this, ← mul_one_div, ← exp_neg_one_lt_half]
-  bound [two_le_pi]
+  apply mul_le_mul_of_nonneg_left (Real.exp_le_exp.mpr ?_) h1.le
+  dsimp [a]; nlinarith [two_le_pi]
   intro z; by_cases 0 < z.im; simpa [*, ofComplex_apply_eq_ite, ← eq, ← hF', fun w ↦ show t.1 w *
     x z w = x (z + 1) w by simp [show t.1 w = x (1 + .I) w by ext; simp [t, x, stdForm, signMatrix,
     apply_ite, ite_apply, -mul_sub], x, *]; module] using hF' (t.1 * h ⟨z, ‹_›⟩) (b ⟨z, ‹_›⟩)
@@ -112,7 +114,7 @@ lemma exists_near_max {E n} [Field E] [CMType E] [Fintype n] {s : n → _} [None
   rw [show _ * _ = cᴴ * (signMatrix s * (c - (τ : ℂ) • vecMulVec v β)) by
     simp [← show star v ᵥ* (signMatrix s * c) = β by
       ext; simp [vecMul_eq_sum, signMatrix, c, p, ← mul_assoc, *]
-      ring, *, τ, t.re_eq_add_conj]; module, mul_apply, sum_eq_single l] <;> simp [c, signMatrix,
+      ring, *, τ, t.re_eq_add_conj]; module, Matrix.mul_apply, sum_eq_single l] <;> simp [c, signMatrix,
     diagonal_apply, β, apply_ite conj] <;> grind -zetaDelta [(mod_cast by simp [r, L,
     exp_sub, p0, ← pq] : (r l * p (o l) * r l * (p (o l) - τ * x l) : ℂ) = 1)]
   grind [BlockTriangular, of_apply]

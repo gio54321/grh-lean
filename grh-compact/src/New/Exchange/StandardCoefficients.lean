@@ -35,15 +35,15 @@ lemma IsEquivariantLift.apply_stdColDatum_eq_zero {E} [Field E] [CMType E] [H : 
 obtain ⟨hT, a, d, A, _, e', -⟩ := eq_neg_of_add_eq_zero_left (isDualFamily_ratMatrices.6 (Tᴴ + T)
   fun X ↦ by simpa [↓isDualFamily_ratMatrices.2, ↓isDualFamily_ratMatrices.3,
   ← stdAddChar_half (trace _), ← trace_conjTranspose, add_comm,
-  X.trace_mul_comm, Xᴴ.trace_mul_comm] using p (Xᴴ + X) 1 (by intro; simp; congr! 2; exact
-  (ext_mat (by simp [add_sub_add_comm])))), h.isAutFunction hΨ, (by simpa [← mapMatrix_apply,
+  X.trace_mul_comm, Xᴴ.trace_mul_comm] using p (Xᴴ + X) 1 (by intro x; simp only [one_mul]; rw [show
+  D.radicalCentre (x + (Xᴴ + X)) = D.radicalCentre x from ext_mat (by simp [add_sub_add_comm])])), h.isAutFunction hΨ, (by simpa [← mapMatrix_apply,
   ← map_det, ·] using (isPrimitiveMatrix_iff_isIntegralUnit_det.1 P).2 : T.det ≠ 0),
   exists_isBaseAdapted_stage (D.comp D₁) (.sumComm ..)
 refine freitag (supportedOn_compl.substr (h.law_off _ hΨ)) a A _ congr(toCols₂ $(congr(_ * ($e').map
-  _).symm.trans (comp_kAdelic ..))) d (.star 𝔠.nonempty) (fun A e g w _ ν _ _ p q ↦
+  _).symm.trans (comp_kAdelic ..))) d (.star 𝔠.nonempty) (fun A e g w _ ν u Bq p q ↦
   (h.exists_linear_centreCoeff ..).elim fun _ l ↦ have k : (adaptedFrame 𝔠.readsAt D).L' =
     ((removePlanes b W).lCoord * A.iCoord * (ν * g).mat).map (componentsAt 𝔠) := ?_; .trans (l _
-    hΨ).1.symm ((h.centreCoeff_shear _ _ hΨ (by simpa [Prod.star_def] using q) p _).elim fun a c
+    hΨ).1.symm ((h.centreCoeff_shear (ν := ν) (k := u) (B := Bq) _ _ hΨ (by simp at q ⊢; convert q using 3 <;> simp [Prod.star_def, star_idem, Set.star_preimage]; congr 2; ext w; simp [star_star]) p _).elim fun a c
   ↦ shear_invariant (adaptedFrame _ D).blocks_spec.1 ?_ h.le_schwartzBruhat (fun Ψ a z ↦ ?_) hΨ a ▸
     (l _ a).1 ▸ c.trans (by simp))) (fun x γ
   v ⟨y, _, y', _⟩ ↦ ?_) (by clear * -; aesop (add simp idem_apply)) (supportedOn_compl.ge hg)
@@ -51,14 +51,14 @@ funext i j ⟨u, h⟩
 simpa [lCoord.eq_1 D, componentsAt, adaptedFrame, 𝔠.star_notMem, *, ↓mat_preserves_stdForm] using
   congr((($wᴴ * stdForm E r * g.mat) i j).2 u)
 simp [*, ← Matrix.map_mul, ← mat_mul, ← (mat _).mul_assoc]
-simpa [k, trace, mul_apply, comp_kAdelic] using ((l _ a).2 ((fromCols 0 z).fromRows 0)).2
+simpa [k, trace, Matrix.mul_apply, comp_kAdelic] using ((l _ a).2 ((fromCols 0 z).fromRows 0)).2
 let τ := (invDifferentIdele E)⁻¹ • (GeneralLinearGroup.mkOfDetNeZero T d).map toAdele
 obtain ⟨hτ, l, z, q, g, rfl, o⟩ := (by simp [*, τ] : τ.1ᴴ = τ), D.exists_eq_radicalElt_mul_levi v
 have i {M N : Matrix b ..} (hN : Nᴴ = N) (a : IsIntMatrix (closureIntegers _) M) (c :
   IsIntMatrix O (N.map (componentsAt 𝔠))) : let e : 𝔸 E := idemAdele (Set.conjClosure
     𝔠.S)ᶜ.conjClosure; IsIntMatrix (Ô E) ((e • M + (1 - e) • N).map Prod.snd) :=
   fun i j ↦ add_mem (a i j) (by simpa [← idem_compl, idem_mul_mem_Ô] using (fun v h _ ↦ by_cases
-  (c i j ⟨v, ·⟩ ⟨⟩) fun l ↦ hN ▸ (v_star_apply ..).trans_le (c j i ⟨_, h l⟩ ⟨⟩)))
+  (c i j ⟨v, ·⟩ ⟨⟩) fun l ↦ hN ▸ (v_star_apply ..).trans_le (c j i ⟨_, h.resolve_left l⟩ ⟨⟩)))
 have ⟨k, K, e⟩ := exists_orthonormal_Ô ⟨by simp [← conjTranspose_map _ Prod.snd_star,
   siegelBracket, *], isPrimitiveMatrix_iff.1 ⟨i hτ y P.1, _,
   i ?_ y' ((isPrimitiveMatrix_iff_mem_intGL (τ.map _)).1 P).isIntMatrix_inv, ?_⟩⟩

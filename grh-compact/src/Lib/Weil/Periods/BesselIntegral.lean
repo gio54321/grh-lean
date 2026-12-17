@@ -78,7 +78,39 @@ lemma isCocompact_ratBessel : (Y.ratBessel.subgroupOf Y.besselGroup).Cocpt := by
   have ⟨β, b, c⟩ := H _ ⟨x, mem_agreeWithOneOn.2 (e ▸ t)⟩ (fun i ↦ by
     clear_value n; clear * - a hn hq e; simp at hn
     simp +contextual [↓← congrFun₂ e, ite_eq_left_iff.2, sub_mul, mul_apply, *, -e] at a ⊢
-    grind [sum_eq_single i] : n * _ ∈ _)
+    intro j
+    by_cases hij : Y.gradeOf i ≤ Y.gradeOf j
+    · have hsum : ∑ l, n i l * toAdele ((↑x : Matrix ι ι E) l j) =
+          n i i * toAdele ((↑x : Matrix ι ι E) i j) := by
+        refine sum_eq_single i ?_
+        · intro l hl
+          by_cases hil : Y.gradeOf i ≤ Y.gradeOf l
+          · rw [hn i l hil]
+            simp [hl.symm]
+          · have hlj : Y.gradeOf l ≤ Y.gradeOf j := by omega
+            have hljne : l ≠ j := by
+              intro heq
+              subst j
+              exact hil (by simpa using hij)
+            rw [a l j]
+            simp [hlj, hl, hljne]
+      simp only [Matrix.mul_apply, Matrix.map_apply]
+      rw [hsum, hn i i (le_refl _), a i j]
+      by_cases heq : i = j
+      · right; left; simp [hij, heq]
+      · left; simp [hij, heq]
+    · right; right
+      let g : 𝔸 E := ∑ l, n i l * toAdele ((↑x : Matrix ι ι E) l j) -
+        toAdele ((↑x : Matrix ι ι E) i j)
+      have ha := a i j
+      simp [hij] at ha
+      have hg := hq g
+      have heq : (n * ((↑x : Matrix ι ι E).map toAdele)) i j = toAdele (q g) + g := by
+        simp only [Matrix.mul_apply, Matrix.map_apply]
+        rw [← ha]
+        simp [g, map_sub]
+      rw [heq]
+      exact hg : n * _ ∈ _)
   have m := Y.ratBessel.mul_mem ⟨⟨β, rfl⟩, by clear * - c; simp_all [mem_besselGroup_iff, ratEmbed,
     U.map, ratCoordMatrix]⟩ s
   exact ⟨⟨_, m.2⟩, m, _, b, _, ⟨_, hd (p g), rfl⟩, by simp [*]⟩

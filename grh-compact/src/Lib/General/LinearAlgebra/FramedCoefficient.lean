@@ -19,7 +19,7 @@ lemma frobenius_norm_sq_eq_sum : ‖X‖ ^ 2 = ∑ i, ∑ j, ‖X i j‖ ^ 2 := 
 
 lemma norm_trace_mul_le (a : ‖X‖ ≤ ρ := by rfl) (b : ‖Y‖ ≤ σ := by rfl) : ‖(X * Y).trace‖ ≤ ρ * σ :=
   ((innerSL ℂ (toLp 2 (toLp 2 <| Xᴴ ·))).le_of_opNorm_le_of_le (x := toLp ..)
-  (by simpa using norm_star X ▸ a) b).trans' (by simp [↓X.trace_mul_comm, inner, trace, mul_apply])
+  (by simpa using norm_star X ▸ a) b).trans' (by simp [↓X.trace_mul_comm, inner, trace, Matrix.mul_apply])
 
 lemma trace_star_mul_self_eq_norm_sq : (Xᴴ * X).trace = ↑(‖X‖ ^ 2) :=
   sum_comm.trans (by simp [frobenius_norm_sq_eq_sum, conj_mul'])
@@ -56,9 +56,10 @@ lemma det_one_add_eq_exp_trace_logOneAdd (h : ‖X‖ ≤ 2⁻¹) :
   refine have := integral_eq_sub_of_hasDerivAt ?_ (i.sub i) (f := fun t ↦
       (1 + t • X).det / exp (∫ s in 0..t, ((1 + s • X)⁻¹ * X).trace)); by simp_all; grind
   simp_intro s hs
-  convert! ((hasDerivAt_det (nonsing_inv_mul ..) ((((hasDerivAt_id s).smul_const X).const_add
-    1).const_mul _)).const_mul (1 + s • X).det).div (integral_hasDerivAt_right (i.mono_set
-    ?_) ⟨⊤, ?_⟩ ?_).cexp _
+  refine HasDerivAt.congr_deriv (HasDerivAt.congr_of_eventuallyEq (((hasDerivAt_det
+    (u s hs).1.2.2 ((((hasDerivAt_id s).smul_const X).const_add
+    1).const_mul _)).const_mul (1 + s • X).det).div (integral_hasDerivAt_right (a := 0) (i.mono_set
+    ?_) ⟨⊤, ?_⟩ ?_).cexp ?_) (Filter.Eventually.of_forall fun t ↦ ?_)) ?_
   any_goals simp [field, Set.Icc_subset_Icc, *]
   all_goals simp [Matrix.inv_def]; fun_prop (disch := simp [*])
 
@@ -120,7 +121,9 @@ variable {ε : _} {A J} {l : @HCParam n ε} [p : SignFrame J ε] [IsHermInvoluti
 
 /-- The isomorphism of topological groups U(J) → U(diag ε), g ↦ p⁻¹gp, for an invertible p with
 p*Jp = diag(ε). -/
-def frameEquiv : U J ≃ₜ* USign ε := .mk (U.conj _ p.2).symm
+def frameEquiv : U J ≃ₜ* USign ε := by
+  refine .mk (U.conj _ p.2).symm ?_ ?_ <;> rw [continuous_induced_rng] <;>
+    simp [Function.comp_def] <;> fun_prop
 
 /-- The function g ↦ ψ_λ(p⁻¹gp) on U(J), for l = 2λ and a frame p with p*Jp = diag(ε). -/
 def HCParam.psiInFrame (l : HCParam ε) (g : U J) := l.dsCoeff (frameEquiv g)

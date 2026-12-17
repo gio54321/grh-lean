@@ -77,7 +77,9 @@ P(ζ(x))exp(−|x|²/2), where ζ(x)_i is x̄_i at positive and x_i at negative 
 def polyVector ε : MvPolynomial ι ℂ →ₗ[ℂ] @fockSpace ι _ ε := .codRestrict _ (.pi fun x ↦
     (aeval (holCoord ε x)).toLinearMap.smulRight (realVac x)) (by
   induction · using induction_on
-  convert (‹_› • vacVector).2; ext; simp; aesop
+  · convert (‹_› • vacVector).2; ext; simp
+  · rename_i p q hp hq
+    simpa only [map_add] using add_mem hp hq
   convert have D c := (IsVacuum.modelSubmodule _).smul_mem (c / 2) (exists_hasDerivAt_realHeisOp
       (holCoord ε (Pi.single ‹_› c)) ‹_›).1
     add_mem (D 1) (D I)
@@ -99,7 +101,7 @@ lemma hasDerivAt_realHeisOp v P : HasDerivAt (fun t : ℝ ↦
 attribute [irreducible] polyVector
 
 @[simp] lemma polyVector_injective : (⇑(polyVector ε)).Injective :=
-  fun _ _ h ↦ funext (by simpa +contextual [realVac, holCoord_eq] using congr($h <| holCoord ε ·))
+  fun _ _ h ↦ MvPolynomial.funext (by simpa +contextual [realVac, holCoord_eq] using congr($h <| holCoord ε ·))
 
 namespace Heisenberg.IsVacuum
 

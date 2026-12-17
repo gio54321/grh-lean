@@ -64,19 +64,40 @@ lemma Parameters.norm_jet_le_of_isAdmissibleComb {s n n'} [Fintype n] [Fintype n
   grw [eval_schurCoeffPoly U, k, funext (f := σ ∘ _) (σ.toRingHom.map_mulVec _ _), ← schur_map U.1,
     j, sqrt_mul (by positivity), pow_le_exp_log_factorial_add _ _ (u + (↑L)⁻¹)]
   simp [← exp_sum, ← exp_half, sum_prod_type, ← sum_div, ↓← sum_mul] at *
-  grw (transparency := default) [mul_comm, exp_add, ← add_one_le_exp _⁻¹, i, m]; congr! 2; field
+  grw [mul_comm, exp_add, ← add_one_le_exp _⁻¹, i]
+  simp only [Matrix.map_apply, Matrix.of_apply, rankAt]
+  grw [m]; congr! 2; field
   simp_intro Q L w A hY H [↓hA, -card_prod, Finsupp.sum, ω_ϱ, mulVec_finVec, finHeisOp, smul_smul,
     ↓pairWeil_apply, AutChar.HasWeight.norm_map_eq_one, funext_iff]
   choose t _ _ Λ _ _ l₁ _ l₃ _ using
     exists_semilinear_isJetConjugate ((stdSpace (P.E s) n).hom (stdSpace _ n')) disjoint_bot_left υ
   grw [← hr.3 ⟨⟩ υ, Finsupp.sum, sum_mul, sum_mul, norm_sum_le, add_right_comm]; gcongr
-  erw [G.onHom_fin, norm_mul, (?_ : Q.bind₁ _ = bind₁ _ (Q.aeval (c • X))),
-    ← jet_jetSeries_eq_theta, map_jet
-    υ.toRingHom, l₁, jet_rename (Equiv.prodCongr _ 1).toEmbedding ((renameEquiv ..).right_inv _),
-    jet_jetSeries_eq_theta, theta_integrated, integral_smul_measure, exp_add, exp_nat_mul]
+  rw [G.onHom_fin, norm_mul, (?_ : Q.bind₁ (fun x ↦ (c * P.jetScale s) • X x) = bind₁ (fun x ↦ P.jetScale s • X x) (Q.aeval (c • X)))]; simp only [← θ_apply, ← MvPolynomial.aeval_eq_bind₁]; rw [
+    ← jet_jetSeries_eq_theta (V := (stdSpace (P.E s) n).hom (stdSpace (P.E s) n')) _ (Q.aeval (c • X)) (P.jetScale s)];
+  have hmap (Y : MvPolynomial (P.Φ s × n' × n) ℂ)
+      (F : MvPowerSeries (P.Φ s × n' × n) ℂ) :
+      υ (jet ℂ Y F) = jet ℂ (MvPolynomial.map υ.toRingHom Y) (F.map υ.toRingHom) :=
+    map_jet υ.toRingHom Y F
+  have hl f (hf : f ∈ ((stdSpace (P.E s) n).hom (stdSpace (P.E s) n')).finitePart) :
+      ((((stdSpace (P.E s) n).hom (stdSpace (P.E s) n')).jetSeries (P.jetScale s) f).map υ.toRingHom) =
+        ((((stdSpace (P.E s) n).hom (stdSpace (P.E s) n')).jetSeries t (Λ f)).rename
+          (.map (placePerm s υ).symm id)) := l₁ f hf
+  have hrename (Y : MvPolynomial (P.Φ s × n' × n) ℂ)
+      (F : MvPowerSeries (P.Φ s × n' × n) ℂ) :
+      jet ℂ Y (F.rename (Prod.map (placePerm s υ).symm id)) =
+        jet ℂ ((renameEquiv ℂ (Equiv.prodCongr (placePerm s υ).symm 1)).symm Y) F :=
+    jet_rename (Equiv.prodCongr (placePerm s υ).symm 1).toEmbedding
+      ((renameEquiv ℂ (Equiv.prodCongr (placePerm s υ).symm 1)).right_inv Y) F
+  rw [hmap, hl, hrename, jet_jetSeries_eq_theta]; rw [theta_integrated]; simp only [realMeasure]; rw [integral_smul_nnreal_measure, exp_add, exp_nat_mul]
+  have hgauss : Integrable (fun y : P.Φ s × n' × n → ℂ ↦
+      exp (-((2 * L + 2 : ℝ)⁻¹) * ∑ i, ‖y i‖ ^ 2)) :=
+    .of_integral_ne_zero ((HasGaussianIntegral.integral_exp_eq (V := P.Φ s × n' × n → ℂ)
+      (t := (2 * L + 2)⁻¹) (by bound)).trans_ne (by positivity))
+  rw [NNReal.smul_def]
   grw [norm_smul, norm_integral_le_of_norm_le
-    (.const_mul (.of_integral_ne_zero ((HasGaussianIntegral.integral_exp_eq (t :=
-    (2 * L + 2)⁻¹) (by bound)).trans_ne (by positivity))) (A * exp _)) (.of_forall fun y ↦ ?_)]
+    (μ := volume) (g := fun y : P.Φ s × n' × n → ℂ ↦
+      (A * exp (P.c * (P.N₁ s * card (n' × n) + 1) ^ 2 + w)) * exp (-((2 * L + 2 : ℝ)⁻¹) * ∑ i, ‖y i‖ ^ 2))
+    (hgauss.const_mul (A * exp (P.c * (P.N₁ s * card (n' × n) + 1) ^ 2 + w))) (.of_forall fun y ↦ ?_)]
   simp (disch := positivity) [↓HasGaussianIntegral.integral_exp_eq, -card_prod, mul_pow,
     field, stdLattice.semichar, ↓integral_const_mul, exp_log]
   grw [polyVector_apply, norm_mul₃_le, l₃, (H (c • υ.symm ∘ (t • star y) ∘ (placePerm ..).prodCongr
@@ -127,7 +148,7 @@ lemma modKernel_embFin_mul [WeilData E]
 lemma sum_mem_integralAbove γ g {p γ' g'} (h : (stdSpace E L).embFin γ * g ∈ integralAbove L p)
   (h' : stdEmbFin γ' * g' ∈ integralAbove N p) : stdEmbFin (U.blockSumOne (γ, γ')) * U.blockSumOne
   (g, g') ∈ integralAbove _ p := have := stdSpace_embFin (U.blockSumOne (γ, γ'))
-  by simp_all [mem_localLevel, Gf.atPlace, mem_intGL, mul_apply, U.sum, ← map_inv]
+  by simp_all [mem_localLevel, Gf.atPlace, mem_intGL, Matrix.mul_apply, U.sum, ← map_inv]
 
 variable {E : Type} {r n} [Field E] [CMType E] [Fintype r]
   [Fintype n] {O : AuxPair E r n} (h : Gf E n) {Y : ∀ i,
@@ -162,7 +183,32 @@ lemma exists_modKernel_integral_bound {P} (D : Data P) d : ∃ c ≠ 0, ∀ {a b
       simpa [exp_log_eq_abs, bigOmega_pos.ne', ne] using D.le_of_hasLogBound) (by simp) :)]
   simp [mul_right_comm _ (M : ℝ), ← mul_assoc]
   grw [@card_eq_nat_card 𝔪.ResRing, 𝔪.card_resRing_le hk one_le, ← le_exp_of_log_le]
-  simp [ne, log_mul]; norm_cast; grw [le_abs_self P.c, hd, l, n]; use D.le_of_hasLogBound
+  simp [ne, log_mul]; norm_cast; grw [le_abs_self P.c, hd, l, n]; use D.le_of_hasLogBound (by
+    clear * - D
+    norm_num only [Bool.false_eq_true, if_false, if_true, Nat.cast_ofNat]
+    have hb : 0 ≤ D.logB := D.scale_pos.1.le
+    have hm1 : max (22 * D.logB) (-(20 * D.logB)) ≤ 22 * D.logB :=
+      max_le le_rfl (by linarith)
+    have hm2 : max (max (2 + 22 * D.logB + 1) (2 + 1))
+        (-max (0 + 20 * D.logB + 0) (0 + 0)) ≤ 3 + 22 * D.logB := by
+      apply max_le
+      · exact max_le (by linarith) (by linarith)
+      · have : 0 ≤ max (0 + 20 * D.logB + 0) (0 + 0) := (le_max_right _ _).trans' (by norm_num)
+        linarith
+    have hm2eq : max (max (2 + 22 * D.logB + 1) (2 + 1))
+        (-max (0 + 20 * D.logB + 0) (0 + 0)) = 2 + 22 * D.logB + 1 := by
+      rw [max_eq_left (show (2 : ℝ) + 1 ≤ 2 + 22 * D.logB + 1 by linarith)]
+      apply max_eq_left
+      have : 0 ≤ max (0 + 20 * D.logB + 0) (0 + 0) := (le_max_right _ _).trans' (by norm_num)
+      linarith
+    simp only [max_add, add_max, mul_max_of_nonneg _ _ (show (0 : ℝ) ≤ 2 by norm_num), max_lt_iff]
+    repeat' constructor
+    all_goals simp only [zero_add, add_zero] at hm2eq ⊢
+    all_goals try rw [hm2eq]
+    all_goals linarith [D.scale_linear.1, D.scale_linear.2.1,
+      D.scale_linear.2.2.1, D.scale_linear.2.2.2.1, D.scale_linear.2.2.2.2,
+      D.scale_pos.2.1, D.scale_pos.2.2, (Data.c_ge (P := P)).1,
+      (Data.c_ge (P := P)).2.1])
   swap; simp [↓hQ, ne, ← pairWeil_integrated_fin, ← mul_assoc]; rfl
   all_goals simp [ne]
 

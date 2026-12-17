@@ -30,11 +30,21 @@ lemma zeroTermFin_spec : (∀ f ∈ V.finitePart, zeroTermFin D f ∈ V₀.finit
   v₀ (zeroTermFin D (V.finHeisOp (finCoord y) f)) := by
   have h := (D.exists_isAdapted_and_frame_eq 1).choose_spec.1; set g := Exists.choose _
   cases h.mixedTerm_omega_vacElem
-  use fun f hf ↦ ((D.zeroTerm ∘L V.ω g).1.map_span_le ..).2
-    (by aesop (add simp [rho_finVec_mem_finitePart, finHeisOp,
-    ω_ϱ])) ⟨_, omega_mem_finitePart g.2⁻¹ (projReal_of_mem_finitePart hf ▸ hf), by simp [g]⟩,
-    (V.exists_rho_integrated_eq · · |>.imp' _ fun w e f ↦ by simpa [e, g] using
-    (V.omega_integrated g⁻¹ w _ ▸ (h.exists_real_zeroTerm D.isMixedLaw_mixedTerm).choose_spec .. :))
+  obtain ⟨L, hL⟩ := h.exists_real_zeroTerm D.isMixedLaw_mixedTerm
+  refine ⟨fun f hf ↦ ((D.zeroTerm ∘L V.ω g).1.map_span_le ..).2
+    (by aesop (add simp [rho_finVec_mem_finitePart, finHeisOp, ω_ϱ]))
+    ⟨_, omega_mem_finitePart g.2⁻¹ (projReal_of_mem_finitePart hf ▸ hf), by simp [g]⟩, fun y v ↦ ?_⟩
+  obtain ⟨w, e⟩ := V.exists_rho_integrated_eq (y := y) (v := v)
+  have hg : g.1 * g⁻¹.1 = 1 := by simp
+  have hA : ∀ x, realWeil (blockU g.1) (realWeil (blockU g⁻¹.1) x) = x := fun x ↦ by
+    rw [← mul_apply_eq_comp, ← map_mul, ← map_mul, hg, map_one, map_one]; rfl
+  refine ⟨L (realWeil (blockU g⁻¹.1) w), fun f ↦ ?_⟩
+  obtain ⟨f0, hf0⟩ : ∃ f0, V.ω g.2 f0 = V.finHeisOp (finCoord y) f :=
+    ⟨V.ω g.2⁻¹ (V.finHeisOp (finCoord y) f), by rw [← mul_apply_eq_comp, ← map_mul]; simp⟩
+  have H := hL (realWeil (blockU g⁻¹.1) w) f0
+  rw [Splitting.mixedTerm_zero, V.omega_integrated, hA, hf0, V.omega_integrated, hf0] at H
+  rw [e]
+  exact H
 
 lemma zeroTermFin_finHeisOp_finFrameVector b {z w} (h : z = D.finFrameVector 1 1 0 w b) f :
     zeroTermFin D (V.finHeisOp z f) = V₀.finHeisOp w (zeroTermFin D f) :=
@@ -45,13 +55,55 @@ lemma zeroTermFin_finHeisOp_finFrameVector b {z w} (h : z = D.finFrameVector 1 1
 isotropic frame of the splitting. -/
 lemma zeroTermFin_support M M' {f y} (h : zeroTermFin D (V.finHeisOp y f) ≠ 0) (m : M * M'ᴴ = 1)
   (hf : ∀ x ∈ stdLattice E n, V.finHeisOp (M *ᵥ x) f = f) : ∃ l ∈ stdLattice E n, (D.kAdelic.map
-  snd)ᴴ *ᵥ (y - M' *ᵥ l) = 0 := (isValuationPair_Ohat.exists_isPrimitiveMatrix_mul (X := M'ᴴ *
-  D.kAdelic.map snd) ⟨D.kCoord.map snd * M, by simp [← M.mul_assoc, m]⟩).elim fun t ⟨_, hK, L, hL,
-  eL⟩ ↦ ⟨_, hL.isInt_conjTranspose.mulVec (mem_stdLattice_iff_psi₀.2 fun x hx ↦ smul_left_injective
-  ℂ h (by simpa [by simpa using zeroTermFin_finHeisOp_finFrameVector D (t *ᵥ x) (w := 0) rfl,
-  star_mulVec_dotProduct, m, finHeisOp.eq_1 V₀, ← M.mul_assoc] using congrArg (zeroTermFin D) (hf _
-  (hK.mulVec hx) ▸ V.finHeisOp_comm y .. :).symm)), mulVec_injective_of_isUnit t.isUnit.star (by
-    simpa [mulVec_sub, ← mulVec_mulVec] using! congr($eLᴴ *ᵥ _).symm)⟩
+  snd)ᴴ *ᵥ (y - M' *ᵥ l) = 0 := by
+  obtain ⟨t, _, hK, L, hL, eL⟩ := isValuationPair_Ohat.exists_isPrimitiveMatrix_mul (X := M'ᴴ *
+    D.kAdelic.map snd) ⟨D.kCoord.map snd * M, by simp [← M.mul_assoc, m]⟩
+  have hXL : (M'ᴴ * D.kAdelic.map snd * (↑t : Matrix p p (𝔸f E)))ᴴ * Lᴴ = 1 := by
+    rw [← conjTranspose_mul, eL, conjTranspose_one]
+  have hXL' : star (↑t : Matrix p p (𝔸f E)) * (D.kAdelic.map snd)ᴴ * M' * Lᴴ = 1 := by
+    rw [← hXL]; simp only [conjTranspose_mul, conjTranspose_conjTranspose, Matrix.mul_assoc,
+      star_eq_conjTranspose]
+  have hKfr : ∀ b, D.kAdelic.map snd *ᵥ b = D.finFrameVector 1 1 0 0 b := by
+    intro b; simp [Splitting.finFrameVector, Splitting.frameAt]
+  have hzs : ∀ b g, zeroTermFin D (V.finHeisOp (D.kAdelic.map snd *ᵥ b) g) = zeroTermFin D g := by
+    intro b g
+    rw [hKfr, zeroTermFin_finHeisOp_finFrameVector D b (w := 0) rfl]
+    simp [finHeisOp]
+  have hψ : ∀ x ∈ stdLattice E p, psi₀ E (star y ⬝ᵥ (D.kAdelic.map snd *ᵥ (↑t *ᵥ x))) = 1 := by
+    intro x hx
+    have hfx : V.finHeisOp (D.kAdelic.map snd *ᵥ (↑t *ᵥ x)) f = f := by
+      have H1 := hf _ (hK.mulVec hx)
+      have e1 : M *ᵥ ((M'ᴴ * D.kAdelic.map snd * (↑t : Matrix p p (𝔸f E))) *ᵥ x) =
+          D.kAdelic.map snd *ᵥ (↑t *ᵥ x) := by
+        simp only [mulVec_mulVec, ← Matrix.mul_assoc, m, Matrix.one_mul]
+      rwa [e1] at H1
+    have key : V.finHeisOp (D.kAdelic.map snd *ᵥ (↑t *ᵥ x)) (V.finHeisOp y f) =
+        psi₀ E (star y ⬝ᵥ (D.kAdelic.map snd *ᵥ (↑t *ᵥ x))) • V.finHeisOp y f := by
+      rw [V.finHeisOp_comm, hfx]
+    have H := congrArg (zeroTermFin D) key
+    rw [hzs, map_smul] at H
+    apply smul_left_injective ℂ h
+    show _ • _ = (1 : ℂ) • _
+    rw [one_smul]
+    exact H.symm
+  have hstar : ∀ x, star x ⬝ᵥ (star (↑t : Matrix p p (𝔸f E)) *ᵥ ((D.kAdelic.map snd)ᴴ *ᵥ y)) =
+      star (star y ⬝ᵥ (D.kAdelic.map snd *ᵥ (↑t *ᵥ x))) := by
+    intro x
+    have h1 : star (star y ⬝ᵥ (D.kAdelic.map snd *ᵥ (↑t *ᵥ x))) =
+        star (D.kAdelic.map snd *ᵥ (↑t *ᵥ x)) ⬝ᵥ y := by
+      rw [dotProduct_comm, ← star_dotProduct_star, star_star, dotProduct_comm]
+    rw [h1, star_mulVec, star_mulVec, vecMul_vecMul, mulVec_mulVec, dotProduct_mulVec,
+      Matrix.star_eq_conjTranspose]
+  have key2 : ∀ w, star (↑t : Matrix p p (𝔸f E)) *ᵥ
+      ((D.kAdelic.map snd)ᴴ *ᵥ (M' *ᵥ (Lᴴ *ᵥ w))) = w := by
+    intro w
+    simp only [mulVec_mulVec, ← Matrix.mul_assoc]
+    rw [hXL', one_mulVec]
+  refine ⟨Lᴴ *ᵥ (star (↑t : Matrix p p (𝔸f E)) *ᵥ ((D.kAdelic.map snd)ᴴ *ᵥ y)),
+    hL.isInt_conjTranspose.mulVec (mem_stdLattice_iff_psi₀.2 fun x hx ↦ ?_), ?_⟩
+  · rw [hstar, psi₀_star, AddChar.map_neg_eq_inv, hψ x hx, inv_one]
+  · apply mulVec_injective_of_isUnit t.isUnit.star
+    rw [mulVec_zero, mulVec_sub, mulVec_sub, key2, sub_self]
 
 /-- If B = ig + kc is integral (i, k the frames of the splitting), some C makes, for all y, the zero
 term of the vacuum translated by y equal to ζC·ω(g)ϱ_f(Bᴴy)vac, with ζ zero or a root of unity. -/

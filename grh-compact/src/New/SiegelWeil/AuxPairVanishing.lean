@@ -26,8 +26,8 @@ lemma AuxPair.exists_annihilator_or_congr_inclMatrix {ι : r ↪ n} {w : FinPlac
     h.exists_map_subtype_eq
   use P * L - 1, (congr($Matrix.map_mul * _).trans (Matrix.mul_assoc ..)).symm.trans (by simp
     [e]), fun H ↦ (isUnit_of_mapMatrix _ (.of_mul_eq_one_right _ (ext
-    (by simpa [mul_apply, funext_iff] using H <| ι ·)))).elim fun T e ↦ ⟨b * .map (algebraMap ..) T,
-    by simpa [↓Matrix.mul_assoc, e, mul_apply] using!
+    (by simpa [Matrix.mul_apply, funext_iff] using H <| ι ·)))).elim fun T e ↦ ⟨b * .map (algebraMap ..) T,
+    by simpa [↓Matrix.mul_assoc, e, Matrix.mul_apply] using!
     (residue_eq_iff_valuation_sub_lt_one.1 <| congrFun₂ (funext H) · ·)⟩
 
 seal CStarMatrix in
@@ -88,11 +88,19 @@ lemma AuxPair.descentsVanish_of_reflectionSum [WeilData E]
     lift k to Kf E n using (mem_Kf_iff_of_supportedOn hk).2 fun _ ⟨j, h⟩ ↦ h ▸ ⟨_, congr($e.symm j)⟩
     refine .trans ?_ (mul_one g ▸ K.lift_equivariant hy _ k ..).symm
     erw [pairWeil_integrated_fin _ _ _ _ 1 k.1, pairWeil_name_of_mem hS (one_mem _) k.2]
-    refine congr(lift _ (integrated _ _ (name _ _ $(funext fun x ↦ if_congr ?_ rfl rfl) $(by
-      simp [↓pairWeil_eq_smul_of_projOn_eq ⊤]))) (star $((congrArg _
-      (smul_chosenGLRep_eq y _ (funext (reduceAt_eq_of_atPlace congr($e ·))) fun j ↦
+    have hA : algFormCoeff 1 u ((∏ j, (O.ψ (O.placeAt j))⁻¹ (s j).1.det) •
+      O.formAction (s <| .inl ·) y).1 = _ := (congrArg (algFormCoeff 1 u)
+      (smul_chosenGLRep_eq y s (funext (reduceAt_eq_of_atPlace congr($e ·))) fun j ↦
       (mul_inclMatrix ..).trans <| ((eq_inclMatrix_mul_iff _).2 (X j).2.2).trans ((X j).2.1 ▸ by
-      cases j <;> rfl))).trans (funext (algFormCoeff_algFormRep u k)))) _)
+      cases j <;> rfl))).trans (funext (algFormCoeff_algFormRep u k))
+    have hCq : C q ((∏ j, (O.ψ (O.placeAt j))⁻¹ (s j).1.det) • O.formAction (s <| .inl ·) y) =
+      lift K (((O.W.hom (stdSpace E n)).integrated ((polyVector (realSigns E (homSigns O.signs 1)))
+        P)) ((((O.W.hom (stdSpace E n)).name O.places) (cosetIndicator O.places t q))
+        ((O.W.hom (stdSpace E n)).vacElem))) (star (algFormCoeff 1 u ((∏ j,
+        (O.ψ (O.placeAt j))⁻¹ (s j).1.det) • O.formAction (s <| .inl ·) y).1)) g := rfl
+    refine hCq.trans ?_
+    refine congr(lift _ (integrated _ _ (name _ _ $(funext fun x ↦ if_congr ?_ rfl rfl) $(by
+      simp [↓pairWeil_eq_smul_of_projOn_eq ⊤]))) (star $hA) _)
     simpa [↓mulVec_smul, ↓mulVec_sub, ↓mulVec_add, ← smul_add] using ((mulVec_mem_integralBox
       (g := (G.onHom (s' := 1) ((g.1, 1), k)).2⁻¹) (by simp [mem_Kf_iff.1])).trans
       (add_mem_cancel_right (y := t⁻¹.1 • (x - q)) (x := t⁻¹.1 • (q - matToVec (k.1.1.1 * vecToMat
@@ -128,7 +136,7 @@ lemma AuxPair.descentsVanish_of_reflectionSum [WeilData E]
         (residue_eq_iff_valuation_sub_lt_one.2 (by simpa [c] using h i a b))
       have hz : Ψ z ≠ 0 := by simp [Ψ, ← ext_iff, *, d, submatrix, ← diagonal.eq_1]
       obtain ⟨F, hF, h⟩ := IsSchwartzBruhat.eq_sum_cosetIndicator (S := O.places) (Ψ :=
-        Ψ) t fun x _ z h ↦ residueDatum_congr _ fun i p ↦ by simpa [↓← mulVec_sub, mul_apply,
+        Ψ) t fun x _ z h ↦ residueDatum_congr _ fun i p ↦ by simpa [↓← mulVec_sub, Matrix.mul_apply,
         ← evalAt_apply] using (v.map_sum_lt one_ne_zero fun c ↦ by simpa [field] using!
         (mul_lt_of_le_one_of_lt (idem_mul_mem_Ô.1 (h _) _ ⟨i, rfl⟩) (ha i (N i) (.inr c) _)))
       have e := congrFun (h0 P) (g * A)
@@ -141,8 +149,8 @@ lemma AuxPair.descentsVanish_of_reflectionSum [WeilData E]
       (residue_surjective.comp_left.exists.1 <| h ·)).elim fun x hx ↦ lv (fun _ ↦ inclMatrix _
       O.incl) (fun j ↦ vecMulVec (l j c ∘ .inl * d j) (x j)) s z z (by simp +contextual [entrywise,
       hx, m, d, ← residueOrZero_coe ⟨(uniformizer _).1, _⟩, @eq_comm n]) fun j a b ↦ by
-      simp [mul_vecMulVec, mul_apply, ← mul_sum, vecToMat, apply_ite, by
-        simpa [mul_apply, add_eq_zero_iff_eq_neg, diagonal, vecToMat] using congrFun₂ (hl j) c b]
+      simp [mul_vecMulVec, Matrix.mul_apply, ← mul_sum, vecToMat, apply_ite, by
+        simpa [Matrix.mul_apply, add_eq_zero_iff_eq_neg, diagonal, vecToMat] using congrFun₂ (hl j) c b]
       simpa [mul_comm (t.1 _)⁻¹] using ((_ *ᵥ x j) a * l j c (.inr b)).2
     obtain ⟨i | i, c, hv⟩ := N
     · exact (smul_eq_zero_iff_right (card_ne_zero.2 ⟨1, by simp⟩)).1 ((sum_eq_card_nsmul fun s h ↦

@@ -40,7 +40,9 @@ lemma IsAutFunction.apply_eq_apply_one {E n m : Type} [Field E] [CMType E] [Weil
     θ])).2, q⟩, (by simp [closurePart, mul_assoc, ← i] : _ * _ = closurePart Tᶜ (↑k * κ)), e,
     map_mul, closurePart_radicalElt, N]
   refine (W₀.weak_approximation τ).induction_on x (isClosed_singleton.preimage_of_continuous
-    (hD.1.comp (by simp [↓continuous_iff, Splitting.levi]; fun_prop))) fun ⟨⟨_, γ, rfl⟩, k, f⟩ ↦
+    (hD.1.comp (G.continuous_iff.2 (by
+      simp only [mat_closurePart, Splitting.levi, MonoidHom.mk'_apply, G.mat_ofMat]; fun_prop)))) fun
+    ⟨⟨_, γ, rfl⟩, k, f⟩ ↦
     (witt_of_quasiReflection_mem exists_isUnit_sub_star W₀.conjTranspose_J (by simp) ⟨_, one_mul _⟩
     ⟨_, γ.1.4⟩ (by simp [mem_U.1]) (((((stabilizer _ᵈᵐᵃ D).unop.comap (closurePart Tᶜ)).comap
     H.levi).map (.snd ..)).comap W₀.ratEmbed) fun v σ e ↦ ?_).rec fun g ⟨⟨a, e, i⟩, l⟩ ↦ ?_

@@ -198,8 +198,21 @@ lemma IsPotCrys.eventually_linearFrob_eq_one [Module.Finite R T] [Free.{0} R T]
   choose n a d hd using (mem_span_set'.1 <| h.ge (x := 1 ⊗ₜ chooseBasis R T ·) ⟨⟩)
   filter_upwards [Eventually.all fun l ↦ .all (d l · |>.2)] with g k s
   ext t; rw [← (chooseBasis R T).sum_repr t]
-  simp [↓map_sum, ← coefEnd_tmul, ← End.mul_apply, ← (commute_coefEnd_linearFrob h s _).eq]
+  simp only [map_sum]
+  simp only [AlgebraTensorModule.curry_apply, TensorProduct.curry_apply]
+  simp only [← coefEnd_tmul, ← End.mul_apply, ← (commute_coefEnd_linearFrob h s _).eq]
   simp [← hd, linearFrob_apply h s _ ▸ k _ _]
+  apply Finset.sum_congr rfl
+  intro i _
+  apply Finset.sum_congr rfl
+  intro j _
+  apply congrArg (fun x ↦ a i j • x)
+  have E := congrArg (fun F : End Bcris (Bcris ⊗[ℤ_[p]] T) ↦ F ↑(d i j))
+    (commute_coefEnd_linearFrob h s (((chooseBasis R T).repr t) i)).eq
+  change (coefEnd R T _) ((linearFrob ρ g 0) ↑(d i j)) =
+    (linearFrob ρ g 0) ((coefEnd R T _) ↑(d i j)) at E
+  rw [← E]
+  exact congrArg (coefEnd R T _) (linearFrob_apply h s (d i j).2 ▸ k i j)
 
 include e
 

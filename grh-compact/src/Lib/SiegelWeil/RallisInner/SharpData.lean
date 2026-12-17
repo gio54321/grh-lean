@@ -274,7 +274,7 @@ lemma exists_dual_datum (h : 2 * card n < card m) {f A} (hf : projOn (S.hom T) A
     rw [V, finHeisOp_comm, V] <;> simp (maxDischargeDepth := 4) [κ, ← map_inv, ← map_mul,
       G.onHom_snd, psi₀_eq_one_of_mem, sum_dotProduct, apply_ite star, mul_apply,
       (psi₀ E).map_add_eq_mul, mul_left_comm _ d, mul_mem,
-      mul_left_comm z, mul_comm σ, (mem_Ô.1 hd w).trans Z.le, *])))
+      mul_left_comm z, mul_comm σ, (mem_Ô.1 hd w).trans Z.le, *, Matrix.mul_apply])))
   exact fun w h ↦ mem_intGL.2 ⟨by rw [atPlace_star (star_star w)]; simp [atPlace, *], by tauto⟩
 
 attribute [local simp] G.mat_scalarFin Modulus.disjoint_places_star dataInner_name coe_divStar
@@ -433,10 +433,12 @@ is κ⟨descent of z with P, y⟩. -/
 lemma IsEdgeFamily.petersson_descent_eq Q : ∃ κ, ∀ i S T 𝔪 x y z,
   T.petersson z.1 (star (lift (pairThetaKer S T (a i n) (a i n')) (modDatum S T
   𝔪 x (polyVector _ Q)) (star y.1))) = κ * inner ℂ (modDescent S T (a i) P x (k' !d) (k !d) z) y :=
-  (h.exists_lift_eq_realConv Q).imp' _ (by introv m; erw [m (y := conjForm _ y),
-  h.isArrow_modDatum.2.inner_formLift_adjoint h.isArrow_modDatum.1,
-  ← z.2.petersson_realConv_realConv (h.2.1 _).1 (Subtype.prop _) _ (star a).integrable, z.2.3] <;>
-  simp [Space.petersson, realConv, ← integral_conj, h.1 d, h.2.1 d, ↓(h.2.1 _).1.1.2]; rfl)
+  by
+  let af := a
+  exact (h.exists_lift_eq_realConv Q).imp' _ (by introv m; have M := m (y := conjForm (by simpa using (h.1 (!d)).2) y) i S T 𝔪 x; change lift _ _ (star (y : _ → ℂ)) = _ at M; rw [M,
+  h.isArrow_modDatum.2.inner_formLift_adjoint h.isArrow_modDatum.1]; erw [
+  ← z.2.petersson_realConv_realConv (α := k' !d) (F' := star ((modLift S T (af i) P x (k d) (k' d) (conjForm (by simpa using (h.1 (!d)).2) y)) : _ → ℂ)) (h.2.1 _).1 (by simpa [(h.2.1 d).2] using ((modLift S T (af i) P x (k d) (k' d) (conjForm (by simpa using (h.1 (!d)).2) y)).2.conj)) _ (star a).integrable, z.2.3] <;>
+  simp [Space.petersson, realConv, ← integral_conj, h.1 d, h.2.1 d, ↓(h.2.1 _).1.1.2]; rfl; all_goals first | exact (h.2.1 d).2 | simpa using (h.1 (!d)).2)
 
 end
 

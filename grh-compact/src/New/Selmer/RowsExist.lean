@@ -52,6 +52,15 @@ lemma exists_row_for_all_twists {c} (hO : IsApt O c 1) b J R (h :
     cycInv_eq_of_isFrob x hl, field, HeckeChar.atUnif,
     heckeCoeff, h₃, ← ha, ← i, m, AutChar.frobValue, Nat.sub_sub_self O.rank_lt.pos, l, zpow_sub₀,
     _root_.spaceChar_rankTwist N', ← map_natCast ιℓ, FinPlace.q_eq_sqrt_sq, pow_sub₀, O.rank_lt.le]
+  obtain ⟨k, hk⟩ := Nat.exists_eq_add_of_le V.rank_lt.le
+  have hrd : V.rankDiff = k := by simp [AuxPair.rankDiff, hk]
+  have ht : ιℓ ((√(x.w.q : ℝ) : ℝ) : ℂ) ≠ 0 := by
+    have : (√(x.w.q : ℝ) : ℝ) ≠ 0 := by
+      have : (0:ℝ) < x.w.q := Nat.cast_pos.2 x.prime_q.pos
+      positivity
+    simpa using this
+  rw [zpow_sub₀ ht, zpow_sub₀ ht, zpow_natCast, zpow_natCast, hrd, hk]
+  field_simp
   ring⟩
 
 /-- If the system p of Hecke eigenvalues occurs in a nonzero good form on W_m, then for 1 ≤ j ≤ m

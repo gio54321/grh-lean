@@ -17,4 +17,8 @@ variable {E} [Field E] [IsTotallyComplex E]
 
 omit [IsTotallyComplex E] in
 lemma roots_map_conjugate (P : E[X]) σ : (P.map (conjugate σ)).roots = (P.map σ).roots.map star :=
-  (P.map_map ..).rec ((IsAlgClosed.splits _).roots_map _)
+  by
+    have hc : (starRingEnd ℂ).comp σ = conjugate σ := by
+      ext x; simp only [RingHom.coe_comp, Function.comp_apply, conjugate, RingHom.star_apply, starRingEnd_apply]
+    simpa only [Polynomial.map_map, hc, starRingEnd_apply] using
+      (IsAlgClosed.splits (P.map σ)).roots_map (starRingEnd ℂ)

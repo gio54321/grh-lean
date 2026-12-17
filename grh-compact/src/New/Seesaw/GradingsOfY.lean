@@ -178,7 +178,7 @@ lemma LevelPlaces.ker_reductionK₀_eq {N : Type} [Fintype N] : (X.levelModulus 
 
 lemma LevelPlaces.card_levelModulus_resRing e : Fintype.card (X.levelModulus e).ResRing =
   (∏ i, (X.chosenPlace i).q) ^ e * ∏ i, (X.twistPlace i).q :=
-  Fintype.card_eq_nat_card.trans (by simp [levelModulus] : Ideal.absNorm _ = _)
+  by rw [Fintype.card_eq_nat_card, Modulus.ResRing, ← Ideal.absNorm_eq_natCard]; simp [levelModulus]
 
 lemma LevelPlaces.card_GL_levelModulus : Fintype.card (GL N (X.levelModulus 1).ResRing) =
   stdLevelIndex (levelOf (n := N) X.placeAt ⊥) := by

@@ -41,9 +41,14 @@ lemma LValueData.map_trivialLift {P s} n [Fintype n] (S : LevelPlaces (E P s)) (
     smul_smul,
     AuxPair.auxDatum, places_levelModulus, liftFn_eq_residueDatum, isSchwartzBruhat_residueDatum _
     X.apart.2, name_mem_finitePart _ _ vacElem_mem_finitePart, pairChar_apply, map_mul]
-  congr 1; erw [multiplierRatio, finMultiplier_onHom_left, map_pow, ← div_pow, hm, pow_mul,
-    multiplierRatio_sq, detFin, map_inv _ (1, _)]
+  refine congrArg₂ HSMul.hSMul ?_ ?_
+  unfold multiplierRatio
+  erw [finMultiplier_onHom_left, map_pow, ← div_pow, hm, pow_mul]
+  simp only [← multiplierRatio.eq_1]
+  rw [multiplierRatio_sq]
+  erw [detFin, map_inv _ (1, _)]
   simp [rankTwist, *, funext_iff, mul_pow, field]
+  ring!
   congr with; simp [univ_eq_empty, residueDatum, AuxPair.resDetDatum, apply_ite σ]⟩
 
 /-- For σ in Aut(ℂ/K) and fixed n, one c serves all pairs (ν, z) with |n| = 2z ≥ 4: untwisted,

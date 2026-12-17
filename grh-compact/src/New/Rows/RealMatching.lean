@@ -105,7 +105,13 @@ lemma real_matching : ∃ Q₀, ∀ v, ∃ κ, ∀ (ℓ : _ → _ →L[ℂ] ℂ)
     rw [← (evalₗ ℂ _).leftInverse_apply_of_inj (bot_unique fun _ ↦
       funext ∘ congrFun) (stackedDetProd ..)]
     simp [M]; congr!
-    iterate 3 simp [η, hc, det_apply', mul_apply, ← Algebra.smul_def]
+    iterate 2 (try simp [η, hc, det_apply', Matrix.mul_apply, ← Algebra.smul_def])
+    refine Matrix.ext fun i k ↦ ?_
+    simp only [Matrix.map_apply, Matrix.mul_apply, Matrix.of_apply]
+    simp [Prod.snd_sum, MvPolynomial.algebraMap_eq]
+    congr 1
+    simp [η, det_apply', Matrix.mul_apply, ← Algebra.smul_def]
+    simp [← Equiv.sum_comp e, Fintype.sum_sum_type]
     have {z} := hx (posBlockEmb j (k * t z)) ((_ : ℂ) • matchedPoly f j fun τ i ↦
       z⁻¹.1 ^ 2 • η τ i * (k τ).1.1ᵀ) (by
       simp [Matrix.map, reindex_equiv j]; congr!; simp [η, entrywise, t, mul_comm])

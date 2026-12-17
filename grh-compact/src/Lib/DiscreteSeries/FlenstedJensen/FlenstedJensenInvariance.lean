@@ -78,7 +78,8 @@ lemma flenstedJensen_eq_of_accretive {g a b} (ha : a ∈ blockDiagAlg ε) (h1 :
     IsKDominant ε (-l) (paramAddRho l)), h1.det_ne_zero_and_inv_mul, h2.det_ne_zero_and_inv_mul
   let Φ a y := weightMinors l.lowestKType (a * y) * weightMinors l.lowestKType y⁻¹ / weightMinors
     (paramAddRho l) (y⁻¹ * (g⁻¹ * a) * y)
-  simp [flenstedJensen, weightMinors_neg, *, ← maxCompactU.coe_inv, ← mul_assoc _ (_ * _)]; congr 1
+  simp [flenstedJensen, weightMinors_neg, *, ← maxCompactU.coe_inv, ← mul_assoc _ (_ * _)]
+  refine congrArg (fun z : ℂ ↦ z / l.lowestKType.kTypeNormSq) ?_
   refine (LipschitzOnWith.zero_iff _).1 ((convex_iff_forall_pos.2 fun _ x _ y _ _ a b _ ↦ by
     simpa [IsAccretive, mul_add, add_add_add_comm] using! (x.smul a).add (y.smul b) :
     Convex ℝ {a : blockDiagAlg ε |

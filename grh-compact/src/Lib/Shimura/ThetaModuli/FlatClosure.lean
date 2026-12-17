@@ -46,10 +46,16 @@ lemma IsSeparatingFamily.prod [IsLocallyNoetherian S] [Flat A.hom] [Flat B.hom] 
   let j := A.hom.smoothLocus.ι
   obtain _ := k.1, isLocallyNoetherian A.hom, isLocallyNoetherian B.hom,
     (j ≫ A.hom).smoothLocus_eq_top_iff.1 (by simp [j, ← j.preimage_smoothLocus_eq]), @of_isDominant
-    _ _ j ⟨((dense_iff_closure_eq.2 genericPoints.closure).mono ((fun k ↦ @.of_perfectField _ _
-    k.toField (IsLocalHom.isField (stalkMap_injective_of_flat ..) k).toField (_) (@.ofCharZero _ (_)
-    (not_forall.1 (one_ne_zero ∘ stalk_eq_zero_of_dense hξ 1)).choose.2.1.1.charZero)
-    (stalkMap ..)) ∘ isField_stalk_of_closure_mem_irreducibleComponents _ ·)).denseRange_val⟩ _
+    _ _ j ⟨((dense_iff_closure_eq.2 genericPoints.closure).mono (fun x hx ↦ by
+      have k := isField_stalk_of_closure_mem_irreducibleComponents A.left x hx
+      letI := k.toField
+      letI := (IsLocalHom.isField (stalkMap_injective_of_flat A.hom x) k).toField
+      letI : CharZero (S.presheaf.stalk (A.hom x)) :=
+        (not_forall.1 (one_ne_zero ∘ stalk_eq_zero_of_dense hξ (x := A.hom x) 1)).choose.2.1.1.charZero
+      letI : PerfectField (S.presheaf.stalk (A.hom x)) := PerfectField.ofCharZero
+      have := LocallyOfFiniteType.stalkMap A.hom x
+      algebraize [(A.hom.stalkMap x).hom]
+      exact Algebra.FormallySmooth.of_perfectField)).denseRange_val⟩ _
   use isReduced ((pullbackRightPullbackFstIso _ _ j).inv ≫ snd ..), (k.2.preimage (Hom.isOpenMap
     _)).induction (fun t ⟨w, a⟩ ↦ (by simpa [range_map, whiskerLeft_left] using ⟨_, a⟩ : t ∈ range
     (A ◁ y w).1).choose_spec ▸ map_mem_closure (by fun_prop) ((h w).2 _) fun _ ⟨q, o⟩ ↦ o ▸

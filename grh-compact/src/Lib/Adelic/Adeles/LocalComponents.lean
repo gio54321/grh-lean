@@ -35,7 +35,7 @@ variable [NumberField.IsCMField E] (hw : _ ≠ w) (g : GL n (LocField w)) (S :
   Set (FinPlace E)) {g k : Gf E n}
 
 /-- The set S ∪ S̄ of the finite places in S and their complex conjugates. -/
-abbrev Set.conjClosure := S ∪ star ⁻¹' S
+noncomputable abbrev Set.conjClosure := S ∪ star ⁻¹' S
 
 lemma Set.Finite.cj (h : S.Finite) : S.conjClosure.Finite := h.union h.star
 
@@ -89,7 +89,13 @@ lemma Gf.mem_Kf_iff_of_supportedOn : g ∈ supportedOn n S →
   (g ∈ Kf .. ↔ ∀ w ∈ S, g.atPlace w ∈ Kw ..) := by grind [atPlace_star_mem_iff]
 
 @[simp] lemma star_idem_conjClosure : star (idem S.conjClosure) =
-  idem S.conjClosure := by simp [star_idem, S.union_comm]
+  idem S.conjClosure := by
+  have h : star ⁻¹' (star ⁻¹' S) = S := by
+    ext w
+    simp [star_star]
+  rw [star_idem]
+  change idem (star ⁻¹' (S ∪ star ⁻¹' S)) = idem (S ∪ star ⁻¹' S)
+  rw [Set.preimage_union, h, Set.union_comm]
 
 variable (n S) in
 /-- The endomorphism of G_f that keeps the components of g at the places of S ∪ S̄ and replaces
@@ -114,9 +120,32 @@ place w, all elements supported on {w, w̄} is the whole of G_f. -/
 lemma Gf.mem_of_Kf_le_of_supportedOn_le {H} (hK : Kf E n ≤ H) (hw : ∀ w, supportedOn n {w} ≤ H) g :
   g ∈ H := by
   have ⟨S, f, h⟩ := hasBasis_cofinite.eventually_iff.1 g.eventually_atPlace_mem_Kw
-  induction S, f using Set.Finite.induction_on generalizing g
-  exact hK (by grind)
-  grind [g.exists_supportedOn_mul_trivialOn {‹_›}, atPlace_eq_one_or, mul_mem, -mem_supportedOn]
+  induction S, f using Set.Finite.induction_on generalizing g with
+  | empty => exact hK (by grind)
+  | insert ha hs h_2 =>
+      rename_i a s
+      obtain ⟨w, hwS, w₁, hw₁, hg, _⟩ := g.exists_supportedOn_mul_trivialOn {a}
+      rw [hg]
+      apply H.mul_mem (hw a hwS)
+      apply h_2 w₁
+      intro x hx
+      by_cases hxa : x = a
+      · subst x
+        have hw₁' : ∀ x ∈ ({a} : Set (FinPlace E)), w₁.atPlace x = 1 := by
+          simpa using hw₁
+        have h₁ := hw₁' a (by simp)
+        simpa [h₁] using (one_mem (Kw n a))
+      · have hxS : x ∉ s := by simpa using hx
+        have hx' : x ∈ (insert a s)ᶜ := by
+          simp only [Set.mem_compl_iff, Set.mem_insert_iff, not_or]
+          exact ⟨hxa, hxS⟩
+        have hgx := h hx'
+        rcases Gf.atPlace_eq_one_or hwS hw₁ x with hwx | hw₁x
+        · have heq : g.atPlace x = w₁.atPlace x := by
+            rw [hg, map_mul, hwx]
+            simp
+          simpa [heq] using hgx
+        · simpa [hw₁x] using (one_mem (Kw n x))
 
 variable {S : Finset (FinPlace E)} (hS : ∀ w ∈ S, star w ∉ S) (hw :
   _ ≠ w) (g : GL n (LocField w)) {u : FinPlace E}

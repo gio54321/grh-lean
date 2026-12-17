@@ -246,9 +246,11 @@ lemma sum_coeff_invOfUnit_smul_eq {R V} [CommRing R] [Algebra R ℂ] [AddCommGro
   ∑ i ∈ t, f _ • .X ^ i = Q.map (algebraMap R ℂ) * ∑ i ∈ s, f _ • .X ^ i))).coeff r))
 
 lemma heckeSplit_mem_of_heckePolyOp (N : Submodule ℂ _) (h : ∀ T, heckePolyOp π hw T ∈ N) i :
-  heckeSplit π hw i ∈ N := byCases (by simpa using (@sum_coeff_invOfUnit_smul_eq ℂ _ _ _ _ _ _ 0 _ ∅
-  i 1 (by simp) · (fun U ↦ by simpa using (N.ker_mkQ.ge (h (-U))).symm) |>.symm :))
-  (by simp_all [heckeSplit, heckeFun, le_card_of_mem_basicDoubleCoset.mt])
+  heckeSplit π hw i ∈ N := by
+  by_cases hi : i ≤ Fintype.card n
+  · simpa [w.ne_bot] using (@sum_coeff_invOfUnit_smul_eq ℂ _ _ _ _ _ _ 0 _ ∅
+      i 1 (by simp) (show i ∈ Finset.range (Fintype.card n + 1) from by simpa using hi) (fun U ↦ by simpa using (N.ker_mkQ.ge (h (-U))).symm) |>.symm :)
+  · simp [heckeSplit, heckeFun, le_card_of_mem_basicDoubleCoset.mt hi]
 
 /-- At a split place w, for every p there are scalars t_i such that each vector y with Hecke
 eigensystem p at w satisfies T_{w,i} y = t_i y for all i. -/

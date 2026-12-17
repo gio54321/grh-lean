@@ -48,7 +48,8 @@ lemma lintegral_mul_le_of_frameMatrix_le {𝔰 : Shape} {w φ : 𝔰.G₁ → _}
     (c ∘ lintegral_eq_zero_of_ae_eq_zero ∘ .of_forall)).elim fun u _ ↦ ?_]
   simp [mul_assoc]; grw [h, setLIntegral_const, mul_assoc]; gcongr; simp (disch := finiteness)
     [volume_pi, pow_mul, ← ENNReal.toReal_le_toReal]
-  grw [Real.pi_le_four, Fintype.card_subtype_le]; simp [sq]; grind; bound
+  grw [Real.pi_le_four, Fintype.card_subtype_le]; simp [sq]; apply le_of_eq; ring
+  nlinarith
   simpa [frameMatrix_mul, liftUnitri_mem_besselU, mem_besselU0_iff.1, unitriMatrix, p.2] using
     hR _ e.choose_spec _ (mul_mem u.2.1 (liftUnitri_mem_besselU x)) (by simp_all [mul_assoc]) p.1.1
     p.1.2; repeat fun_prop
@@ -111,15 +112,21 @@ lemma lintegral_gramSection_integral_le {𝔰 : Shape} {I} [Fintype I] {P c : �
       (by simpa [mul_assoc] using (hA' q).mul_const _))) ?_)).2, by
       grw [integral_finsetSum, norm_sum_le, congr(‖$(integral_smul ..)‖).le,
       norm_smul_le, norm_apply_le_l2_opNorm, hA (hx k)]; fun_prop⟩ <;> try fun_prop
-    simp [-sum_sum_type, T, ψ, Finset.smul_sum, smul_smul, sum_prod_type, mul_apply,
-      Finset.sum_mul, Finset.sum_smul]; congr! 5; field
+    simp [-sum_sum_type, T, ψ, Finset.smul_sum, smul_smul, sum_prod_type, Matrix.mul_apply,
+      Finset.sum_mul, Finset.sum_smul]
+    have hP0 : (P : ℂ) ≠ 0 := by exact_mod_cast (by linarith : (0 : ℝ) < P).ne'
+    refine Finset.sum_congr rfl fun a _ ↦ Finset.sum_congr rfl fun b _ ↦
+      Finset.sum_congr rfl fun c _ ↦ Finset.sum_congr rfl fun d _ ↦ ?_
+    refine congrArg₂ (fun (a : ℂ) (b : EuclideanSpace ℂ I) ↦ a • b) ?_ rfl; field
   · have ⟨χ, mχ, v⟩ := (@isUnimodularHaar_besselHaar₀ 𝔰).out
-    simp [← sq, Subgroup.smul_def] at hi v ⊢; grw [setLIntegral_le_lintegral {x | _}]
+    simp [← sq, Subgroup.smul_def] at hi v ⊢
     have m := mχ.indicator (s :=
       realFrameGram ⁻¹' Q) (measurableSet_ball.preimage (by fun_prop [frameGram]))
-    exact .trans (le_lintegral_of_gramSection (by fun_prop) fun _ ↦
+    exact .trans (le_lintegral_of_gramSection (f := fun γ ↦
+      Set.indicator (realFrameGram ⁻¹' Q) χ γ * ‖∫ y, T i γ y‖ₑ ^ 2) (by fun_prop) fun _ ↦
       .trans_eq (.trans (setLIntegral_mono' (by simp) fun x h ↦ by grw [bg (hx h),
-      lintegral_prod_le] <;> simp [𝔰.openCellConst_pos.le, indicator, mem_sup_left, mem_sup_right,
+      setLIntegral_le_lintegral _ _, lintegral_prod_le] <;> simp [𝔰.openCellConst_pos.le, indicator,
+      mem_sup_left, mem_sup_right,
       realFrameGram_gramSection, realFrameGram_mul_invariant, lintegral_mul_const', hx h, T,
       ← mul_assoc (gramSection _), *, (hW _).enorm_integral_besselS_mul, fun u : besselU0 ↦
       mem_inf.1 u.2]) (lintegral_mono_set (by tauto)))
@@ -128,7 +135,22 @@ lemma lintegral_gramSection_integral_le {𝔰 : Shape} {I} [Fintype I] {P c : �
       (by simp +contextual [T, (hW _).enorm_integral_besselS_mul]) (by grw [indicator_le_self ..,
       v ·]) (by simp_intro y i s j k ..; simpa [realFrameGram_eq_frameMatrix_mul y j,
       (o k.1).1] using (norm_apply_le_l2_opNorm ..).trans (norm_mul_le_of_le (bn i.1) (bi k.1))) (by
-      bound)).trans (by grw [hs .., i.length_map, hi, enorm_le_iff_norm_le.2 (hψ ..)] <;> simp [*]))
-  simp (disch := bound) [← sq, ← mul_assoc, pow_mul, ← ENNReal.ofReal_mul, ← mul_pow,
-    -ENNReal.ofReal_pow]; grw [le_of_mul_le_of_one_le hP, one_le_pow₀ h1 (n := 232)]
-  gcongr; field; grw [← h8]; grind; repeat bound
+      bound)).trans (by grw [hs .., i.length_map, hi, eNorm_le_iff_norm_le.2 (hψ ..)] <;> simp [*]))
+  simp [← sq, ← mul_assoc, pow_mul, -ENNReal.ofReal_pow]; grw [le_of_mul_le_of_one_le hP,
+    one_le_pow₀ h1 (n := 232)]
+  have hbase : ((2 * P ^ 8 * (P ^ 232 + ((P ^ 2) ^ 2 * P ^ 112) ^ 2)) ^ 2) * ((2 * P ^ 2) ^ 2) *
+      P ^ 4 ≤ P ^ 2000 := by
+    have h64 : (64 : ℝ) ≤ P ^ 2 := by nlinarith
+    have h2 : P ^ 490 ≤ P ^ 2000 := pow_le_pow_right₀ (by linarith) (by norm_num)
+    calc _ = 64 * P ^ 488 := by ring
+      _ ≤ P ^ 2 * P ^ 488 := mul_le_mul_of_nonneg_right h64 (by positivity)
+      _ = P ^ 490 := by ring
+      _ ≤ P ^ 2000 := h2
+  gcongr
+  · rw [← ENNReal.ofReal_mul ?_, ← ENNReal.ofReal_mul ?_]
+    · apply ENNReal.ofReal_le_ofReal
+      rw [← mul_pow, ← mul_pow]
+      exact pow_le_pow_left₀ (by positivity) hbase _
+    all_goals positivity
+  all_goals first | linarith | exact pow_pos (by linarith) _ |
+    exact inv_pos.2 (pow_pos (by linarith) _) | exact inv_le_one_of_one_le₀ (one_le_pow₀ (by linarith : (1 : ℝ) ≤ P))

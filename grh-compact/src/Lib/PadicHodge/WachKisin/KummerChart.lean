@@ -1,3 +1,4 @@
+import Mathlib.Data.Nat.PadicValNat
 import Lib.General.Groups.ResidualIrreducibility
 import Lib.PadicHodge.Crystalline.Jumps
 import Lib.PadicHodge.WachKisin.KummerChartExists
@@ -137,10 +138,12 @@ lemma exists_derivative_dvd_p_pow : ∃ P : (WittFq k.f)[X], k.E ∣ aeval k.z P
   choose x H using k.coord₀_coe _ ▸ k.exists_frobE_dvd_sub_of_dvd 0 _ (p ^ _) _ (by simpa)
   have t := u _ (p ^ _ • _) (by simpa [mul_sub] using (h x).mul_left _) ▸ u _ ⟨_, by
     simp [degreeLT]; grind⟩ (dvd_sub_comm.1 H)
-  simpa [by simpa [Padic.norm_eq_zpow_neg_valuation] using PadicComplex.norm_extends' p k.e, D,
+  have H' : padicValNat p k.e < multiplicity p k.e := by
+    simpa [by simpa [Padic.norm_eq_zpow_neg_valuation] using PadicComplex.norm_extends' p k.e, D,
     OC.dvd_iff_norm_le, norm_p_eq_inv, NeZero.one_le, inv_le_inv₀, pos, pow_le_pow_iff_right₀,
-    Fact.out] using
-    (theta.comp (algebraMap ..)).map_dvd ⟨_, congr($(t).1.coeff k.e.pred).trans (nsmul_eq_mul ..)⟩
+    Fact.out, Nat.padicValNat_def] using
+      (theta.comp (algebraMap ..)).map_dvd ⟨_, congr($(t).1.coeff k.e.pred).trans (nsmul_eq_mul ..)⟩
+  exact (lt_irrefl _) (by simpa only [Nat.padicValNat_def] using H')
 
 /-- `Γ'` is a group over `G_p`. -/
 @[simps] instance : OverGp Γ' p := ⟨toGp.comp _, ⟨Subgroup.isOpen_of_mem_nhds _

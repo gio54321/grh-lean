@@ -59,7 +59,7 @@ lemma TwistingData.finrank_excessCond_le_volume [CharP K T.p] (ha : a.1 + 1 = a'
   apply isBounded_inter_slab
   obtain ⟨_, _, p0, R, hR, h1⟩ := T.finite_residueField, Fact.mk T.prime, CharP.cast_eq_zero K _,
     ((parahoric W (↑)).subgroupOf (levi W (twoBlock k a'))).exists_isComplement_right 1
-  set Λ := @Inter.inter ..
+  set Λ : Set (Fin k × ZMod N → ℝ) := _ ∩ _
   obtain ⟨m1, _, _⟩ := NeZero.pos m, hR.finite_right.fintype, ((ZSpan.setFinite_inter _ ?B).subset
     (inf_le_inf_left _ (ZSpan.smul _ (NeZero.ne _)).le) : Λ.Finite).fintype
   field_simp
@@ -196,6 +196,7 @@ lemma TwistingData.index_mul_finrank_excessCond_le [CharP K T.p] (ha : a.1 + 1 =
   grw [← choose_symm_add, ← pow_le_choose, ← le_add_right, exp_bound' (n := 1)] <;> (try gcongr) <;>
     simp [field] at * <;> nlinarith
   -- the Levi subgroup and the Iwahori subgroup lie in `𝒫`
+  all_goals try solve | finiteness
   iterate 2 intro; simp [parahoric, parabolic, levi, BlockTriangular]; grind [twoBlock,
     not_isUnit_zero]
   -- the shift by `τ`

@@ -135,7 +135,7 @@ lemma floorZeroForm_on_congGroup : ∫⁻ x in F.congGroup, ‖∫ y in Z, phase
   rw [setLIntegral_congr_fun measurableSet_unitaryLevel fun x e ↦ by rw [setIntegral_congr_fun
                             Z.isOpen.measurableSet fun y a ↦
     phase_eq (one_mem _) (by simpa using unitaryLevel_one_le_normalizer (Z.2.2 a) e)]]
-  simp [Measure.real, ← ofReal_norm, groupMeasure_ne_top Z.2.2]
+  simp [Set.univ_inter, Measure.real, ← ofReal_norm, groupMeasure_ne_top Z.2.2]
 
 lemma isCut_besselVector : F.IsCut Z.besselVector :=
   ⟨⟨⟨by fun_prop [IntermediateGroup.besselVector], _, fun x ↦ by
@@ -175,7 +175,7 @@ pair (W_Z, W_Z), times the product of the floor volumes fl_l over l < ϱ, is at 
 lemma pairingNorm_mul_le_massRatio : F.pairingNorm Z.besselVector Z.besselVector * F.unipotentMass ≤
   Z.massRatio := by
   have β x y := congr(‖$(unipotentMass_mul_inner_besselVector Z x (x⁻¹ * y))‖ₑ).trans_le
-    ((enorm_integral_le_lintegral_enorm _).trans ((lintegral_indicator_one_le {u | u * x ∈
+    ((eNorm_integral_le_lintegral_eNorm _).trans ((lintegral_indicator_one_le {u | u * x ∈
     Z.1}).trans' (lintegral_mono_ae (by simp_all [apply_ite, ← ofReal_norm, norm_phase_le_one]))))
   simp [← ofReal_norm, mul_comm F.unipotentMass, -toReal_prod] at β
   grw [IntermediateGroup.massRatio, ENNReal.le_div_iff_mul_le (by simp) (by simp), groupMeasure,
@@ -185,8 +185,9 @@ lemma pairingNorm_mul_le_massRatio : F.pairingNorm Z.besselVector Z.besselVector
     (groupMeasure_ne_top unitaryLevel_le_unitaryLevel_one), lintegral_mono fun x ↦ ?_]
   refine if a : Z.besselVector x = 0 then by simp [a] else
     ((isCut_besselVector Z).exists_mul_mem_box a).elim fun u b ↦ ?_
-  erw [← measure_preimage_mul_right F.groupMeasure (u * x)⁻¹, groupMeasure, stackMeasure_zero_eq,
-    h.unfold_besselU h.integral_data.2.2]
+  erw [← measure_preimage_mul_right F.groupMeasure (u * x)⁻¹, groupMeasure, stackMeasure_zero_eq]
+  conv_rhs => erw [h.unfold_besselU (c := (u * x)⁻¹) (θ := descConv F.floorMeasure 0 (𝔰.ϱ + 2))
+    h.integral_data.2.2]
   grw [lintegral_mul_const_le, ← mul_assoc, ← lintegral_indicator_const_le,
     lintegral_mono fun y ↦ le_indicator_apply (fun _ ↦ ?_) fun n ↦ ?_]
   · grw [← mul_assoc, ← mul_pow, ← ofReal_norm, β, pow_le_of_le_one bot_le _ two_ne_zero]; rfl
@@ -297,7 +298,8 @@ lemma lintegral_shells_le (hj : j ≤ 𝔰.ϱ) (hr : t + 10 ^ 8 * 𝔰.n ^ 4 ≤
   let Γ' := h.gauge (star c * c) (mul_mem z hc)
   grw +useKAbstract [l, b, ← md_inv, Γ'.md_le 1 _ (by simp [Γ', z]), pow_le_pow_right₀
     (by simp) (by lia : m ≤ 50000 * 𝔰.n ^ 2), withDensity_apply', Γ.lintegral_positions_le Γ'
-    hk hk.1 hj H.2.1 (e := min (min σ 1) e ^ F.volumeExponent * Γ.Λ ^ (9999 * 𝔰.n)) (sq _).ge
+    hk hk.1 hj H.2.1 (S := {x ∈ F.positions | {ε | ∀ i, ε * D x i ∈ R} =
+      {y | c⁻¹.1 * y ∈ R}}) (e := min (min σ 1) e ^ F.volumeExponent * Γ.Λ ^ (9999 * 𝔰.n)) (sq _).ge
     (fun x k ↦ ⟨k.1, fun _ _ ↦ by simpa [Γ'] using! mul_mem z (k.2.ge (by simp) (some (_, _)))⟩)
     fun x hx ↦ ?_, min_assoc, pow_le_pow_right_of_le_one' (by simp) (by lia : 400 * 𝔰.n ^ 2 *
     (200000 * 𝔰.n ^ 2) + t ≤ F.volumeExponent), pow_add, pow_le_pow_left' inf_le_right t,
@@ -306,7 +308,7 @@ lemma lintegral_shells_le (hj : j ≤ 𝔰.ϱ) (hr : t + 10 ^ 8 * 𝔰.n ^ 4 ≤
   simp [Γ', data_mem]; rotate_left
   rw [min_def_lt']; split
   grw [he (by order) x hx.1, ← Γ.one_le_Lambda]; simp
-  grw [hf, Γ.formMajorant_sq_le (σ := min σ 1 ^ 2) hk hk.1 hj H.1 hx.1 V (by bound)
+  grw [hf, Γ.formMajorant_sq_le (σ := min σ 1 ^ 2) hk hk.1 hj H.1 hx.1 V (one_le_pow₀ (by norm_num))
     hk.isNear_of_ne_zero fun o _ z N N' ↦ ?_, Γ.two_le_and_pairs_le.1]
   rotate_left
   simp [sq] at o; by_contra! n
@@ -500,9 +502,15 @@ lemma eventually_sum_packets_le_energy (hi : IsOpen {x : A | IsUnit x}) (hc :
   rw [tsum_congr fun θ ↦ by rw [mul_comm, ← lintegral_indicator_const measurableSet_unitaryLevel,
     ← F.measureH_spec.2.1 _ (b θ), lintegral_mconv_dirac],
     ← lintegral_tsum (by fun_prop (disch := exact measurableSet_unitaryLevel))]
-  refine lintegral_le_of_ae_imp F.measureH_spec.1 fun k g' ↦ (_root_.tsum_subtype ..).ge.trans
+  let D (θ : i) : besselH := ⟨_, b θ⟩
+  let v θ p := correlation Z (ω p) (l θ) (n θ)
+  refine lintegral_le_of_ae_imp F.measureH_spec.1 fun k g' ↦
+    (_root_.tsum_subtype {θ | k * (D θ).1 ∈ F.congGroup} _).ge.trans
     ((tsum_congr fun ⟨θ, t⟩ ↦ ?_).trans_le (tsum_comp_le_tsum_of_injective (fun a b ↦
-    Subtype.ext ∘ hn _ _ (by simpa using mul_mem (inv_mem a.2) b.2)) _))
+    Subtype.ext ∘ hn _ _ (by
+      simpa [D] using mul_mem (inv_mem (show k * (D a.1).1 ∈ F.congGroup from a.2))
+        (show k * (D b.1).1 ∈ F.congGroup from b.2))) _))
+  dsimp only [v]
   simp_rw [← r _ m _ (hl θ).1, correlation, besselCorrelation]
   conv_lhs => simp +singlePass [← integral_mul_left_eq_self _ a]
   simp [weylElem_mul_left_comm, *, ← hH _ ⟨mul_mem g' (b θ), t⟩ (l θ * _)]
@@ -538,7 +546,7 @@ lemma floorForm_top_eq_integral ξ : let φ x := P.ψ (ξ * T.frameGram x.1 𝔰
     simp [weylRatio, ω, ↓← (frameGram_diag_mul (unitriGroup_inf_floorGroup_last.ge hh) _).1.trans
       (frameGram_diag_mul (unitriGroup_inf_floorGroup_last.ge (inv_mem hk))
       (σ * τ⁻¹)).2, *, ← (weylElem_mul_left_comm _).2, floorGroup_anti 𝔰.ϱ.le_succ _]⟩
-  have J : Integrable _ _ := ⟨E.1.aestronglyMeasurable, (lintegral_prod_symm _ E.1.enorm).trans_lt
+  have J : Integrable _ _ := ⟨E.1.aestronglyMeasurable, (lintegral_prod_symm _ E.1.eNorm).trans_lt
     ((setLIntegral_eq_of_support_subset fun y z ↦ by
     have ⟨l, h, n⟩ := exists_ne_zero_of_ae ae_stackMeasure_mem z
     use Γ.hasMatSize_of_ne_zero c u (inv_mem h) ?_ ?_, Γ.hasMatSize_of_ne_zero c v
@@ -572,8 +580,9 @@ lemma lintegral_energy_le_topKernel (o : IsOpen L) (hR : R.PosSemidef) {t} (ht :
   grw (transparency := default) [and_iff_right (integral_nonneg fun _ ↦ p), ← RCLike.re_to_complex,
     ← integral_re, ofReal_integral_eq_lintegral_ofReal (.re ?_) (.of_forall fun _ ↦ p.1),
     ← (measurePreserving_orbitPoint ..).2, lintegral_map_le, ← lintegral_indicator_le,
-    stackMeasure_top, lintegral_mconv_symm (.indicator ?_ (o.preimage_of_continuous
-    ?_).measurableSet)] <;> try fun_prop [frameGram, correlation, besselCorrelation]
+    stackMeasure_top] <;> try fun_prop [frameGram, correlation, besselCorrelation]
+  conv_rhs => erw [lintegral_mconv_symm (.indicator (by fun_prop [correlation, besselCorrelation])
+    (o.preimage_of_continuous (by fun_prop [frameGram])).measurableSet)]
   refine lintegral_le_of_ae_imp ae_floorMeasure_mem fun x a ↦ indicator_apply_le' (fun k ↦
     iInf₂_le_of_le x ⟨a, rfl⟩ (lintegral_le_of_ae_imp F.measureH_spec.1 fun y s ↦ ?_)) (by simp)
   rw [indicator_of_mem

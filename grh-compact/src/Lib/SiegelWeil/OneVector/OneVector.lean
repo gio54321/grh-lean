@@ -25,13 +25,14 @@ attribute [local simp] Set.indicator Splitting.symm map_add_eq_mul prod_pow conj
 e^{2πixz} (1 + 2πiz)^{−(k+1)} equals x^k e^{−x} / k!. -/
 lemma integral_fourierChar_mul_inv_pow {k} (hk : 1 ≤ k) {x} (hx : 0 ≤ x) : ∫ z,
     𝐞 (x * z) * ((1 + 2 * π * .I * z : ℂ) ^ (k + 1))⁻¹ = x ^ k * cexp (-x) / k ! := by
-  have hg : ?g = 𝓕 fun t ↦ toNNReal t ^ k * cexp (-t) / k ! := ?_
-  show ∫ z, _ * ?g z = _
+  let g (z : ℝ) : ℂ := ((1 + 2 * π * .I * z : ℂ) ^ (k + 1))⁻¹
+  have hg : g = 𝓕 fun t ↦ toNNReal t ^ k * cexp (-t) / k ! := ?_
+  show ∫ z, _ * g z = _
   simpa [fourierInv_eq, hx] using congr(𝓕⁻ $hg x).trans
-    (Integrable.fourierInv_fourier_eq (.of_integral_ne_zero (by simpa [fourier_eq] using congr($hg 0
+    (Integrable.fourierInv_fourier_eq (.of_integral_ne_zero (by simpa [fourier_eq, g] using congr($hg 0
     = 0))) (hg ▸ (integrable_inv_one_add_sq.comp_mul_left' two_pi_pos.ne').mono' (by fun_prop)
-    (by simp [norm_eq_sqrt_sq_add_sq]; grw [← hk] <;> simp [sq_nonneg, add_nonneg])) (by fun_prop))
-  ext; rw [← div_div_cancel_left', ← laplace_pow] <;> simp [fourier_eq', Complex.exp_add,
+    (by dsimp [g]; simp [norm_eq_sqrt_sq_add_sq]; grw [← hk] <;> simp [sq_nonneg, add_nonneg])) (by fun_prop))
+  ext; dsimp [g]; rw [← div_div_cancel_left', ← laplace_pow] <;> simp [fourier_eq', Complex.exp_add,
     ← integral_indicator, ← integral_div]; grind [ofReal_zero, zero_pow]
 
 /-- Siegel's formula. Let n = |κ| ≥ 3, K ⊂ K₀ open, Φ₀ ≥ 0 K-invariant Schwartz–Bruhat, α = ᾱ
@@ -49,8 +50,9 @@ lemma classSum_norm_eq {E κ : Type} [Field E] [CMType E] [WeilData E] [Fintype 
   ∏ v, π ^ card κ / (card κ - 1)! * (Φ v α).re ^ (card κ - 1) : ℝ) * ∫ z, F z := by
   intro F σ; let γ (x : κ → 𝔸 E) := cexp (-∑ v, ((star x ⬝ᵥ x).1 v).re); let D :=
     hyperbolicSplitting E Unit
-  have ⟨f, hf⟩ := (⟨by simp, Φ₀.2.comp (↑), _, b, by simpa using! subset_closure⟩ : IsSchwartzBruhat
-    .univ _).mem_of_cosets (.comap (.pi fun x ↦ γ (xᵀ ()) • .proj (x · () |>.2)) (LinearMap.pi
+  have ⟨f, hf⟩ := (⟨by simp, Φ₀.2.comp (fun a : NNReal ↦ (a : ℂ)), _, b, by
+    intro x hx; exact subset_closure (by simpa using hx)⟩ : IsSchwartzBruhat
+    .univ (fun x : κ → 𝔸f E ↦ (Φ₀ x : ℂ))).mem_of_cosets (.comap (.pi fun x ↦ γ (xᵀ ()) • .proj (x · () |>.2)) (LinearMap.pi
     (mixedValue (stdSpace ..) D · |>.1)).range) fun _ _ ↦ ⟨⊤, by simp, fun u z _ _ ↦ ?_⟩
   let R := maximalRealSubfield E
   let p (x : (_ → ℝ) × selfAdjoint _) : 𝔸 E := ((x.1 ·), x.2.1)
@@ -117,7 +119,7 @@ lemma classSum_norm_eq {E κ : Type} [Field E] [CMType E] [WeilData E] [Fintype 
       ← (mixedValue ..).integral_comp_comm io, N, γ, σ, by simpa [↓move_vecAtPoint] using
       ((stdSpace ..).move h).stdForm_vecAtPoint, ← map_sub]
     split_ifs with q
-    simp [↓q, v, Int.norm_eq_abs, ← ofReal_mul, ← cast_abs, abs_discr_eq_discr_sq, field, entrywise,
+    simp [↓q, Set.univ_inter, Measure.prod_prod, v, Int.norm_eq_abs, ← ofReal_mul, ← cast_abs, abs_discr_eq_discr_sq, field, entrywise,
       coeIdeal_absNorm, absNorm_differentIdeal R, ↓measureReal_def, discr_ne_zero]
     rfl
     contrapose q; refine sub_eq_zero.1 (isDualFamily_ratAdeles.6 _ fun t ↦ (right_eq_mul₀ q).1 ?_)

@@ -142,12 +142,20 @@ lemma exists_uniform_trace_sum_eq_jump {p} [ThePrime p] Γ [Group Γ] [𝒥 : Ov
   let F y := P.2 * (u y).map γ; suffices ∑ s, thetaBdR _ • F _ = D k₁ * F x by
     simpa [F, Finset.mul_sum, mul_assoc, P.1.trace_mul_comm, D, o, hJ w, Multiset.count_map,
       ← isUnit_iff, NeZero.ne, AddMonoidHom.map_trace] using! congr((P * $this).trace)
-  ext i c; simp [D, Matrix.sum_apply, -ite_mul, -mulVec_single, show ∀ y, F y i c = b i (u y *ᵥ
-    Pi.single c 1) by simp [pi_eq_sum_univ' (col _ c), F, ← eb, ↓mul_apply, mul_comm]]
-  refine (LinearMap.eqOn_span (f := dotProductBilin ℤ _ _ ∘ₗ .pi (.flip .id ∘ ε)) (g := .mulLeft
-    .. ∘ₗ .flip .id x) (Set.forall_mem_image.2 fun l e ↦ ?_) (hodgeTateMaps.mem_span_same_weight hβ
-    (hodgeTateMaps.pull (φ :=
-    algebraMap ..) ⟨applyVec u _, by simp⟩ (by simp [v]) ⟨_, hb i⟩).2 (β.mem_span _)) :)
+  ext i c
+  have hP : ∀ j, P.2 i j = b i (Pi.single j 1) := fun j => by simpa using (eb i j).symm
+  have hF : ∀ y, F y i c = b i (u y *ᵥ Pi.single c 1) := fun y => by
+    have hv : u y *ᵥ Pi.single c 1 = ∑ j, u y j c • Pi.single j 1 := by
+      ext j; simp [Pi.single_apply]
+    rw [hv, map_sum]
+    simp only [F, Matrix.mul_apply, Matrix.map_apply, map_smulₛₗ, smul_eq_mul, hP]
+    exact Finset.sum_congr rfl fun j _ => mul_comm _ _
+  simp [D, Matrix.sum_apply, -ite_mul, -mulVec_single, hF]
+  refine (LinearMap.eqOn_span (f := dotProductBilin ℤ (PadicAlgCl p) (fun j => thetaBdR (z j)) ∘ₗ
+    .pi (.flip .id ∘ ε)) (g := LinearMap.mulLeft (PadicAlgCl p) (if w = k₁ i then (1 : ℂ_[p]) else 0)
+    ∘ₗ .flip .id x) (Set.forall_mem_image.2 fun l e ↦ ?_) (hodgeTateMaps.mem_span_same_weight hβ
+    (hodgeTateMaps.pull (φ := algebraMap ..) ⟨applyVec u (Pi.single c 1), by simp⟩
+    (by simp [v, col_mul_eq_mulVec_col]) ⟨_, hb i⟩).2 (β.mem_span _)) : _)
   rw [← ε.sum_repr x, map_sum]
   simpa [-toRingHom_ofId, eβ, e.out, D, entrywise, smul_def, diagonal,
     apply_ite, ite_apply, mul_comm] using congr(thetaBdR ($((inv_smul_smul W _ : _ *ᵥ z = _)) l))

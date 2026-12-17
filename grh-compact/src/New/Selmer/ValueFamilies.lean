@@ -74,7 +74,9 @@ lemma Data.Pair.exists_isIntegralMeasure (p : D.Pair) (r : p.IsRamified) : ∃ F
     simp [Λ, ↓← mul_conj', ↓detPeriod_insert (c ▸ s ϑ) v, AutChar.frobValue, AutChar.spaceChar,
       IsChosen, *, ← ofReal_pow,
       prod_range, inv_eq_conj, places_modulus_eq_union, D.levelNorm_mem_and_notMem_of_mem_Q ϑ']
-    ring
+    have hq : (v.q : ℂ) ≠ 0 := by simp [FinPlace.q, Ideal.absNorm_eq_zero_iff, v.ne_bot]
+    rw [mul_inv_cancel_left₀ hq]
+    field_simp
   have := And.intro (p.lValueProd_eq 1 ϑ) (b 1)
   simp [ratio, lowerPoint, hz, twist_one_spec] at this ⊢
   norm_cast at *; grind

@@ -41,7 +41,9 @@ lemma mul_radicalCentre {g c} (h : H.ActsOnFrame g c) M : g * H.radicalCentre M 
   | _, ⟨a, rfl⟩ => by simpa using! H.radicalElt_mem_Gamma 0 ⟨-(j * 2 : E) • a, by aesop⟩
 
 @[fun_prop] lemma continuous_radicalCentre :
-  Continuous H.radicalCentre := by rw [AddChar.coe_mk]; fun_prop
+  Continuous H.radicalCentre := by
+  change Continuous (fun M ↦ H.radicalElt 0 (-toAdele (j * 2 : E) • M))
+  fun_prop
 
 /-- The Fourier coefficient at T of a function D at g: the mean of ψ(tr TM)·D(z(M)g) over adelic
 matrices M modulo rational ones, z = `Space.Splitting.radicalCentre`. -/
@@ -51,7 +53,7 @@ def centreCoeff (T : Matrix ..) (D : _ → ℂ) g := quotMean (ratMatrices ..) f
 omit [WeilData E] in
 lemma iwasawa_of_witt {wt : p → ℕ} {S} [CommRing S] [StarRing S] {A : Matrix n n S} {P : Set _} {C :
   Set (U A)} (f : _ →+* S) u (hP : ∀ {X : Matrix n p S}, HasLeftInv X → ∃ b ∈ parabolic (R := S) wt,
-  P (X * b.1)) (hW : ∀ {X Y}, P X → P Y → Xᴴ * A * X = 0 → Yᴴ * A * Y = 0 → ∃ κ ∈ C, κ.1.1 * X =
+  X * b.1 ∈ P) (hW : ∀ {X Y}, X ∈ P → Y ∈ P → Xᴴ * A * X = 0 → Yᴴ * A * Y = 0 → ∃ κ ∈ C, κ.1.1 * X =
   Y) (hA : H.lCoord.map f = (H.kAdelic.map f)ᴴ * A := by simp [← ext_iff, lCoord, stdForm,
   signMatrix]) : ∃ κ ∈ C, ∃ b ∈ parabolic wt, (u * κ).1.1 * H.kAdelic.map f =
   H.kAdelic.map f * b.1 := by choose b _ p using (fun g : U A ↦ @hP (g⁻¹.1.1 * H.kAdelic.map f)
@@ -64,7 +66,7 @@ triangular for the ordering wt, with gκk = kb for the isotropic frame k, and g�
 element times the Levi element of (b, u) for some u. -/
 lemma iwasawa g (wt : p → ℕ := 0) : ∃ κ ∈ maxCompact E s, ∃ b, b.1.BlockTriangular wt ∧
     H.ActsOnFrame (g * κ) b.1 ∧ ∃ c z u, g * κ = H.radicalElt c z * H.levi (b, u) := by
-  choose a _ b _ _ using fun w ↦ H.iwasawa_of_witt (evalInf w) (g.1 w) (exists_orthonormal_mul wt)
+  choose a _ b _ _ using fun w ↦ H.iwasawa_of_witt (P := {X : Matrix n p ℂ | Xᴴ * X = 1}) (evalInf w) (g.1 w) (exists_orthonormal_mul wt)
     fun {A B} (_ : Aᴴ * A = 1) _ _
     _ ↦ let F (x : Matrix n p ℂ) := x.fromCols (signMatrix s * x); by refine ((witt ⟨.I, ?_⟩ ?_
       IsHermInvolution.isUnit ⟨(F A)ᴴ, ?_⟩ ⟨(F B)ᴴ, ?_⟩ ?_).elim fun (g : USign s) (e : _ * F A =
@@ -72,7 +74,7 @@ lemma iwasawa g (wt : p → ℕ := 0) : ∃ κ ∈ maxCompact E s, ∃ b, b.1.Bl
       ⟨κ, κ.2, mul_right_injective_of_inv _ _ ((p.add .one).isUnit.unit * κ⁻¹).4 ?_⟩) <;> simp_all
              [F, fromCols_ext_iff, ← (signMatrix s).mul_assoc (signMatrix s), @eq_comm _ _ B,
       ← maxCompactU.coe_inv, add_comm]
-  refine (H.iwasawa_of_witt (.snd ..) g.2 (isValuationPair_Ohat.exists_isPrimitiveMatrix_mul · wt)
+  refine (H.iwasawa_of_witt (P := {X : Matrix n p (𝔸f E) | IsPrimitiveMatrix (Ô E) X}) (.snd ..) g.2 (isValuationPair_Ohat.exists_isPrimitiveMatrix_mul · wt)
     (fun _ _ ↦ witt_Ô · ·
     (by aesop))).elim fun c ⟨_, d, _, _⟩ ↦ ⟨(a, c), by tauto, mkAdelicGL (b, d), by aesop_cat, ?e,
     (H.exists_eq_radicalElt_mul_levi ?e).imp (by simp [↓Units.val_inj]; tauto)⟩

@@ -119,21 +119,27 @@ lemma Data.IsGoodDatum.mem_raises {x} (h : x ∈ Ψ.support) j {g} (hc : ∀ l, 
   intro w; by_cases w ∈ Λ <;> by_cases star w ∈ Λ <;> simp_all [apply_ite, hΛ.1,
     ← map_inv, atPlace_star (star_star w), atPlace_atSplits _ _ ⟨_, _⟩,
     mem_supportedOn.1 (atSplits_mem_supportedOn _ _)]
-  intro _ hf _ _; obtain ⟨_, _, u, v, H⟩ := P.thetaProducts_normal_form _ hΛ.4.2
+  intro _ hf i' i1; obtain ⟨_, _, u, v, H⟩ := P.thetaProducts_normal_form _ hΛ.4.2
   grw [show ‖ιₚ (schurJet _ _ _ _)‖ ≤ p ^ (_ - D.jetExponent p j _) from norm_jetSeries_le hf _
     (.proj _ ∘ₗ .proj _ ∘ₗ schurJet _) (r := p ^ (_ : ℝ)) fun Θ h ↦ by
     erw [map_schurJet (isLiftWeight_kappa ..)]; simp_rw [jetExponent,
-      ← card_X]; exact norm_schurJet_le (ev := evenPlaces Λ) (isLiftWeight_kappa ..).1 u v
-      ((fun w h b ↦ ite (w ∈ Λ ∧ h = 1 ∧ b ∉ J w ∨ ⟨star w, b⟩ ∈ Λ.sigma J) 1 0) ∘ inducedPlace) (by
-      grind [IsMarked, IsServed, chiK_cases, inducedPlace_neg_pow_mul_of_odd, star_star]) ((H _ (by
-      simpa [P.norm_iota_periodFactor_eq_one _ (hΛ.4.2 ∘ P.chiK_eq_one_of_dvd Fact.out)] using
-        norm_star_piG_le_one) _ h).1 _), ← zero_add (Λ.sum _),
+      ← card_X]
+    have this := norm_schurJet_le (ev := evenPlaces Λ) (isLiftWeight_kappa ..).1 u v
+        ((fun w h b ↦ ite (w ∈ Λ ∧ h = 1 ∧ b ∉ J w ∨ ⟨star w, b⟩ ∈ Λ.sigma J) 1 0) ∘ inducedPlace) (by
+          grind [IsMarked, IsServed, chiK_cases, inducedPlace_neg_pow_mul_of_odd, star_star])
+        (i' := i') (i := i1) ((H _ (by
+        simpa [P.norm_iota_periodFactor_eq_one _ (hΛ.4.2 ∘ P.chiK_eq_one_of_dvd Fact.out)] using
+          norm_star_piG_le_one) _ h).1 _)
+    refine this.trans_eq ?_
+    rw [NNReal.coe_rpow, NNReal.coe_natCast], ← zero_add (Λ.sum _),
     hΛ.sum_inducedPlace_sub_star_eq_zero (j + 1) fun c w ↦ #(J w) * ((D.n j / 2 : ℤ) - c)]
   simp (disch := positivity) only [norm_zpow, norm_p_eq_inv, inv_zpow', ← rpow_sum_of_pos, add_sub,
     markExponent, ← rpow_intCast, lastEntry, sum_filter, ← rpow_mul, placeOfEmb_comp_star,
     ← rpow_add, push_cast, ← inducedPlace.eq_1, liftLoss, lowColumns, mul_sum, card_filter,
     ← sum_ite_mem_eq D.tops, ← sum_add_distrib, Λ.sum_comm]
   clear hf H; gcongr _ ^ (∑ τ, ?_ - _)
+  have hJ' : ∀ l (h : l ∈ Λ), #(univ ∩ J l) = i ⟨l, h⟩ := fun l h ↦
+    (congrArg card (by ext; simp)).trans (hJ l h)
   by_cases inducedPlace τ ∈ Λ <;> by_cases star (inducedPlace τ) ∈ Λ <;> simp_all [hΛ.1,
     add_assoc]; norm_cast
   rw [show ite .. = ∑ h ∈ range (D.n (j + 1)), ite (h = 1) (D.κ τ h) 0 by simp [κ, n]; grind]
@@ -220,10 +226,43 @@ lemma Data.weylNormSq_Bmu_le (H : IsGoodDatum 1 Ψ) {σ : ℂ ≃+* ℂ} {φ B} 
       (D.nat_le_of_hasLogBound : D.b₁ + D.b₂ + D.h₂ + D.h₂ ^ 2 ≤ D.a)], (?_ : _ - _ ≤ ↑D.m)]
     simp [← mul_sum, ↓apply_ite D.jetSize, jetSize, sum_ite, filter_ne', ← Nat.Ico_zero_eq_range]
     grw [(?_ : _ * _ + _ ≤ D.b), (?_ : D.k + _ ≤ √D.b)]
-    repeat use D.le_of_hasLogBound]
+    · exact D.le_of_hasLogBound
+    · exact D.le_of_hasLogBound (e := by
+        clear_aux_decl; clear * - D
+        have h6 := D.scale_pos.1; have h7 := D.scale_pos.2.1; have h8 := D.scale_pos.2.2
+        have hXB : D.logX ≤ D.logB := by
+          linarith [D.scale_linear.2.2.1, D.scale_linear.2.2.2.1]
+        have hL : 0 ≤ Real.log D.logB := by linarith [D.scale_linear.1, (Data.c_ge (P := P)).1]
+        have hN : (0 : ℝ) ≤ P.N₀ := Nat.cast_nonneg _
+        simp only [ite_true, Bool.false_eq_true, ite_false]
+        push_cast
+        simp (disch := grind) only [max_eq_left, max_eq_right]
+        have h1 := D.scale_linear.1; have h2 := D.scale_linear.2.1; have h3 := D.scale_linear.2.2.1
+        have h4 := D.scale_linear.2.2.2.1; have h5 := D.scale_linear.2.2.2.2
+        have h9 := (Data.c_ge (P := P)).1; have h10 := (Data.c_ge (P := P)).2.1
+        simp only [max_def]
+        split_ifs <;> linarith)
+    · exact D.le_of_hasLogBound]
   simp [heightPerRow, dirCost, jetSize, (D.le_of_hasLogBound : D.nominalWeight _ ≤ D.a), gain,
     forcedPart, κ, apply_ite, ← mul_sum, sum_mul, add_mul, mul_assoc, (filter ..).sum_comm,
-    D.primeSum_eq_sum_localAsk .refl, -tsub_le_iff_right]; ring; use D.le_of_hasLogBound)
+    D.primeSum_eq_sum_localAsk .refl, -tsub_le_iff_right]; simp only [univ_inter]
+  ring_nf
+  exact D.le_of_hasLogBound (e := by
+    clear_aux_decl; clear * - D
+    have h6 := D.scale_pos.1; have h7 := D.scale_pos.2.1; have h8 := D.scale_pos.2.2
+    have hXB : D.logX ≤ D.logB := by
+      linarith [D.scale_linear.2.2.1, D.scale_linear.2.2.2.1]
+    have hL : 0 ≤ Real.log D.logB := by linarith [D.scale_linear.1, (Data.c_ge (P := P)).1]
+    have hN : (0 : ℝ) ≤ P.N₀ := Nat.cast_nonneg _
+    simp only [ite_true, Bool.false_eq_true, ite_false]
+    push_cast
+    simp (disch := grind) only [max_eq_left, max_eq_right]
+    have h1 := D.scale_linear.1; have h2 := D.scale_linear.2.1; have h3 := D.scale_linear.2.2.1
+    have h4 := D.scale_linear.2.2.2.1; have h5 := D.scale_linear.2.2.2.2
+    have h9 := (Data.c_ge (P := P)).1; have h10 := (Data.c_ge (P := P)).2.1
+    simp only [← max_add_add_right]
+    repeat' refine max_lt ?_ ?_
+    all_goals first | linarith | (simp only [max_def]; split_ifs <;> linarith)))
 
 seal Space.weightRep Space.embFin
 
@@ -265,7 +304,7 @@ lemma Data.IsGoodDatum.gaugeLe_collisionSum (h : D.IsSmallNonsplit p) :
   GaugeLe 1 (p ^ (D.m * D.collisionSum p ∅ + D.loss p - D.gain p)) (Bμ ϑ Ψ v) := fun g ↦ .trans
   (by simpa [liftLoss] using H.gaugeLe_markOperator_pow hQ (Λ := ∅) (by grind [IsMarked]) hv g) (by
   grw [← le_jetExponent (by aesop) h, ← le_loss] <;> simp [hp.1.one_lt, hp.1.one_le, field,
-    evenPlaces, m_eq_two_mul_varrho_add_two])
+    evenPlaces, m_eq_two_mul_varrho_add_two, inter_empty])
 
 /-- Let Ψ be good for ϑ, p < x₁ non-split and prime to the primes of ϑ. For a column v integral
 at ιₚ, B_μ(p^{j_p} v) has valuation at least gain(p) − loss(p), with j_p = `Data.jetCeil`. -/

@@ -78,5 +78,6 @@ lemma hecke_eq_frob_on_parahoricEigenspace χ (o : χ u.1 ≠ (0 : ℂ)) (hζ : 
         simpa [SemiconjBy, mul_sub] using (K ((X - 1) * (X - C (ιℓ (χ u))))
           (by simp [*, apply_ite]) :) :
         SemiconjBy T _ (ιℓ (χ u) • 1)).pow_right b)) _).symm :)) r c)) 0
-  simp [U, mul_assoc, h.apply_compactMean, compactMean_eq_self y m.1 ▸ h d y,
+  have qw : (w.q : ℂ) ≠ 0 := by exact_mod_cast (lt_trans Nat.zero_lt_one w.one_lt_q).ne'
+  simp [qw, U, mul_assoc, h.apply_compactMean, compactMean_eq_self y m.1 ▸ h d y,
     coe_normAbsChar_locField, norm_locField_eq_q_zpow, field, *] at l0

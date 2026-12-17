@@ -28,6 +28,30 @@ the alternant `Orbital.alternant` of some μ in a + `HCParam.rootCone` l. -/
 def Orbital.IsConeSeriesMultiple a (D P : ℂ[_]) := ∃ t : _ → ℂ, (∀ γ, P.1 γ = D.1.sum fun β c ↦
   c * t (-β + γ)) ∧ t a = 1 ∧ ∀ γ, t γ ≠ 0 → ∃ μ, (alternant ε μ).1 γ ≠ 0 ∧ μ - a ∈ l.rootCone
 
+/-- A principal minor of `X * diagonal f * Y` vanishes-off-`p` factorises when `f` vanishes off `p`. -/
+lemma formalDegree_pm_mul_diagonal_mul (X Y : Matrix n n ℂ) {p : n → Prop} [DecidablePred p]
+  (f : n → ℂ) (hf : ∀ j, ¬p j → f j = 0) : principalMinor (X * diagonal f * Y) p =
+  principalMinor X p * principalMinor (diagonal f) p * principalMinor Y p := by
+  rw [principalMinor_mul (x := X * diagonal f) (b := Y) (fun i j k _ hj _ ↦
+    Or.inl (by simp [Matrix.mul_diagonal, hf j hj])), principalMinor_mul (x := X)
+    (b := diagonal f) (fun i j k _ hj _ ↦ Or.inr (by simp [diagonal_apply, hf j hj]))]
+
+lemma formalDegree_pm_diagonal (f : n → ℂ) (p : n → Prop) [DecidablePred p] :
+  principalMinor (diagonal f) p = ∏ y ∈ univ.filter p, f y := by
+  have h1 : (1 - diagonal (fun y ↦ if p y then (1 : ℂ) else 0) * (1 - diagonal f)) =
+      diagonal (fun y ↦ if p y then f y else 1) := by
+    ext i j
+    by_cases hij : i = j
+    · subst hij; by_cases hp : p i <;> simp [hp]
+    · simp [hij]
+  rw [principalMinor_eq_det, h1, det_diagonal, Finset.prod_filter]
+
+lemma formalDegree_pm_conj_diagonal (u : Matrix n n ℂ) {p : n → Prop} [DecidablePred p]
+  (f : n → ℂ) (hf : ∀ j, ¬p j → f j = 0) (hinv : principalMinor u⁻¹ p =
+  starRingEnd ℂ (principalMinor u p)) : principalMinor (u⁻¹ * diagonal f * u) p =
+  starRingEnd ℂ (principalMinor u p) * principalMinor (diagonal f) p * principalMinor u p := by
+  rw [formalDegree_pm_mul_diagonal_mul _ _ f hf, hinv]
+
 /-- Let λ have gap 500n³+10n⁵, Θ(x) = deg_λ∫ψ_λ(g⁻¹xg)dg on the torus, V_c = ∏(x_a−x_b) over
 positive compact roots, D the (4n²+1)-th power of that over negative noncompact roots. Then
 V_cDΘ is a W_K-antisymmetric Laurent polynomial with coefficients D convolved with t, t(Λ+δ)
@@ -98,10 +122,22 @@ lemma Orbital.exists_laurent_orbital_integral [Nonempty n] (hg :
       (‖u.1.1‖ / 2) ^ 2 * ‖_‖), norm_principalMinor_le_pow, Fintype.card_subtype, p {i | ε i ≠ 1}]
     · simp [div_pow, field, oppositePairs, u, norm_mem_unitary_mul, Unitary.mem_iff, star,
         ← maxCompactU.coe_inv, conjTranspose_nonsing_inv]; ring; rfl
-    · grw [sq_le_norm_det_blockDiagPart]; erw [norm_det_blockDiagPart 1, principalMinor_mul,
-        principalMinor_mul, U.principalMinor_coe_inv] <;> simp [principalMinor_eq_det,
-        oppositePairs, prod_product, ← diagonal_one, sub_ite, diagonal_apply,
-        prod_eq_zero_iff] <;> clear * - <;> grind
+    · refine (mul_le_mul_of_nonneg_right (sq_le_norm_det_blockDiagPart u) (norm_nonneg _)).trans ?_
+      have hφ : ∀ F : n → ℂ, φ F = (↑↑u : Matrix n n ℂ)⁻¹ * diagonal F * ↑↑u := fun F ↦ by
+        simp [φ, ConjAct.units_smul_def]
+      have hF : ∀ j, ¬ε j = 1 → (∏ i with ε i ≠ 1, ((fun x ↦ (v k x : ℂ)) - (v k i : ℂ) • 1)) j
+        = 0 := fun j hj ↦ by
+        rw [Finset.prod_apply]; exact Finset.prod_eq_zero (i := j) (by simpa using hj) (by simp)
+      have hinv : principalMinor (↑↑u : Matrix n n ℂ)⁻¹ (fun x ↦ ε x = 1) =
+        starRingEnd ℂ (principalMinor (↑↑u : Matrix n n ℂ) (fun x ↦ ε x = 1)) := by
+        simpa using U.principalMinor_coe_inv (p := fun x ↦ ε x = 1) u
+      have hP : ∏ p ∈ oppositePairs ε, ((v k p.1 : ℂ) - (v k p.2 : ℂ)) =
+        ∏ y ∈ univ.filter (fun x ↦ ε x = 1), (∏ i with ε i ≠ 1,
+          ((fun x ↦ (v k x : ℂ)) - (v k i : ℂ) • 1)) y := by
+        simp [oppositePairs, prod_product, Finset.prod_apply]
+      rw [norm_det_blockDiagPart 1, hφ, formalDegree_pm_conj_diagonal _ _ hF hinv,
+        formalDegree_pm_diagonal, norm_mul, norm_mul, Complex.norm_conj, hP]
+      exact le_of_eq (by ring)
     grw [card_le_univ]; simp [N, field]; nlinarith [one_le_cast_card n])
   let h := l.formalDegree • ∫ g, d * ψ g
   have hh y x : h (c y x) = h (c 1 x) := by
@@ -125,8 +161,9 @@ lemma Orbital.exists_laurent_orbital_integral [Nonempty n] (hg :
     A.isClosed_ker).2 fun r q ↦ (denseRange_torusEval.exists_dist_lt (h.comp (c 1)) q).elim fun p
     o ↦ ⟨Φ (Vc * (card W : ℝ)⁻¹ • p), by clear * - k z hν; simp_all [Φ, X, e], (dist_lt_iff q).2 (by
     erw [← bv ·, av, hh, dist_comm]; simp_rw [map_sum, ← torusEval_comp_perm,
-      AlgHom.map_smul_of_tower]; exact (convex_ball ..).sum_mem (by simp) (by simp) fun w _ ↦
-      apply_comp_perm_of_conj_invariant _ w.2 hh ▸ mem_ball'.2 ((dist_lt_iff q).1 o _))⟩)
+      AlgHom.map_smul_of_tower]; exact mem_ball.1 ((convex_ball _ _).sum_mem (fun _ _ ↦ by positivity)
+      (by simp [Fintype.card_ne_zero]) fun (w : W) _ ↦ apply_comp_perm_of_conj_invariant _ w.2 hh ▸
+      mem_ball'.2 ((dist_lt_iff q).1 o _)))⟩)
     (by simp [k]))))
   refine ⟨a.lift _ ℂ _ (alternant ε <| ·.1 + δ), by simp +contextual [IsWeylAntisymm,
     isWeylAntisymm_alternant _, mul_left_comm (a _)], fun x ↦ ?_, t, by simp [↓← ha,
@@ -168,9 +205,10 @@ lemma Orbital.orbital_eq_char_sub_offOrbitIntegral (hg : l.HasGap h) : ∃ σ, �
     show IsBorelMatrix (-l) bᴴ by simp_all [IsBorelMatrix, BlockTriangular], ↓← conj_mul']) ?_
   rw [← ((maxCompactU 1).subtype.measurePreserving (by fun_prop) (μ := haarK 1) (fun _ ↦ by
     simp [mem_maxCompactU]) (by simp)).hasLaw.integral_comp (integrable_of_compactSpace ?_).1] at O
-  erw [← integral_const_mul, ContinuousMap.coe_mk, congrArg (integral _) (funext fun y :
-    @maxCompactU n _ 1 ↦ (?_ : _ = l.compactForm.flenstedJensen (y⁻¹ * (signMatrix ε)⁻¹ * y)
-    (y⁻¹ * A * y))), integral_div, integral_integral
+  rw [← integral_const_mul]
+  erw [ContinuousMap.coe_mk, congrArg (integral _) (funext fun y : @maxCompactU n _ 1 ↦
+    (?_ : _ = l.compactForm.flenstedJensen (y⁻¹ * (signMatrix ε)⁻¹ * y) (y⁻¹ * A * y))),
+    integral_div (μ := haarK 1), integral_integral
     (integrable_of_compactSpace ?_), ← (((measurePreserving_mul_prod_inv ..).comp
     Measure.measurePreserving_swap).fubini (integrable_of_compactSpace ?_)).2]
   any_goals fun_prop (disch := simp (disch := simp [*]) [maxCompactU.coe_inv])
@@ -255,6 +293,42 @@ lemma Orbital.dotProduct_add_gain_le_comp_perm {n} [Fintype n] (o b : n → ℤ)
     Antivary.sum_mul_le_sum_mul_comp_perm fun x y z ↦ by grind [ho y x z, Pi.add_apply]
   simp_all; grind
 
+/-- Weyl-group reindexing: the sum over `x1` and the stabilizer `i` of `ε` of signed products
+equals the `#W`-multiple of the signed alternant sum. -/
+lemma formalDegree_weyl_sum {n : Type} [Fintype n] [DecidableEq n] (ε : n → ℤˣ) (κ : n → ℤ)
+    (x : n → Circle) :
+    ∑ x1 : Perm n, ∑ i ∈ univ.filter (fun i : Perm n ↦ ε ∘ i = ε), ((Perm.sign x1 : ℤ) : ℂ) *
+      (((Perm.sign i : ℤ) : ℂ) * ∏ x2, ((x (x1 x2) : Circle) : ℂ) ^ κ (i x2)) =
+    ∑ x1 : Perm n, ((Perm.sign x1 : ℤ) : ℂ) * ((#(univ.filter fun a : Perm n ↦ ε ∘ a = ε) : ℂ) *
+      ∏ x2, ((x x2 : Circle) : ℂ) ^ κ (x1 x2)) := by
+  set W := univ.filter fun a : Perm n ↦ ε ∘ a = ε with hW
+  let Q : Perm n → ℂ := fun w ↦ ∏ z, ((x (w z) : Circle) : ℂ) ^ κ z
+  have hL : ∀ i : Perm n, ∑ x1 : Perm n, ((Perm.sign x1 : ℤ) : ℂ) * (((Perm.sign i : ℤ) : ℂ) *
+      ∏ x2, ((x (x1 x2) : Circle) : ℂ) ^ κ (i x2)) = ∑ w : Perm n, ((Perm.sign w : ℤ) : ℂ) * Q w := by
+    intro i
+    refine Fintype.sum_equiv (Equiv.mulRight i⁻¹) _ _ fun x1 ↦ ?_
+    have hp : ∏ x2, ((x (x1 x2) : Circle) : ℂ) ^ κ (i x2) = Q (x1 * i⁻¹) := by
+      simp only [Q]
+      rw [← Equiv.prod_comp i (fun z ↦ ((x ((x1 * i⁻¹) z) : Circle) : ℂ) ^ κ z)]
+      simp
+    simp only [Equiv.coe_mulRight, hp, Perm.sign_mul, Perm.sign_inv, Units.val_mul, Int.cast_mul]
+    ring
+  have hR : ∀ x1 : Perm n, ∏ x2, ((x x2 : Circle) : ℂ) ^ κ (x1 x2) = Q x1⁻¹ := by
+    intro x1
+    simp only [Q]
+    rw [← Equiv.prod_comp x1 (fun z ↦ ((x (x1⁻¹ z) : Circle) : ℂ) ^ κ z)]
+    simp
+  have hRhs : ∀ x1 : Perm n, ((Perm.sign x1 : ℤ) : ℂ) * ((#W : ℂ) *
+      ∏ x2, ((x x2 : Circle) : ℂ) ^ κ (x1 x2)) = (#W : ℂ) * (((Perm.sign x1⁻¹ : ℤ) : ℂ) * Q x1⁻¹) := by
+    intro x1
+    rw [hR, Perm.sign_inv]; ring
+  have hS : ∑ x1 : Perm n, ((Perm.sign x1⁻¹ : ℤ) : ℂ) * Q x1⁻¹ =
+      ∑ w : Perm n, ((Perm.sign w : ℤ) : ℂ) * Q w :=
+    Fintype.sum_equiv (Equiv.inv (Perm n)) _ _ fun _ ↦ rfl
+  rw [Finset.sum_comm]
+  simp only [hL, Finset.sum_const, nsmul_eq_mul]
+  simp only [hRhs, ← Finset.mul_sum, hS]
+
 /-- Harish-Chandra: for λ of gap 500n³+10n⁵ and signature (p,q), deg_λ =
 ∏_{λ_j<λ_i}(λ_i−λ_j)/∏_{i<n} i!; for x in the torus with distinct entries, (−1)^{pq}
 Σ_{σ∈S_n} ∫_G e_λ(g⁻¹(x∘σ)g) dg = p!q!·conj χ(x), χ the character of U(n) of highest weight
@@ -270,9 +344,11 @@ lemma Orbital.harish_chandra_degree_and_orbital {n : Type} [Fintype n] {ε} {l :
   let o := (-l).compactForm.lowerCount Eq; let κ := paramAddRho l + o
   have hκ a : l a + Fintype.card n - 1 = 2 * κ a := by
     simp [κ, o, lowerCount]; grind [two_mul_paramAddRho, twoRho, card_lt_add_card_gt_add_one g.1 a]
+  have hc (S T : Finset n) : #(T \ S) + #(S ∩ T) = #T := by
+    rw [inter_comm S T]; exact card_sdiff_add_card_inter T S
   have k s : (toHCParam s l).lowestKType + (toHCParam s l).lowerCount Eq =
     κ - (-toHCParam s l).lowerCount Ne := by simp [κ, o, lowestKType, twoRho, lowerCount,
-    filter_and, filter_not, sdiff_inter_right_comm, funext_iff]; grind
+    filter_and, filter_not, sdiff_inter_right_comm, funext_iff, univ_inter]; grind
   have vt : l.rootProd Eq * l.rootProd Ne =
     l.compactForm.rootProd Eq := by simp [rootProd, prod_filter, ← prod_mul_distrib]; grind
   obtain ⟨W, G, ⟨P, aP, eP, ht⟩, σ, s1, lk⟩ := by simpa [↓k, lowerCount, Pi.sub_def] using
@@ -282,7 +358,18 @@ lemma Orbital.harish_chandra_degree_and_orbital {n : Type} [Fintype n] {ε} {l :
   set D := (-l).rootProd Ne; let δ := (-l).lowerCount Ne; let s : ℂ := (-1) ^ #(oppositePairs ε)
   have e : D = s • l.rootProd Ne := eq_of_torusEval_eq fun x ↦ by
     simp [D, s, torusEval_rootProd_noncompact, g.1, g.neg.1, ← mul_assoc,
-      ← prod_neg]; left; congr! 1; grind [HasGap, oppositePairs]
+      ← prod_neg]; left; congr! 1; rename_i p hp
+    obtain ⟨i, j⟩ := p
+    simp only [oppositePairs, mem_product, mem_filter, mem_univ, true_and] at hp
+    have hne : ¬ε i = ε j := fun h' ↦ hp.2 (h' ▸ hp.1)
+    have hd := G i j hne
+    have hh : 0 < h := by
+      have := pow_pos (Fintype.card_pos (α := n)) 3
+      simp only [h]; omega
+    rcases lt_trichotomy (l i) (l j) with h1 | h1 | h1
+    · simp [h1, not_lt.2 h1.le]
+    · rw [h1, sub_self, abs_zero] at hd; omega
+    · simp [h1, not_lt.2 h1.le]
   let c := l.formalDegree * l.compactForm.lowestKType.kTypeNormSq * s / σ; let E ε :=
     D ^ N * alternant ε κ; let b := κ + N • δ
   have nn r [DecidableRel r] x γ (c : (l.compactForm.rootProd r * D ^ N).1 γ ≠ 0) :
@@ -326,9 +413,8 @@ lemma Orbital.harish_chandra_degree_and_orbital {n : Type} [Fintype n] {ε} {l :
       s, weyl_denominator g.signs_one.1 ▸ (torusEval_comp_eq_mul_iff
       _).2 (isWeylAntisymm_alternant _ rfl)] at a
     simp [dsKernel, integral_conj, mul_sum, ← mul_assoc, *, mul_left_comm _ (#_ : ℂ)]
-    simp [alternant, torusEval, mul_sum, ← sum_filter, mul_left_comm, sum_comm,
-      ← by simpa [det_apply', mul_sum] using (fun w ↦
-      (det_transpose _).trans (det_permute' w⁻¹ (Matrix.of fun a b ↦ (x a).1 ^ κ (w b))))]
+    simp [alternant, torusEval, mul_sum, ← sum_filter, mul_left_comm]
+    exact formalDegree_weyl_sum ε κ x
   ext γ; by_contra z; have ⟨w, hw, u⟩ := by_cases (fun _ ↦ q2 γ <| by simp_all) (p2 γ)
   have y : (E 1).1 (γ ∘ w) = w.sign * (E ε).1 γ := .trans ?_ ((torusEval_comp_eq_mul_iff w).1
     (by simp [E, *, torusEval_rootProd_noncompact_comp g.1, (torusEval_comp_eq_mul_iff w).2,

@@ -19,11 +19,13 @@ with `q` elements, then `i` is a power of `q`: the fixed points of
 
 lemma mem_powers_card_of_isLinearMap_pow F {i} [Field F] [Finite F] [Algebra F k]
     (h : IsLinearMap F (· ^ i : k → k)) : i ∈ Submonoid.powers (.card F) :=
-  have s := galois_poly_separable _ (Fintype.card F * i) (ringChar.dvd (by simp))
-  have e := ((card_rootSet_eq_natDegree s (splits _)).trans (X_pow_card_sub_X_natDegree_eq F
+  have hc : ((Fintype.card F : ℕ) : k) = 0 := by rw [← map_natCast (algebraMap F k)]; simp
+  have s : (X ^ (Fintype.card F * i) - X : k[X]).Separable :=
+    galois_poly_separable _ (Fintype.card F * i) (ringChar.dvd (by simp [hc]))
+  have e := ((card_rootSet_eq_natDegree s (splits _)).trans (natDegree_X_pow_sub_X
     ((Nat.two_le_iff _).2 (by simpa [one_lt_card.ne'] using h.map_zero)))).symm.trans
     (@card_eq_pow_finrank F ((h.mk' ∘ₗ frobeniusAlgHom F k).fixedSubmodule.copy (rootSet _ k) (by
-    simp [Set.ext_iff, mem_rootSet, s.ne_zero, ← pow_mul])) _ _ _ _ (_))
+    simp [Set.ext_iff, mem_rootSet_of_ne s.ne_zero, ← pow_mul, sub_eq_zero])) _ _ _ _ (_))
   ⟨_, by simpa using (mul_pow_sub_one (fun _ ↦ by simp_all [one_lt_card.ne']) _).trans e.symm⟩
 
 attribute [local simp ←] torsionBySet_eq_torsionBySet_span
@@ -85,8 +87,8 @@ lemma finrank_le_of_placeTorsion (hw : D.IsGoodAt (ker x.baseHom)) {V : Valuatio
   algebraize [x.baseHom.kerLift]
   have lt {i} (h : τ ^ Nat.card F ^ i ≠ 0) : i < card D.Index - finrank F (placeTorsion x k) := by
     erw [lt_tsub_iff_right, ← pow_lt_pow_iff_right₀ (@Finite.one_lt_card F _ _), pow_add, ←
-      natCard_eq_pow_finrank, ← card_torsionBySet_adelicTorsion h0, ← ν.ker.card_mul_index]
-    simpa [AddSubgroup.index_ker, ν.range_eq_top.2 (hτ k · (.id ..) |>.rec (by simp +contextual
+      natCard_eq_pow_finrank, ← Ideal.absNorm_eq_natCard, ← card_torsionBySet_adelicTorsion h0, ← ν.ker.card_mul_index]
+    simpa [Ideal.absNorm_eq_natCard, AddSubgroup.index_ker, ν.range_eq_top.2 (hτ k · (.id ..) |>.rec (by simp +contextual
       [placeTorsionMap, Nat.card_ne_zero]))] using h ∘ (pow_eq_zero_of_le · hN)
   have := @lt 0 (hδ ∘ by simp +contextual)
   refine (((⟨_, Quot.ind (f k).2⟩ : _ →ₗ[F] _).flip.prod (.pi fun j : Set.Ioi (Fin.mk 0 this) ↦

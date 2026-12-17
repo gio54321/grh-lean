@@ -311,8 +311,17 @@ lemma IsProperOver.isCohomDense_of_coincidences {Λ Y Z D s} (h : @IsProperOver 
   (locConstCoeff Λ) U := .of_affine_cover (V := fun ε : J → Set J ↦ ⟨({y | ∀ᵉ (i) (j ∈ ε i),
   P i · y = P j _ y}), by simp; grind⟩) (fun ε ↦ isRelAffine_of_zero_unit_locus fun y ↦ by
   choose I h using h.1; use ⋃ (i) (j ∈ ε i), I _ (P i _ y) (P j _ y), ∅
-  simp_all; tauto) fun O y ↦ ⟨_, H (Y.map (CommRingCat.ofHom
-  O.subtype) y), fun _ _ _ ↦ h.injective_map_valuationSubring O (by aesop)⟩
+  simp_all; tauto) fun O y ↦ by
+  let z := Y.map (CommRingCat.ofHom O.subtype) y
+  let ε : J → Set J := fun i ↦ {j | P i _ y = P j _ y}
+  refine ⟨ε, ?_, ?_⟩
+  · intro B x hx
+    apply H z B x
+    intro i j e
+    apply hx i j
+    exact h.injective_map_valuationSubring O (by simpa [z, ← Functor.map_comp] using e)
+  · change ∀ᵉ (i) (j ∈ ε i), P i _ y = P j _ y
+    simp [ε]
 
 end
 
@@ -394,8 +403,9 @@ namespace ComparedTheory
 Y, and points with equal image agree or lie in u⁻¹U. Then `ComparedTheory.IsGood` holds for
 ℤ[E]/ℤ[u⁻¹U] exactly when it holds for ℤ[Y]/ℤ[U]. -/
 lemma isGood_iff_of_locally_bijective (u : E ⟶ Y) (s : IsLocallyEverything (ringOf (𝟭 _)) (.range
-  u ⊔ U)) (i : IsLocallyEverything (ringOf (𝟭 _)) (Y := fibreProd u u) ⟨fun _ x ↦ relFreeAb.mk _
-  x.1.1 = relFreeAb.mk _ x.1.2, fun f _ ↦ congrArg ((relFreeAb (U.preimage u)).map f)⟩ := by
+  u ⊔ U)) (i : IsLocallyEverything (ringOf (𝟭 _)) (Y := fibreProd u u) ⟨fun _ ↦ {x |
+  relFreeAb.mk _ x.1.1 = relFreeAb.mk _ x.1.2}, fun f _ ↦ congrArg
+  ((relFreeAb (U.preimage u)).map f)⟩ := by
   exact fun _ ⟨(a, b), e⟩ m _ ↦ ⟨1, m.one_notMem, by cases (by apply_rules [Subtype.ext] : a = b)
     <;> tauto⟩) : D.IsGood (relFreeAb (U.preimage u)) ↔ D.IsGood (relFreeAb U) :=
   D.isGood_iff_of_isCohomEquiv (map u le_rfl) fun g z ↦
@@ -437,9 +447,10 @@ open AdjoinRoot Ideal.Quotient testSpec Finsupp
 /-- For a standard étale pair (f, g) over R: the pairs (y, x) over one point of R with f(y) = 0,
 g(y) and g(x) units, and f(x) an associate of x − y. -/
 def rootPairs : Subfunctor ((testUnitLocus (A := A) (AdjoinRoot.mk P.f P.g)).toFunctor ⊗
-  (testUnitLocus P.g).toFunctor) := ⟨fun _ (w, ψ) ↦ Associated (asAlgHom ψ P.f)
-  (asAlgHom ψ.1 X - asAlgHom w.1 (root _)) ∧ ∀ r, asAlgHom w.1 (.of _ r) = asAlgHom ψ
-  (C r), fun f _ ↦ .imp (by simpa using! ·.map f.1.1) (congr(f.1 $(· ·)))⟩
+  (testUnitLocus P.g).toFunctor) := ⟨fun _ ↦ {p | Associated (asAlgHom p.2.1 P.f)
+  (asAlgHom p.2.1 X - asAlgHom p.1.1 (root _)) ∧ ∀ r, asAlgHom p.1.1 (.of _ r) =
+  asAlgHom p.2.1 (C r)}, fun f _ ↦ .imp (by simpa using! ·.map f.1.1)
+  (congr(f.1.1 $(· ·)))⟩
 
 lemma exists_notMem_of_rootPairs {P} {c : TestOver A} {t m ε} (w : _ →ₐ[A] _) (ψ :
   _ →ₐ[A] c.1) [IsPrime m] (n : IsUnit (w (.mk _ P.g)) ∨ IsUnit (ψ P.g)) {S : ∀ d, (c ⟶ d) → _} (o :
@@ -524,8 +535,12 @@ lemma isGood_standard_etale (e : MvPolynomial (Fin d) A ≃ₐ[A] R[X]) :
     ⟨⟨_, k⟩, congrArg _ (affinePt_eq_map _ _ _ (by
     simpa [mul_assoc, asAlgHom, l] using! congr($(u.mul_eq_left.1 (i.map
     _)) * _).symm))⟩) (⟨_, ·, fun _ _ ↦ .inr ∘ .inr ∘ isUnit_unimodularRow_map _ _⟩)) (cast
-    (by congr 2 with c ψ; exact .or .rfl (ψ.2.1.isUnit_iff.trans (.symm
-    isUnit_unimodularRow_affinePt_iff))) ((D.isGood_iff_of_locally_bijective (U :=
+    (by
+      congr 2 with c ψ
+      have hψ := ψ.2
+      change Associated _ _ ∧ _ at hψ
+      exact .or .rfl (hψ.1.isUnit_iff.trans (.symm isUnit_unimodularRow_affinePt_iff)))
+    ((D.isGood_iff_of_locally_bijective (U :=
     (offClosedFibre _ ⊔ testUnitLocus P.f).preimage (ι _)) ((rootPairs P).ι ≫ snd ..) (fun c ψ m M ↦
     by_cases (fun k ↦ (c.2.exists_root_map_eq (P.monic_f.map _) (by erw [eval₂_map, ← hom_eval₂,
     ← hom_eval₂, eval₂_C_X, eq_zero_iff_mem.2 k])).elim fun y e ↦ exists_notMem_of_rootPairs

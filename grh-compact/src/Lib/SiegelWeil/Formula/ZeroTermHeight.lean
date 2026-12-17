@@ -131,8 +131,13 @@ lemma theta_normalisedTorus_le (hm : 2 * card p < card m) : ∃ N, Measurable N 
     (c : Matrix p p (𝔸 E))) ↦ vecToMat a * c) (by fun_prop [vecToMat])
   refine ⟨_, .mul_const ?N (‖θ ((stdSpace E Empty).hom T)‖ₑ * M), MeasureTheory.lintegral_mul_const
     _ ?N ▸ mul_ne_top (T.lintegral_encard_ne_top hB (by lia)) coe_ne_top, fun h x f ↦ ?_⟩
-  use .comp .of_discrete (measurable_encard.comp (measurable_pi_iff.2 fun _ ↦
-    hB.isClosed.preimage_of_continuous (f := fun x ↦ _ * (G.mat x⁻¹ * _) * _).measurableSet.mem))
+  use .comp .of_discrete (by
+    apply measurable_encard.comp
+    apply measurable_set_iff.2
+    intro ξ
+    simpa [Space.toRatCoords, G.mat, Matrix.mul_assoc] using
+      (hB.isClosed.preimage_of_continuous (f := fun g : G E t ↦
+        T.x.1 * (G.mat g⁻¹ * T.x⁻¹.1) * ξ.map toAdele)).measurableSet.mem)
   grw [← (P.hasSum_theta_sourceTerm ..).tsum_eq, enorm_tsum_le_tsum_enorm, mul_left_comm, mul_assoc,
     ← Set.encard_mono ?_, ← hM (.mk' (fun ξ ↦ matToVec ((T.toRatCoords h).1⁻¹.1 * ξ.map toAdele *
     (dyadicDiag (E := E) (x ·)).1)) (by open MatMul in simp [Matrix.map_add])),

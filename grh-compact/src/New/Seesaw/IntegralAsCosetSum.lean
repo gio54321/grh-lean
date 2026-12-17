@@ -79,7 +79,8 @@ lemma Grading.exists_integral_eq_sum_over_cut [WeilData E]
   obtain ⟨⟨⟩, ⟨⟩⟩ := z, p, discreteTopology o.2
   let ψ := indicator T (coverMultiplicity Y.besselFin A T · : _ → NNReal)⁻¹
   have hφ := (by fun_prop : Continuous (ψ ∘ QuotientGroup.mk)).measurable
-  erw [← setIntegral_eq_integral_of_forall_compl_eq_zero (not_imp_comm.1 <| hs ·),
+  erw [← setIntegral_eq_integral_of_forall_compl_eq_zero
+    (s := {g : G E ε | coverMultiplicity Y.besselFin A T g.2 ≠ 0}) (not_imp_comm.1 <| hs ·),
     restrict_withDensity',
     (integral_quotMeasure_stages _ _ id ?_ (((congrArg _ (funext fun t ↦ ?_)).trans
     (withDensity_indicator_one (isOpen_ne_fun ..).measurableSet)).subst (measurePreserving_smul_prod
@@ -91,13 +92,15 @@ lemma Grading.exists_integral_eq_sum_over_cut [WeilData E]
     (Continuous.aestronglyMeasurable _), ← indicator_smul_left, integral_indicator T.measurableSet,
     setIntegral_finset _ (.mono_set _ (biUnion_of_singleton _).ge)]
   any_goals fun_prop
-  iterate 3 simp [real_def, map_apply measurable_coe, measure_union_cosets o.2.measurableSet, field,
-    -enorm_mul, ← T.mul_sum, NNReal.smul_def, zero_lt_iff,
+  iterate 2 simp [real_def, map_apply measurable_coe, measure_union_cosets o.2.measurableSet, field,
+    -eNorm_mul, ← T.mul_sum, NNReal.smul_def, zero_lt_iff,
     inter_eq_left.2 o.1 ▸ measure_inter_eq_inv_relIndex isCompact_Kf o.2]
+  exact Y.besselGroup.subtype_injective
   simp [smul_def, α, ← lintegral_mul_const', Prod.mul_def] at hβ' ⊢
   rw [lintegral_lintegral_swap, ← lintegral_congr (lintegral_mul_left_eq_self _ ⟨_, ·⁻¹.2⟩),
     lintegral_lintegral_swap, ← lintegral_congr (lintegral_mul_left_eq_self _
-    ⟨_, Y.snd_mem_besselFin ·.2⟩), lintegral_lintegral_swap] <;> try fun_prop
+    ⟨_, Y.snd_mem_besselFin ·.2⟩), lintegral_lintegral_swap] <;>
+    try (simp [Function.uncurry_def, Prod.mul_def]; fun_prop)
   simp [lintegral_mul_const', indicator, *]
   let := Classical.dec; show ∫⁻ u, ψ (u⁻¹ • t.2) ∂η = _
   split_ifs with m <;> simp [ψ, indicator, coverMultiplicity_smul, apply_ite, m]

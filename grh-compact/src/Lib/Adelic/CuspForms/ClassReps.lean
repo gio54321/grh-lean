@@ -66,9 +66,10 @@ noncomputable def integralFormsAt (S : Submodule ℂ (AlgForm n κ e)) d := S.re
 lemma Kf_le_localLevel {S} : Kf E n ≤ localLevel n S := fun _ h w _ ↦ mem_Kf_iff.1 h w
 
 lemma weylGauge_le_one_of_integralAbove (h : ∀ g ∈ integralAbove n p, ∀ i, ‖ιₚ (φ.1 g i)‖ ≤ 1) g :
-  weylGauge κ e g (φ.1 g) ≤ 1 :=
-  by cases exists_mul_mem_integralAbove p g 1; rw [← weylGauge_embFin, ← φ.2.2,
-  weylGauge_le_one_iff] <;> tauto
+  weylGauge κ e g (φ.1 g) ≤ 1 := by
+  obtain ⟨γ, a, _⟩ := exists_mul_mem_integralAbove p g 1
+  rw [← weylGauge_embFin (γ := γ), ← φ.2.2, weylGauge_le_one_iff (hk := a)]
+  exact h _ a
 
 variable {T} {n : _} [Fintype T] [Fintype n] {κ : T → _} (σ : ℂ ≃+* ℂ)
 

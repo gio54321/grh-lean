@@ -251,7 +251,7 @@ structure IsPencil (U : ι → _ → Prop) (W : Set _) (N P₀ J) (x : _ →
 
 /-- The ties of row i: the relations c(γ_v) = t_{v,i}·c(φ_v) and c(γ_v^{−c}) =
 t_{v,i}·c(φ_v^{−c}) for v in J. -/
-def tieRelations (x : FinPlace E → AuxPrimeData E q × (ι → O)) i := range fun p : J × _ ↦
+noncomputable def tieRelations (x : FinPlace E → AuxPrimeData E q × (ι → O)) i := range fun p : J × _ ↦
   (.single (idOrConjInv p.2 (x p.1).1.γ)
   1 - .single (idOrConjInv p.2 (x p.1).1.φ) ((x p.1).2 i • 1) : _ →₀ Matrix n n O)
 

@@ -32,7 +32,7 @@ def NoMultipleNear (p n : ℕ) b := ∀ y ∈ twoWindows n b ∪ twoWindows n (-
 lemma sum_twoWindows_le {n p d} {c : ℤ} (m H : ℕ) (e : n ≤ p * m) (hH : |c| + n ≤ H) :
     (twoWindows n c).sum (padicValInt p · + d) ≤ (4 * m + 2) * p.log H + (4 * n + 2) * d := by
   grw [← sum_add_card_nsmul, ← sum_filter_ne_zero, sum_le_card_nsmul _ (padicValInt p)
-    (p.log H) fun k _ ↦ (padicValNat_le_nat_log _).trans (by gcongr; grind), (twoWindows m (c / p)
+    (p.log H) fun k _ ↦ (multiplicity_le_nat_log _).trans (by gcongr; grind), (twoWindows m (c / p)
     ).card_le_card_of_surjOn (p • ·) fun _ ↦ ?_, card_union_le, card_union_le]; grind [card_Icc]
   simp; rintro m _ _ ⟨k, rfl⟩
   use k, m.imp ?_ ?_ <;> intro <;> use ?_ <;> nlinarith [(@ediv_eq_iff_of_pos p c _ (by lia)).1 rfl]
@@ -153,7 +153,9 @@ lemma mem_liftIdeal_zero_of_mem_one c κ (hm : p * a ≤ n) (H :
   exact mem_of_dvd _ (by simp_all) (p_pow_mul_z_pow_mem_liftIdeal_iff.1 H)
   obtain ⟨⟨t, _⟩, α, β, E⟩ := exists_smul_z 1,
     k.exists_tau_mul_E_eq_mul_epsTilt_pow_sub n.succ_ne_zero
-  erw [padicValNat.mul (by simp) (by positivity), ← add_assoc] at e
+  simp only [Nat.padicValNat_def] at e
+  erw [Nat.multiplicity_mul (by simp) (by positivity), ← add_assoc] at e
+  simp only [← Nat.padicValNat_def] at e
   exact ih _ (mem_liftIdeal_of_derivation α β ⟨_, t, rfl⟩ H (by simp_all; grobner)) e
 
 /-- If p^c z^a E^n lies in the level-one ideal `Lift.KummerChart.PairingSide.liftIdeal` at the
@@ -163,9 +165,12 @@ lemma mem_liftIdeal_of_mul_E_pow {b} (H : ↑(p ^ c * k.z ^ a * k.E ^ n) ∈ S.l
   c + k.differentExp * n + padicValNat p
   n.factorial ≤ b ∧ a + n ≤ κ) : p ^ b * k.z.1 ^ κ ∈ S.liftIdeal r 1 i := by
   induction' n with n ih generalizing a c
-  exact mem_of_dvd _ (by simp_all) H
+  exact mem_of_dvd _ (by simp_all [Nat.padicValNat_def]) H
+  have hf : padicValNat p (n + 1).factorial = padicValNat p (n + 1) + padicValNat p n.factorial := by
+    simp only [Nat.padicValNat_def, Nat.factorial_succ]
+    exact Nat.multiplicity_mul (Nat.succ_ne_zero n) (Nat.factorial_ne_zero n)
   refine @ih a.succ (c + cost 0 n.succ) ?_
-    (by clear H; grind [cost, padicValInt, Nat.factorial, padicValNat.mul])
+    (by clear H; grind [cost, padicValInt, Nat.factorial, Nat.padicValNat_def])
   obtain ⟨g, ω, υ, _, _, -, ⟨b, R⟩, Q⟩ := exists_depth_step 0 n.cast_add_one_ne_zero
   have ⟨v, _⟩ := zTau_mul_E_dvd_smul_sub g k.z
   have ⟨t, _⟩ := sub_one_dvd_pow_sub_one (1 + tau * k.E * v) a
@@ -182,7 +187,8 @@ lemma exists_z_pow_mem_liftIdeal (hn : ∀ i, ∀ u ∈ S.U i, u ≤ n) κ : ∃
   (frobKisinAinf_zero.ge (frame_theorem.2.2.1 _ (mk_one_mem_ainfLattice (0, c)))), by simp; rfl⟩⟩⟩))
   (Ainf.mem_radical_of_not_isUnit (by exact k.chart.4) not_p_dvd_tau))).imp fun a m ↦
   ⟨mem_iInf.1 m.1, p.mul_le_of_le_div _ _
-  (m.le (by simpa using fun i ↦ (mem_liftIdeal_zero_of_mem_one 0 0 (Nat.mul_div_le ..) (by
+  (m.le (by simpa [Nat.padicValNat_def] using fun i ↦ (mem_liftIdeal_zero_of_mem_one (r := p ^ κ)
+  (i := i) 0 0 (Nat.mul_div_le (k.e * (n + κ) + a) p) (by
   simpa [pow_add] using! (sup_pow_add_le_pow_sup_pow.trans (c := under _ (colon _ {_ ^ a})) (by simp
     [span_singleton_pow, mul_comm (_ ^ n), mul_mem_right, mul_E_pow_mem_liftIdeal_one (mem_iInf.1
     m.1 _) (hn _)]) (Ideal.pow_mem_pow ((Ideal.span_insert ..).le k.z_pow_mem_span) _))))))⟩
@@ -195,8 +201,10 @@ lemma killsCokernel_of_isUnramified (s t : ℕ) (hn : ∀ i, ∀ u ∈ S.U i, u 
   simp_all [IsUnramified, KillsCokernel, add_pow, Finset.mul_sum]
   have K m := mem_liftIdeal_zero_of_mem_one 0 (s + t - m) (mul_le_mul_right (b.le_max_right m) p)
     (p_pow_mul_z_pow_mem_liftIdeal_iff.2 (mem_of_dvd _ (by simp) (H i)))
-    (by grind [padicValNat_factorial_mul,
+    (by grind [multiplicity_factorial_mul, Nat.padicValNat_def,
     @Nat.lt_of_mul_lt_mul_left (p - 2) (b + padicValNat p b.factorial) (s + t).succ (by
-    obtain ⟨⟨P, rfl⟩, _⟩ := hp.dest, @sub_one_mul_padicValNat_factorial p _ b; lia)])
+    have h1 := Nat.Prime.sub_one_mul_multiplicity_factorial (p := p) (n := b) Fact.out
+    rw [← Nat.padicValNat_def] at h1
+    obtain ⟨k, rfl⟩ : ∃ k, p = k + 5 := ⟨p - 5, by omega⟩; lia)])
   exact liftIdeal_le_of_p_pow_mem (by simpa using K 0)
     (sum_mem fun m _ ↦ mem_of_dvd _ (by grw [add_tsub_le_assoc]; ring_nf; simp) (K m))

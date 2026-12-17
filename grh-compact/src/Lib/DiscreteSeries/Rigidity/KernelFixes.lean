@@ -44,7 +44,7 @@ every continuous linear functional φ. -/
 lemma HCParam.IsKHighest.integral_conj_weightMinors_smul {h} {ν : HCParam ε} (hx :
   l.IsKHighest ρ ν v) [hg : l.HasGap h] (hν : IsKDominant ε (-l) ν) (φ :
   _ →L[ℂ] ℂ) : ∫ k, conj (weightMinors ν k) * φ (π k (ι v)) ∂haarK ε = ν.kTypeNormSq * φ (ι v) := by
-  simpa [mul_comm] using (isHolOfWeight_coeffMap hg.neg.1 (fun _ ↦ by simpa) (fun _ ↦
+  simpa [mul_comm] using (isHolOfWeight_coeffMap (ρ := fun _ : Unit ↦ ρ) (x := fun _ ↦ v) (u := fun _ ↦ ν) hg.neg.1 (fun _ ↦ by simpa using hx) (fun _ ↦
     hd.isCoeffMap φ) (.mkPiAlgebra ..)).integral_mul_conj_weightMinors hg.neg.1 hν
 
 include hu hf in
@@ -82,7 +82,7 @@ lemma exists_integration_by_parts : ∃ P : _ →ₗ[ℂ] _, integratedRep π l.
   have i f := integrable_smul_rep hu (HasLargeGap.integrable_norm_pow_smul hg.neg f)
   let P : (-l).DsModule →ₗ[ℂ] _ := by use! (integratedRep π ·.1) <;> simp [DFunLike.ext_iff,
     integratedRep, i, add_smul, mul_smul, Integrable.fun_smul]
-  have k Y (f : (-l).DsModule) v := by simpa [i, add_eq_zero_iff_eq_neg, -map_mul, integral_sub,
+  have k Y (f : (-l).DsModule) v := by simpa [Set.univ_inter, i, add_eq_zero_iff_eq_neg, -map_mul, integral_sub,
     (i ..).comp_mul_right, integral_mul_right_eq_self fun g ↦ f.1.1 g • π g (ι v)] using
     ((integral_skew_product (map_mul_right_eq_self _ <|
     expU <| · • Y) (((i ..).add (i ((-l).dsAction Y f) _)).comp_snd _)).2.symm

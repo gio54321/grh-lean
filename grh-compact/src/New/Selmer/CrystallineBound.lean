@@ -30,12 +30,21 @@ lemma crystalline_defect_le {ℓ} [hp : ThePrime ℓ] [Γ : GroupOverGp ℓ] [To
   (crysCocycles L.ρ) (cupOrthogonal (InClass ⊤ ⊥ U) L)) ≤ Γ.overGp.toGp.range.index * y := by
   have M {H} (h : H ≤ 4 * b := by omega) : ℓ.log H < m := by grw [← @cast_lt ℝ, ← hm, h,
     natLog_le_logb, logb, ← hp.out.two_le, ← one_sub_inv_le_log_of_pos] <;> norm_num; linarith
-  have N {n} :=
-    (lambdaLoss.eq_1 h b ℓ ▸ padicValNat_dvd_iff_le (n := n) (by simp [prod_eq_zero_iff])).1
+  have N {n} : ℓ ^ n ∣
+      (2 * b)! * (∏ k ∈ Ioc (b - 30 * h ^ 3) (b + 30 * h ^ 3), k) ^ h ^ 3 →
+      n ≤ lambdaLoss h b ℓ := by
+    intro hn
+    have hv := (multiplicity_dvd_iff_le (by simp [prod_eq_zero_iff])).1 hn
+    simpa only [← Nat.padicValNat_def, ← lambdaLoss.eq_1] using hv
+  have hfac : ℓ ^ padicValNat ℓ (2 * b)! ∣ (2 * b)! := by
+    simpa only [Nat.padicValNat_def] using (pow_multiplicity_dvd ℓ (2 * b)!)
+  have w := @padicValNat_mul_div_factorial ℓ (2 * b) _ ▸ padicValNat_factorial_mul _
+  simp only [← Nat.padicValNat_def] at w
+  have klog : padicValNat ℓ k.e ≤ Nat.log ℓ k.e := by
+    simpa only [Nat.padicValNat_def] using (multiplicity_le_nat_log (p := ℓ) k.e)
   have A := (2 * lambdaLoss h b ℓ).lt_div_mul_add Q₀
   generalize lambdaLoss .. = v, _ / Q = K at *
-  have Λ : 2 * b < ℓ * (v + 1) := (lt_mul_div_succ _ hp.out.pos).trans_le (by grw [← N (.mul_right
-    pow_padicValNat_dvd _), ← padicValNat_mul_div_factorial, padicValNat_factorial_mul]; lia)
+  have Λ : 2 * b < ℓ * (v + 1) := (lt_mul_div_succ _ hp.out.pos).trans_le (by grw [← N (hfac.mul_right _), w]; lia)
   have hv i : let z := ↑(theta (k.letterTeich i)); let w :=
         (IsInJumpWindow (ite (ℓ ≤ Q) (2 * G) η) · (ite (T z)
         (b + δ) (G + δ)) W); w (-s z) (k.letterJumps ζ U i) ∧ w (s z) (k.letterJumps ζ U' i) := by
@@ -54,7 +63,7 @@ lemma crystalline_defect_le {ℓ} [hp : ThePrime ℓ] [Γ : GroupOverGp ℓ] [To
       (by clear * - hu; tauto) (by omega) (by grw [pow_log_le_self]; linarith; omega) (by
       simpa [(k.letterFrob.coe_pow · |>.trans (pow_iterate ..))] using hT hl <| theta <|
         k.letterTeich ·) ?_ ..
-    grw [KummerChart.differentExp, ite_le_sup, padicValNat_le_nat_log, M, M, M,
+    grw [KummerChart.differentExp, ite_le_sup, klog, M, M, M,
       (by omega : _ + m ≤ h)]
     nlinarith only [D, hb]
   -- If `h³ ≤ v`, then `v` pays for the general bound. If not, `ℓ` is at least `9 G` and divides no

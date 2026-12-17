@@ -72,8 +72,17 @@ lemma Attached.local_global_of_eigencharacter [Nonempty n] [WeilData E]
     exact isUnitary_localFormRep |> fun b ↦ (H.exists_isExponent b self_mem_cyclicSpan).elim fun u
       ⟨h, o, l⟩ ↦ hasHeckePolyAt_iff_localFormRep.2 ⟨compactMean_mem_levelSpace u, fun
       j ↦ Multiset.esymm (List.ofFn (ξ · x |>.1)) j / w.q ^ j.choose 2,
-      (Multiset.prod_X_sub_X_eq_sum_esymm (List.ofFn (ξ · x |>.1))).trans (by simp [heckePoly,
-      mul_div_cancel₀, mul_assoc]), fun j ↦ sub_eq_zero.1 (Not.imp_symm (b.1 _) (by
+      (Multiset.prod_X_sub_X_eq_sum_esymm (List.ofFn (ξ · x |>.1))).trans (by
+      have qw : (w.q : ℂ) ≠ 0 := by exact_mod_cast (lt_trans Nat.zero_lt_one w.one_lt_q).ne'
+      simp only [heckePoly, Multiset.coe_card, List.length_ofFn]
+      apply Finset.sum_congr rfl; intro j hj
+      have H : (-1 : ℂ) ^ j * (w.q : ℂ) ^ j.choose 2 *
+          ((List.ofFn (ξ · x |>.1) : Multiset ℂ).esymm j / (w.q : ℂ) ^ j.choose 2) =
+          (-1 : ℂ) ^ j * (List.ofFn (ξ · x |>.1) : Multiset ℂ).esymm j := by
+        field_simp
+      rw [H]
+      simp only [map_mul, map_pow, _root_.map_neg, map_one]
+      ring), fun j ↦ sub_eq_zero.1 (Not.imp_symm (b.1 _) (by
       simp +contextual (maxDischargeDepth := 4) [-mem_levelSpace, (isBiInvariant_basicDoubleCoset
         j).heckeFun_adjoint _ _ b.2, IsBiInvariant, ↓(isBiInvariant_basicDoubleCoset
       j).heckeFun_adjoint _ (compactMean_mem_levelSpace u) b.2 (compactMean_mem_levelSpace u),

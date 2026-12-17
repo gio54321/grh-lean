@@ -32,7 +32,12 @@ lemma IsCutBessel.continuous_sieveVector : Continuous (sieveVector F) := .of_at 
     ).isCompact_hasMatSize ?_ fun c y m ↦ not_imp_comm.1 fun n ↦
       hasMatSize_of_ne_zero _ hF.isCut_complexLevel m cellChart_mem (n <| · ▸ by simp) (n <|
     · ▸ by simp))).continuousAt ((Set.finite_Iic _).eventually_all.2 fun i l ↦ (ContinuousAt.norm
-    ?_).eventually_le_const ((a i l).trans_lt (by simp)))) <;> fun_prop (disch := simp [ne_of_gt])
+    ?_).eventually_le_const ((a i l).trans_lt (by simp)))) <;> first
+    | (refine Continuous.continuousOn ?_; fun_prop)
+    | (show ContinuousAt (fun q : ℕ → ℂˣ ↦ √𝔰.openCellConst * (√(‖(q 𝔰.ϱ : ℂ)‖ ^ 2 - 1)) ^ (𝔰.k - 1) *
+        ((Fintype.card I : ℝ))⁻¹ * ∏ a ∈ range 𝔰.ϱ, ‖(q a : ℂ)‖ ^ (𝔰.k + 1 + 2 * (𝔰.ϱ - (a + 1)))) p;
+       fun_prop (disch := simp [ne_of_gt]))
+    | fun_prop (disch := simp [ne_of_gt])
 
 /-- Let W, F be a cut pair of Bessel functions with the numerical conditions of `IsCutBessel`. If W
 has Schur's bound with constant deg⁻¹|I|, where 0 < deg and deg·Θ ≤ b^{4r²} (Θ =
@@ -88,14 +93,20 @@ lemma hasBandLimits_of_isCutBessel [Nonempty I]
     (norm_sub_le_of_le (a _) <| d ·)⟩, by simp_all [hW.2, B.2, smul_sub]⟩ :
     Place.IsBessel (⇑F - ⇑W) 1)
   grw [ite_eq_left, add_div, one_div, ← ofReal_le_ofReal_iff, ofReal_add, ← (?_ : 2 * _ ≤ _ / deg),
-    ofReal_mul, ← hF.formConst_mul_lintegral_le zero_le V hF.lintegral_sq_sub_le _ _ _ (fun {y} _ ↦
+    ofReal_mul, ← hF.formConst_mul_lintegral_le (L := ρ) (hL := le_rfl) zero_le V hF.lintegral_sq_sub_le _ _ _ (fun {y} _ ↦
     ⟨y⁻¹, by simp [hF.ten_le.trans']⟩) le_rfl le_rfl, ofReal_norm, enorm_mul, enorm_floorForm_le,
     lintegral_mono fun x ↦ (?_ : _ ≤ ‖δ x‖ₑ ^ 2 + 2 * hF.complexLevel.formMajorant 0 p q F (F - W)
     x), lintegral_add_left, lintegral_const_mul', headDensity, prod_range_zero, one_mul, mul_add,
     mul_left_comm _ 2, v, lintegral_smul_measure, lintegral_le_of_forall_fin_meas_le
     (hF.haarRatio ^ 2 * card I * (.ofReal deg⁻¹ * card I)) fun s hs h ↦ ?_, show _ * _ ≤
     .ofReal deg⁻¹ by simpa [← toReal_le_toReal, field, formConst, mul_eq_top, le_of_lt, *] using l]
-  any_goals first | finiteness | fun_prop | simp [Size.IsHead, Size.zero_one_mem_ofSize]
+  any_goals first | fun_prop | simp [Size.IsHead, Size.zero_one_mem_ofSize]
+  case refine_2.hp => exact hd.le
+  case refine_2.hq => exact div_nonneg (inv_nonneg.mpr (pow_nonneg (by linarith : 0 ≤ b) _)) hd.le
+  case refine_2 => exact add_nonneg (inv_nonneg.mpr hd.le) (div_nonneg (inv_nonneg.mpr (pow_nonneg (by linarith : 0 ≤ b) _)) hd.le)
+  rotate_left 2
+  · exact pow_nonneg (by linarith : 0 ≤ b) _
+  rotate_right 2
   obtain ⟨⟨D, d, f⟩, _⟩ := k'.exists_lintegral_le 0, Fact.mk h.lt_top; let β := s.indicator (star δ)
   have m q : MemLp β q := (memLp_indicator_iff_restrict hs.nullMeasurableSet).2
     (.star (.of_enorm_bound
@@ -111,7 +122,7 @@ lemma hasBandLimits_of_isCutBessel [Nonempty I]
     integral_congr_ae (.of_forall fun x ↦ .trans (b := β x * δ x) (by by_cases x ∈ s <;> simp [β, *,
     RCLike.conj_mul]) (integral_const_mul ..).symm), integral_integral_swap ⟨by fun_prop,
     (lintegral_prod_le _).trans_lt ?_⟩, enorm_integral_le_lintegral_enorm]
-  gcongr; simp [← inner_smul_right, integral_inner, hW.integrable_smul i, enorm, ← ENNReal.coe_mul,
+  gcongr; simp [← inner_smul_right, integral_inner, hW.integrable_smul i, eNorm, ← ENNReal.coe_mul,
     nnnorm_inner_le_nnnorm]
   simp_rw [uncurry, enorm_mul, lintegral_const_mul' _ _ enorm_ne_top]
   grw [f, lintegral_mul_const'] <;> finiteness [i.2]
@@ -121,5 +132,11 @@ lemma hasBandLimits_of_isCutBessel [Nonempty I]
     ← toReal_le_toReal, toReal_add] <;> simp [formIntegrandOne, mul_ne_top]
   grw [← abs_norm_sub_norm_le, sq_abs, sub_sq]; nlinarith
   grw [(le_div_iff₀' hd).2 hD, b2]; simp [hF.rho_eq, field, ← pow_mul, ← pow_add, *]
-  gcongr; any_goals bound [hF.ten_le]
-  clear * - hF; obtain ⟨_, rfl⟩ := hF.mul_cube_lt_s.dest; lia
+  gcongr
+  · linarith
+  · clear * - hF; obtain ⟨_, rfl⟩ := hF.mul_cube_lt_s.dest; lia
+  · have hb : 0 ≤ b := by linarith
+    have hr : 0 ≤ ρ := by linarith [hF.ten_le]
+    positivity
+  · exact pow_nonneg (by linarith [hF.ten_le]) _
+  · exact pow_nonneg (by linarith [hF.ten_le]) _

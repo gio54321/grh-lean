@@ -93,7 +93,7 @@ lemma hecke_transfer_of_equivariant (Λ : _ →ₗ[ℂ] W) π ρ (hΛ : ∀ g h,
     ← LinearMap.map_smul_of_tower]
   congr!
   simp [funext_iff, residueDatum, add_comm, prod_range_add, Nat.add_sub_assoc, rank_le_card_width]
-  congr! 4 <;> simp [frobValue, atUnif, field, pow_add]
+  congr! 4 <;> simp [frobValue, atUnif, field, pow_add, w.ne_bot]
 
 /-- Let w be split, ranks n of S, n + k of T, a, b unramified and f the vacuum at w, B bilinear,
 ρ(h)B(f,v) = B(ω(g,h)f, π(g)v) for finite g, h, and v K_w-fixed. Then B(f,v) is K_w-fixed

@@ -37,7 +37,12 @@ lemma isForm_neg_iff_and_integral_neg (S : Space E _ (-s)) (Γ : ∀ g, G.neg g 
     kTypeNormSq lowestKType haarK maxCompactU G.neg USign G GInf measureSpaceU at *
   simp_rw [Pi.neg_apply, neg_inj]; generalize_proofs at *
   generalize U (signMatrix s) = H, haarU (signMatrix s) = quotMeasure at *
-  subst_vars; cases Subgroup.ext Γ; cases Measure.map_id ▸ (m (by simp)).2; bound
+  subst_vars; cases Subgroup.ext Γ; cases Measure.map_id ▸ (m (by simp)).2
+  constructor
+  · intro l F
+    exact Iff.rfl
+  · intro F
+    rfl
 
 /-- If the points of W and W₁ differ by a rational matrix and k in G, and V, V₁ have the same
 signs, the theta integral for (W, V) at g is that for (W₁, V₁) at kg times a constant of

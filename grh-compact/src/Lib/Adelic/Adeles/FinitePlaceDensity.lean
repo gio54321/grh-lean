@@ -348,7 +348,9 @@ lemma IntegralPlace.mass_near_quadric_off_places_le {E} [Field E] [CMType E] [We
     intVectors_open_compact_vol.1.measurableSet rfl).1
   refine ⟨volume _, measure_ne_top_of_subset O isCompact_stdLattice.measure_ne_top, ?_,
     fun a f h ↦ by
-    erw [setLIntegral_indicator (isOpen_intVectors).measurableSet, (?_ : _ ∩ _ = _),
+    erw [setLIntegral_indicator (isOpen_intVectors).measurableSet, (?_ :
+      (intVectors (integralOff T) κ).carrier ∩ _ = (evalPlaces T ∘ ·) ⁻¹'
+        {y | evalPlaces T m * (star y ⬝ᵥ y - (evalPlaces T β + a)) ∈ R} ∩ G),
       ← restrict_restrict' mG, ← setLIntegral_map ?_ h (by fun_prop), v, setLIntegral_smul_measure]
     exacts [rfl, isCompact_O.measurableSet.preimage (by fun_prop),
       Set.ext (by simp +contextual [mem_Ô_iff T, G, iff_def])]⟩

@@ -30,7 +30,7 @@ lemma IsPotCrys.isCrystalline_of_inertia_fixes {p} [ThePrime p] {Γ R T} [Group 
   let ⟨i, k, _, v, e⟩ := mem_sup_of_normal_left (hs := ⟨fun _ h g ↦
     isLocalGalois_padic.4 g ▸ h.conj g⟩).1 m
   obtain ⟨t, w, rfl⟩ := W v
-  erw [← div_mul_cancel g t, map_mul, mul_apply, w, ← linearFrob_apply h, hI] <;>
+  erw [← div_mul_cancel g t, map_mul, mul_apply_eq_comp, w, ← linearFrob_apply h, hI] <;>
     simp [isWeilPair_zero_iff, ← e, k, a]) h
 
 variable {ℓ E m A} [ThePrime ℓ] [Field E] [EmbeddedNumberField E] [Fintype m] {r : GalRep ℓ E m}

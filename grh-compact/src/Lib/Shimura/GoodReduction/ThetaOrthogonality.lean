@@ -34,8 +34,13 @@ noncomputable abbrev LatticeForm.thetaNorm (B : LatticeForm L) v f := iSup (B.si
 
 /-- The sizes of degree B: the functions `LatticeForm.sizeAt` of theta functions f for B and some
 multiplier χ satisfying `IsAmpleType`. -/
-inductive LatticeForm.sizes : Set (torsionPoints L → ℝ≥0) | of_mem_thetaSpace {χ f} :
-  IsAmpleType B χ → f ∈ B.thetaSpace χ → sizes (B.sizeAt v f)
+inductive LatticeForm.IsSize : (torsionPoints L → ℝ≥0) → Prop | of_mem_thetaSpace {χ f} :
+  IsAmpleType B χ → f ∈ B.thetaSpace χ → IsSize (B.sizeAt v f)
+
+def LatticeForm.sizes : Set (torsionPoints L → ℝ≥0) := ⟨B.IsSize v⟩
+
+lemma LatticeForm.sizes.of_mem_thetaSpace {χ f} (h : IsAmpleType B χ)
+    (hf : f ∈ B.thetaSpace χ) : B.sizeAt v f ∈ B.sizes v := .of_mem_thetaSpace h hf
 
 /-- Good reduction of V/L at v: for all polarisations B, C and twisted theta functions f, g of these
 degrees, the sup norm of fg is the product of the norms. -/
@@ -82,7 +87,7 @@ lemma factorsThrough_mkQ_of_mem_sizes : φ ∈ B.sizes v → Function.FactorsThr
 
 lemma mul_shift_mem_sizes : φ ∈ B.sizes v → ψ ∈ B'.sizes v → ∀ w, (fun x ↦ φ x * ψ (x + w)) ∈ (B +
   B').sizes v | ⟨⟨a, p, n, _⟩, b⟩, ⟨⟨c, q, m, _⟩, d⟩,
-  ⟨w, r, o⟩ => by simpa [← c.sizeAt_thetaShift] using! LatticeForm.sizes.of_mem_thetaSpace ⟨a.add
+  ⟨w, r, o⟩ => by simpa [← c.sizeAt_thetaShift] using! LatticeForm.IsSize.of_mem_thetaSpace ⟨a.add
   (.shift w), by simp_all [pr_iff, add_pos], n * m * r, by aesop,
   fun l h ↦ by simpa [mul_pow, pow_mul, pow_right_comm _ n, ← exp_nsmul, *, mul_assoc] using
   (c.exp_riemannForm_pow_eq_one (nsmul_mem h (n * m)) o.2)⟩ (mul b (c.thetaShift_mem d w))

@@ -80,7 +80,8 @@ and σ(Δ(g₁)) = c·Δ(g), then (ω(g₁)f)^φ = c·ω(g)(f^φ) for all f in �
 lemma Std.ω_map {g g₁} (h : ∀ x, D.φ (g.mat *ᵥ x) = g₁.mat *ᵥ D.φ x) {c} (hc : σ (weilMultiplier
   g₁) = c * weilMultiplier g) f : D.map (V₁.ω g₁ f) = c • V.ω g (D.map f) := IsVacuum.ext fun _ ↦ by
   erw [transport_apply]; show _ =
-    c * _; repeat erw [Space.ω, weilRep, IsVacuum.smul_apply, integrated_apply_eq_integral]
+    c * _; erw [Space.ω, weilRep, IsVacuum.smul_apply, ContinuousLinearMap.flip_apply, integrated_apply_eq_integral,
+      Space.ω, weilRep, IsVacuum.smul_apply, ContinuousLinearMap.flip_apply, integrated_apply_eq_integral]
   simp [hc, ← h, ← map_sub, beta_phi,
     map_integral_and_map_vacuum D.beta_phi D.vacuumFn_apply]; ring!
 

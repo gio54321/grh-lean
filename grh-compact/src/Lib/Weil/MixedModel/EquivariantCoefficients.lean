@@ -56,9 +56,58 @@ lemma integrable_coneIntegrand β {σ} (h : 1 ≤ σ) {v} (hv : IsRapidDatum v) 
   nlinarith [mul_le_mul_of_nonneg_left (log_le_self this) this, self_sub_one_le_mul_log this]
   any_goals first | positivity | simp [mul_eq_top, *, hv _, isRapidDatum_vacVector _, le_abs,
     toReal_add, pairHomInf, realMultiplier] <;> fun_prop [kroneckerMap]
-  obtain := continuous_pi_iff.1 ((@Units.continuous_val (_ → ℂ)).snd' (X := maxCompact E t'))
-  unfold coneIntegrand lineTermReal IsAdapted.mixedModel ideleAbs; dsimp; fun_prop
-    (disch := simp [h.trans'])
+  obtain Hcont := continuous_pi_iff.1 ((@Units.continuous_val (_ → ℂ)).snd' (X := maxCompact E t'))
+  try unfold coneIntegrand lineTermReal IsAdapted.mixedModel ideleAbs
+  dsimp
+  simp only [ENNReal.toReal_mul, ENNReal.toReal_pow,
+    ENNReal.toReal_add (by simp : (1 : ℝ≥0∞) ≠ ⊤) eNorm_ne_top,
+    ENNReal.toReal_one, toReal_eNorm]
+  have hc : Continuous (@pairHomInf E _ _ _ _ _ _ s' t') := by
+    simp [continuous_U_iff_matrix, pairHomInf, pairHom, U.kron, kroneckerGL, transposeGL]
+    simp only [← Matrix.GeneralLinearGroup.coe_inv, ← Subgroup.coe_inv]
+    fun_prop [kroneckerMap, pairHom, U.kron]
+  fun_prop (disch := first | exact Or.inl (Matrix.GeneralLinearGroup.det_ne_zero _) | simp)
+    [realMultiplier]
+  have hn (a : (NumberField.InfinitePlace E → ℂ)ˣ) i : a.1 i ≠ 0 := by
+    have H := congrFun a.val_inv i
+    exact left_ne_zero_of_mul_eq_one H
+  have hcoord (i : NumberField.InfinitePlace E) : Continuous
+      (fun p : maxCompact E t' × (NumberField.InfinitePlace E → ℂ)ˣ ↦ p.2.1 i) :=
+    (continuous_pi_iff.1 ((@Units.continuous_val (_ → ℂ)).snd' (X := maxCompact E t'))) i
+  have hdiv (i : NumberField.InfinitePlace E) : Continuous
+      (fun p : maxCompact E t' × (NumberField.InfinitePlace E → ℂ)ˣ ↦
+        (p.2.1 i / ‖p.2.1 i‖ : ℂ)) := by
+    have hc : Continuous (fun p : maxCompact E t' × (NumberField.InfinitePlace E → ℂ)ˣ ↦ p.2.1 i) :=
+      (continuous_pi_iff.1 ((@Units.continuous_val (_ → ℂ)).snd' (X := maxCompact E t'))) i
+    apply Continuous.div₀ hc (Complex.continuous_ofReal.comp hc.norm)
+    intro p
+    simpa using (norm_ne_zero_iff.mpr (hn p.2 i))
+  have hp (i : NumberField.InfinitePlace E) : Continuous
+      (fun p : maxCompact E t' × (NumberField.InfinitePlace E → ℂ)ˣ ↦
+        (p.2.1 i / ‖p.2.1 i‖ : ℂ) ^ (2 * μ i)) :=
+    (hdiv i).zpow₀ _ fun p ↦ Or.inl (div_ne_zero (hn p.2 i) (by
+      exact_mod_cast norm_ne_zero_iff.mpr (hn p.2 i)))
+  have hprod : Continuous (fun p : maxCompact E t' × (NumberField.InfinitePlace E → ℂ)ˣ ↦
+      ∏ i, (p.2.1 i / ‖p.2.1 i‖ : ℂ) ^ (2 * μ i)) :=
+    continuous_finsetProd _ fun i _ ↦ hp i
+  change Continuous ((fun p : maxCompact E t' × (NumberField.InfinitePlace E → ℂ)ˣ ↦
+    (∏ i, (p.2.1 i / ‖p.2.1 i‖ : ℂ) ^ (2 * μ i)) * ((ideleAbs (p.2.map (.inl ..)) ^ σ : ℝ) : ℂ)) •
+    fun p : maxCompact E t' × (NumberField.InfinitePlace E → ℂ)ˣ ↦ lineTermReal A X β p.2 (realPairWeil ((card n' / 2 :) + (-μ) ·) 0 (1, p.1.1.1) v))
+  have hHeis : ∀ (ι : Type) [Fintype ι] (ε : ι → ℤˣ),
+      Continuous fun q : (ι → ℂ) × fockSpace ε ↦ realHeisOp q.1 q.2 :=
+    fun ι _ ε ↦ (Heisenberg.IsVacuum.heisRep (H := @realHeis ι _ ε)).cont
+  refine Continuous.smul (hprod.mul ?_) ?_
+  · unfold ideleAbs; dsimp
+    apply Complex.continuous_ofReal.comp
+    apply Continuous.rpow_const (by
+      simp only [norm_one, finprod_one, mul_one]
+      exact continuous_finsetProd _ fun i _ ↦ (hcoord i).norm.pow 2)
+    intro _; exact Or.inr (le_trans (by norm_num) h)
+  · unfold lineTermReal IsAdapted.mixedModel; dsimp
+    refine Continuous.comp (ContinuousLinearMap.continuous _)
+      (Continuous.comp (hHeis _ _) (Continuous.prodMk ?_ ?_))
+    · exact continuous_const.matrix_mulVec (continuous_pi fun x ↦ (hcoord x.1).mul continuous_const)
+    · fun_prop
 
 variable {F : Type} [V : SemilocalField F] {S : Set (FinPlace E)} {π : 𝔸f E →+* F} {p : Type} {T :
   Space E r t}

@@ -123,7 +123,7 @@ variable {N} {z : H (relFreeAbOfHom φ) (moduleCoeff (perfectAlmostCoeff N ⋙ t
 {(f, g) : ψ(f) ∣ ψ(g)}. -/
 lemma exists_maximal_tensorPush_ne_zero (hz : z ≠ 0) : ∃ m, Maximal (fun s ↦
   ∃ (B : PerfectAlg S) (ψ : _ →ₐ[S] B.1), tensorPush ψ.toLinearMap z ≠ 0 ∧ s = (ψ · ∣ ψ ·)) m :=
-  .imp (fun _ ↦ And.right) (zorn_le_nonempty₀ _ (fun c hc hc' _ h₀ ↦ by
+  .imp (fun _ ↦ And.right) (zorn_le_nonempty₀ (setOf _) (fun c hc hc' _ h₀ ↦ by
   choose B ψ h0 e using fun t : c ↦ hc t.2
   let M : Submonoid (∀ t, (B t).1) := ⟨⟨{y | ∀ᶠ t in atTop, y t = 1},
     (·.mp <| ·.mono (by aesop))⟩, by simp⟩

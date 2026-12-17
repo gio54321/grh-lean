@@ -137,7 +137,10 @@ variable [Finite ι]
 
 lemma isOpen_levelOf : (levelOf w H).IsOpen :=
   isOpen_mono (principalLevel_le_levelOf (mem_iInf.1 (absNorm_mem _))) (isOpen_principalLevel
-  (mod_cast (Finite.of_injective _ (quotientInfToPiQuotient_inj _)).card_pos.ne'))
+  (by
+    exact_mod_cast (Ideal.absNorm_ne_zero_iff (⨅ i, (w i).asIdeal)).2
+      (Finite.of_injective _ (quotientInfToPiQuotient_inj _))
+  ))
 
 instance : IsLevel (levelOf w H) := ⟨levelOf_le_Kf, isOpen_levelOf⟩
 
@@ -305,7 +308,7 @@ lemma exists_iwasawa_bruhat (g : GL n F) : ∃ u ∈ unitriangular id F,
     have ⟨j, _⟩ := exists_minimal_of_wellFoundedLT _ (univ.exists_max_image (v ∘ m a) ⟨a, by simp⟩)
     use .mk'' (updateCol 1 a fun r ↦ ite (r < a) (-m r j / m a j) (diagonal 1 r a)) ?_ * m,
       div_mul_eq_div_div_swap g .. ▸ div_mem u ?_, (mul_mem ?_ <| k ·), swap (p a) j * p <;>
-      simp [← cramer_apply, updateCol_apply, mul_apply, apply_ite v, sum_ite,
+      simp [← cramer_apply, updateCol_apply, Matrix.mul_apply, apply_ite v, sum_ite,
       filter_eq', swap_apply_def] <;> grind [v_diag_eq_one_of_mem_proIwahori, div_one, Minimal,
       mem_proIwahori.1 ∘ k, m.det_ne_zero, det_eq_zero_of_row_eq_zero a, le_zero_iff]
   refine ⟨_, u, ⟨(.mk0 _ <| h · (by simp) |>.1), p⁻¹, ?_⟩, (⟨div_mem · (k ‹_›), ?_⟩)⟩ <;> simp
@@ -389,7 +392,11 @@ lemma map_under_Ô {I} (hI : algebraMap _ (Ô E) a ∈ I) : (under (𝓞 E) I).m
     Submodule.sub_mem_iff_left, mul_mem_right, Ideal.mem_map_of_mem, mem_under]
 
 lemma card_Ohat_quot_span : .card (_ ⧸ span {(a : Ô E)}) = (span {a}).absNorm :=
-  (card_eq_of_bijective _ (bijective_quot_Ô h (ext (by simp_all [↓dvd_iff_Ô])) (by simp))).symm
+  (card_eq_of_bijective _ (bijective_quot_Ô (I := span {(a : Ô E)}) (J := span {a}) h
+    (Ideal.ext fun x ↦ by
+      simp only [Ideal.mem_comap, Ideal.mem_span_singleton]
+      exact dvd_iff_Ô h (a := a) (b := x)) (by simp))).symm.trans
+    (Ideal.absNorm_eq_natCard (span {a} : Ideal (𝓞 E))).symm
 
 /-- For a nonzero integer a of the CM field E, the index of the principal level K(a) in K₀
 (`Subgroup.relIndex`, 0 if infinite) is at most N(a)^(n²), with N(a) the absolute norm of

@@ -77,7 +77,13 @@ lemma IsFillingLevel.exists_intermediateGroup_one_prime (o : Option Sg) d (hT :
     (by simpa using (inclMatrix_mulVecLin_injective ⟨_, besselFrame_injective⟩ _).ne (d w).2.2),
     card_resField_eq_levelPrime, Nat.le_succ 9, le_levelPrime]; gcongr
   exact_mod_cast
-    (pow_lt_pow_right₀ (S.levelPrime_prime 0).1.one_lt (by simp; clear * - c; lia)).le_pred
+    (pow_lt_pow_right₀ (S.levelPrime_prime 0).1.one_lt (by
+      simp
+      have hn : 0 < 10000000000 * 𝔰.n ^ 4 := by positivity
+      have hk : 0 < Fintype.card 𝔰.κ := Fintype.card_pos_iff.mpr ⟨𝔰.k₀⟩
+      change Fintype.card 𝔰.κ - 10000000000 * 𝔰.n ^ 4 + 1 <
+        𝔰.ϱ + (Fintype.card 𝔰.κ + 1 + 𝔰.ϱ)
+      omega)).le_pred
   omega
 
 /-- Let Sg be a set of chosen places above q₀, and 1/g integral off T. Some group K(g) ≤ Z ≤ K
@@ -131,7 +137,7 @@ lemma IsFillingLevel.exists_intermediateGroup_lines [WeilData E]
     F.groupMeasure).of_semiconj (measurePreserving_mul_right _ g) (map_mul _ · g) (by fun_prop)).2⟩
   have H Z : F.floorZeroForm (Q Z) = ‖t.toReal‖ₑ ^ 2 * t * ∏ i, (F' i).floorZeroForm (Z i) ∧
       F.groupMeasure (Q Z) = t * ∏ i, (F' i).groupMeasure (Z i) := by
-    simp [Q, ← em.map_apply, ht, coe_pi, Level.floorZeroForm, enorm, -prod_option]
+    simp [Q, ← em.map_apply, ht, coe_pi, Level.floorZeroForm, eNorm, -prod_option]
     rw [← lintegral_pi_prod _ (by fun_prop), mul_assoc, ← smul_eq_mul t, ← lintegral_smul_measure,
       ← ht, em.lintegral_map, ← lintegral_const_mul' _ _ (by simp)]
     norm_cast
